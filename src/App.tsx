@@ -293,6 +293,8 @@ export default function App() {
   const [bootstrapReady, setBootstrapReady] = useState(false)
 
   const [profile, setProfile] = useState<UserProfile | null>(null)
+  const [geminiSession, setGeminiSession] = useState<{ uid: string; key: string } | null>(null)
+  const geminiKey = geminiSession && geminiSession.uid === user?.uid ? geminiSession.key : ''
   const [profileExists, setProfileExists] = useState(false)
   const [profileReady, setProfileReady] = useState(false)
 
@@ -409,6 +411,7 @@ export default function App() {
   useEffect(() => {
     if (!isFirebaseConfigured || !auth) return
     return onAuthStateChanged(auth, (currentUser) => {
+      setGeminiSession((session) => session?.uid === currentUser?.uid ? session : null)
       setUser(currentUser)
       if (!currentUser) {
         setBootstrap(null)
@@ -566,9 +569,9 @@ export default function App() {
     return ownProfile.npsn.trim() || undefined
   }, [previewedProfile, isSuperAdmin, superAdminSchoolFilter, ownProfile.role, pengawasSchoolFilter, ownProfile.npsn])
 
-  // Load global R2 summary (quote, broadcast, & 168-school totals) once authenticated & approved
+  // Load global R2 summary (quote, broadcast, & 168-school totals) only for the administrator
   useEffect(() => {
-    if (!isFirebaseConfigured || !user || !isApproved) return
+    if (!isFirebaseConfigured || !user || !isApproved || !isSuperAdmin) { setGlobalLegacySummary(null); return }
     let active = true
     fetchGlobalLegacySummary()
       .then((res) => {
@@ -578,7 +581,7 @@ export default function App() {
     return () => {
       active = false
     }
-  }, [user, isApproved])
+  }, [user, isApproved, isSuperAdmin])
 
   // Load active school's complete legacy R2 bundle (students, schedules, attendance, journals, 13 books, grades, kaldik)
   useEffect(() => {
@@ -1210,6 +1213,7 @@ export default function App() {
   }
 
   async function handleSignOut() {
+    setGeminiSession(null)
     if (!auth) return
     try {
       await signOut(auth)
@@ -1752,7 +1756,7 @@ export default function App() {
                   profile={effectiveProfile}
                   activeNpsn={activeSchoolNpsn}
                   modules={rpmModules}
-                  geminiApiKey={ownProfile.geminiApiKey}
+                  geminiApiKey={geminiKey}
                   geminiModel={ownProfile.geminiModel}
                   initialDraft={rpmDraftSeed?.draft ?? null}
                   onCreate={handleCreateRpm}
@@ -1767,7 +1771,7 @@ export default function App() {
                   profile={effectiveProfile}
                   activeNpsn={activeSchoolNpsn}
                   questions={questions}
-                  geminiApiKey={ownProfile.geminiApiKey}
+                  geminiApiKey={geminiKey}
                   geminiModel={ownProfile.geminiModel}
                   initialSeed={soalSeed?.seed ?? null}
                   onCreate={handleCreateQuestion}
@@ -1839,7 +1843,13 @@ export default function App() {
 
               {activeModule === 'pengaturan' && (
                 <PengaturanModule
-                  key={`${ownProfile.uid}-${ownProfile.nama}-${ownProfile.npsn}-${ownProfile.geminiApiKey}-${ownProfile.geminiModel ?? ''}`}
+                  key={`${ownProfile.uid}-${ownProfile.nama}-${ownProfile.npsn}-${ownProfile.geminiModel ?? ''}`}
+                  geminiKey={geminiKey}
+                  onGeminiKeyChange={(key) => {
+                    if (auth?.currentUser?.uid === user.uid) {
+                      setGeminiSession(key ? { uid: user.uid, key } : null)
+                    }
+                  }}
                   profile={ownProfile}
                   theme={theme}
                   onToggleTheme={handleToggleTheme}

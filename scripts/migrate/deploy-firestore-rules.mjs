@@ -3,15 +3,17 @@ import path from 'node:path'
 import { FirebaseRestClient } from './firebase-rest.mjs'
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..')
-const DEFAULT_SA = path.resolve(ROOT, '..', 'edumuriaapp-firebase-adminsdk-fbsvc-c4fce34174.json')
 const args = process.argv.slice(2)
 const SA_PATH =
   args.find((a) => a.startsWith('--sa='))?.slice('--sa='.length) ||
-  process.env.GOOGLE_APPLICATION_CREDENTIALS ||
-  DEFAULT_SA
+  process.env.GOOGLE_APPLICATION_CREDENTIALS
+if (!SA_PATH) throw new Error("GOOGLE_APPLICATION_CREDENTIALS belum diatur.")
 const DB_ID = args.find((a) => a.startsWith('--db='))?.slice('--db='.length) || 'default'
 
 const client = new FirebaseRestClient(SA_PATH, DB_ID)
+if (!process.env.VITE_FIREBASE_PROJECT_ID || client.projectId !== process.env.VITE_FIREBASE_PROJECT_ID) {
+  throw new Error('Proyek tujuan tidak sesuai dengan akun layanan.')
+}
 const token = await client.getAccessToken()
 const projectId = client.projectId
 const rulesSource = fs.readFileSync(path.join(ROOT, 'firestore.rules'), 'utf8')

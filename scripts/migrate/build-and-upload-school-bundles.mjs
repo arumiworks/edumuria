@@ -1,14 +1,11 @@
-import { execFileSync } from 'node:child_process'
+import { legacyRoot as WORKSPACE_ROOT } from './legacy-input.mjs'
 import crypto from 'node:crypto'
 import fs from 'node:fs'
-import os from 'node:os'
 import path from 'node:path'
 import zlib from 'node:zlib'
 import { deepRebrand, rebrandText, sanitizeDocId } from './firebase-rest.mjs'
 
-const ROOT = path.resolve(import.meta.dirname, '..', '..')
-const WORKSPACE_ROOT = path.resolve(ROOT, '..')
-const DATA_ROOT = path.join(WORKSPACE_ROOT, 'edunexa-clone-data', 'data')
+const DATA_ROOT = path.join(WORKSPACE_ROOT, 'data')
 const MAP_PATH = path.join(WORKSPACE_ROOT, 'institution-npsn-map.json')
 
 const args = process.argv.slice(2)
@@ -18,8 +15,8 @@ const BUCKET =
   args.find((a) => a.startsWith('--bucket='))?.slice('--bucket='.length) || 'edumuria-assets'
 const ACCOUNT_ID =
   args.find((a) => a.startsWith('--account='))?.slice('--account='.length) ||
-  process.env.CLOUDFLARE_ACCOUNT_ID ||
-  '2fa468b852e6e4e75dc39efecc4638d9'
+  process.env.CLOUDFLARE_ACCOUNT_ID
+if (!ACCOUNT_ID) throw new Error('CLOUDFLARE_ACCOUNT_ID belum diatur.')
 const R2_ACCESS_KEY_ID = process.env.R2_ACCESS_KEY_ID || ''
 const R2_SECRET_ACCESS_KEY = process.env.R2_SECRET_ACCESS_KEY || ''
 const USE_S3 = Boolean(R2_ACCESS_KEY_ID && R2_SECRET_ACCESS_KEY)
@@ -32,9 +29,8 @@ const MAX_RPS = Number(
 
 const SKIP_TEST_IDS = new Set(['sd-endunexa', 'sdcoba', 'test', 'user'])
 
-// ---------- R2 Uploader (S3 SigV4 or Cloudflare REST via Wrangler OAuth) ----------
+// ---------- R2 Uploader (S3 SigV4 or Cloudflare REST) ----------
 let currentToken = ''
-let refreshingPromise = null
 let nextSlotTime = 0
 let globalCooldownUntil = 0
 
@@ -49,51 +45,6 @@ async function paceRequest() {
   nextSlotTime = scheduled + intervalMs
   const wait = scheduled - Date.now()
   if (wait > 0) await new Promise((r) => setTimeout(r, wait))
-}
-
-function readWranglerOAuthToken() {
-  if (process.env.CLOUDFLARE_API_TOKEN) return process.env.CLOUDFLARE_API_TOKEN
-  const candidates = [
-    path.join(
-      os.homedir(),
-      'AppData',
-      'Roaming',
-      'xdg.config',
-      '.wrangler',
-      'config',
-      'default.toml',
-    ),
-    path.join(os.homedir(), '.config', '.wrangler', 'config', 'default.toml'),
-  ]
-  for (const p of candidates) {
-    if (!fs.existsSync(p)) continue
-    const txt = fs.readFileSync(p, 'utf8')
-    const m = txt.match(/oauth_token\s*=\s*"([^"]+)"/)
-    if (m) return m[1]
-  }
-  throw new Error(
-    'Tidak menemukan CLOUDFLARE_API_TOKEN atau token Wrangler lokal. Jalankan npx wrangler login dulu.',
-  )
-}
-
-async function refreshWranglerToken() {
-  if (process.env.CLOUDFLARE_API_TOKEN) return process.env.CLOUDFLARE_API_TOKEN
-  if (!refreshingPromise) {
-    refreshingPromise = Promise.resolve().then(() => {
-      try {
-        execFileSync(process.platform === 'win32' ? 'npx.cmd' : 'npx', ['wrangler', 'whoami'], {
-          cwd: ROOT,
-          stdio: 'ignore',
-        })
-      } catch {
-        // ignore
-      }
-      currentToken = readWranglerOAuthToken()
-      refreshingPromise = null
-      return currentToken
-    })
-  }
-  return refreshingPromise
 }
 
 function sha256Hex(data) {
@@ -177,10 +128,6 @@ async function putR2ViaRest(objectKey, buffer, contentType, maxRetries = 6) {
       body: buffer,
     })
     if (res.ok) return true
-    if (res.status === 401 && attempt < maxRetries) {
-      await refreshWranglerToken()
-      continue
-    }
     if (res.status === 429 && attempt < maxRetries) {
       const retryAfterSec = Number(res.headers.get('retry-after') || 15)
       globalCooldownUntil = Math.max(globalCooldownUntil, Date.now() + retryAfterSec * 1000)
@@ -357,7 +304,7 @@ function getOrCreateSchoolBucket(buckets, school) {
 }
 
 async function main() {
-  console.log('Memuat sumber data OPENCODE...')
+  console.log('Memuat paket arsip terpilih...')
   const instMap = JSON.parse(fs.readFileSync(MAP_PATH, 'utf8'))
   const buckets = new Map()
   const nowIso = new Date().toISOString()
@@ -1882,7 +1829,8 @@ async function main() {
   }
 
   if (!USE_S3) {
-    currentToken = readWranglerOAuthToken()
+    currentToken = process.env.CLOUDFLARE_API_TOKEN
+    if (!currentToken) throw new Error('CLOUDFLARE_API_TOKEN belum diatur.')
   }
 
   const allJobs = [...inlineUploadJobs, ...modulIndexJobs, ...schoolUploadJobs]

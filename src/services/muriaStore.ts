@@ -9,13 +9,12 @@ import {
   query,
   serverTimestamp,
   setDoc,
-  Timestamp,
   updateDoc,
   where,
   type DocumentData,
   type Unsubscribe,
-} from 'firebase/firestore'
-import { db } from '../lib/firebase'
+  db,
+} from '../lib/schoolApi'
 import type {
   AnnouncementCategory,
   AnnouncementInput,
@@ -53,7 +52,6 @@ function assertDb() {
 }
 
 function toDate(value: unknown): Date | null {
-  if (value instanceof Timestamp) return value.toDate()
   if (value instanceof Date) return value
   return null
 }
@@ -87,7 +85,8 @@ function mapDocToUserProfile(
     alamatSekolah: String(data?.alamatSekolah ?? ''),
     kelasAmpuan: String(data?.kelasAmpuan ?? ''),
     mataPelajaran: String(data?.mataPelajaran ?? ''),
-    geminiApiKey: String(data?.geminiApiKey ?? ''),
+    // Legacy keys must never be copied into a session or the user directory.
+    geminiApiKey: '',
     geminiModel: typeof data?.geminiModel === 'string' ? data.geminiModel : '',
     binaanNpsn: Array.isArray(data?.binaanNpsn)
       ? data.binaanNpsn.map((v: unknown) => String(v))
@@ -210,7 +209,6 @@ export async function submitPublicRegistrationProfile(
     alamatSekolah: payload.alamatSekolah.trim(),
     kelasAmpuan: '',
     mataPelajaran: '',
-    geminiApiKey: '',
     geminiModel: '',
     binaanNpsn: [],
     excludedBinaanNpsn: [],
@@ -272,7 +270,6 @@ export async function saveUserProfile(profile: UserProfile): Promise<void> {
     alamatSekolah: profile.alamatSekolah.trim(),
     kelasAmpuan: profile.kelasAmpuan.trim(),
     mataPelajaran: profile.mataPelajaran.trim(),
-    geminiApiKey: profile.geminiApiKey.trim(),
     geminiModel: (profile.geminiModel ?? '').trim(),
     dailyReminderEnabled: Boolean(profile.dailyReminderEnabled),
     schoolLogoUrl: profile.schoolLogoUrl ?? '',

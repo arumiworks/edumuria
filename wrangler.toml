@@ -1,6 +1,19 @@
 name = "edumuria"
 compatibility_date = "2026-12-20"
-pages_build_output_dir = "dist"
+main = "worker/index.ts"
+workers_dev = true
+preview_urls = false
+
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api", "/api/*"]
+
+[[ratelimits]]
+name = "NOTICE_LIMIT"
+namespace_id = "6078311"
+simple = { limit = 5, period = 60 }
 
 [[r2_buckets]]
 binding = "EDUMURIA_BUCKET"

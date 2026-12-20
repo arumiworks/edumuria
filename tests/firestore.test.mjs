@@ -1,0 +1,120 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { ConflictError, firestore } from '../worker/firestore.ts'
+
+const root = 'projects/demo/databases/(default)/documents'
+const url = 'https://firestore.googleapis.com/v1/' + root
+const version = '2026-01-01T12:00:00.123456Z'
+const db = firestore('demo', '(default)', 'example')
+const doc = {
+  name: root + '/class_books/sample', updateTime: version,
+  fields: {
+    createdAt: { timestampValue: version },
+    items: { arrayValue: { values: [
+      { nullValue: null }, { booleanValue: false }, { integerValue: '0' },
+      { doubleValue: 2.5 }, { stringValue: '' }, { mapValue: { fields: { count: { integerValue: '3' } } } },
+    ] } },
+    empty: { mapValue: {} }, list: { arrayValue: {} },
+  },
+}
+const data = {
+  createdAt: { $timestamp: version }, items: [null, false, 0, 2.5, '', { count: 3 }], empty: {}, list: [],
+}
+function http(t, responses) {
+  const calls = []
+  t.mock.method(globalThis, 'fetch', async (endpoint, options) => {
+    assert.equal(options.headers.Authorization, 'Bearer example')
+    assert.equal(options.redirect, 'error')
+    calls.push({ endpoint, method: options.method, body: options.body && JSON.parse(options.body) })
+    const result = responses.shift()
+    assert.ok(result, 'unexpected HTTP request')
+    return result instanceof Response ? result : Response.json(result)
+  })
+  return calls
+}
+
+test('reads ordinary JSON values and timestamp precision, escapes document paths and handles absence', async t => {
+  const calls = http(t, [doc, new Response(null, { status: 404 })])
+  assert.deepEqual(await db.get('class_books', 'sample'), { id: 'sample', data, version })
+  assert.equal(await db.get('class_books', 'kelas 1?#%'), null)
+  assert.equal(calls[1].endpoint, url + '/class_books/kelas%201%3F%23%25')
+  assert.equal(calls[1].method, 'GET')
+})
+
+test('rejects malformed IDs, incomplete writes and invalid limits before any HTTP request', async t => {
+  const calls = http(t, [])
+  for (const id of ['', '..', '.', 'bad/path', '__name__', 'control\n', 'x'.repeat(1501)]) {
+    await assert.rejects(db.get('students', id), TypeError)
+    await assert.rejects(db.list(id, { limit: 5 }), TypeError)
+    await assert.rejects(db.commit([{ op: 'delete', collection: 'students', id }]), TypeError)
+  }
+  assert.throws(() => firestore('https://example.invalid', 'demo', 'stub'), TypeError)
+  await assert.rejects(db.list('students', { limit: 0 }), RangeError)
+  await assert.rejects(db.commit([
+    { op: 'create', collection: 'students', id: 'first', data: {} },
+    { op: 'update', collection: 'students', id: 'second', data: { times: [{ $serverTime: true }] } },
+  ]), TypeError)
+  assert.equal(calls.length, 0)
+})
+
+test('builds filtered runQuery and ignores metadata rows', async t => {
+  const calls = http(t, [[{ readTime: version }, { document: doc }], [], []])
+  const rows = await db.list('class_books', {
+    npsn: '00000001', dummy: false, order: 'createdAt', dir: 'desc', limit: 12,
+  })
+  assert.deepEqual(rows, [{ id: 'sample', data, version }])
+  assert.equal(calls[0].endpoint, url + ':runQuery')
+  assert.deepEqual(calls[0].body.structuredQuery, {
+    from: [{ collectionId: 'class_books' }], limit: 12,
+    where: { compositeFilter: { op: 'AND', filters: [
+      { fieldFilter: { field: { fieldPath: 'npsn' }, op: 'EQUAL', value: { stringValue: '00000001' } } },
+      { fieldFilter: { field: { fieldPath: 'isDummy' }, op: 'EQUAL', value: { booleanValue: false } } },
+    ] } },
+    orderBy: [{ field: { fieldPath: 'createdAt' }, direction: 'DESCENDING' }],
+  })
+  await db.list('users', { limit: 2 })
+  await db.list('students', { dummy: true, limit: 3 })
+  assert.deepEqual(calls[1].body.structuredQuery, { from: [{ collectionId: 'users' }], limit: 2 })
+  assert.equal(calls[2].body.structuredQuery.where.fieldFilter.value.booleanValue, true)
+})
+
+test('commits atomically and uses distinct replacement, update and deep merge semantics', async t => {
+  const calls = http(t, [{}])
+  const collection = 'attendance'
+  const values = { entries: { 's.01': 'Hadir' }, meta: { time: { $serverTime: true } } }
+  await db.commit([
+    { collection, op: 'create', id: 'a', data },
+    { collection, op: 'replace', id: 'b', version, data: { updatedAt: { $serverTime: true } } },
+    { collection, op: 'merge', id: 'c', version, data: values },
+    { collection, op: 'update', id: 'd', data: values },
+    { collection, op: 'delete', id: 'e', version },
+  ])
+  assert.equal(calls.length, 1)
+  assert.equal(calls[0].endpoint, url + ':commit')
+  const [create, replace, merge, update, del] = calls[0].body.writes
+  assert.deepEqual(create.currentDocument, { exists: false })
+  assert.deepEqual(create.update.fields.items, doc.fields.items)
+  assert.deepEqual(create.update.fields.createdAt, doc.fields.createdAt)
+  assert.deepEqual(replace.currentDocument, { updateTime: version })
+  assert.equal(replace.updateMask, undefined)
+  assert.deepEqual(replace.updateTransforms, [{ fieldPath: 'updatedAt', setToServerValue: 'REQUEST_TIME' }])
+  assert.deepEqual(merge.currentDocument, { updateTime: version })
+  assert.deepEqual(merge.updateMask.fieldPaths, ['entries.`s.01`'])
+  assert.deepEqual(merge.updateTransforms, [{ fieldPath: 'meta.time', setToServerValue: 'REQUEST_TIME' }])
+  assert.deepEqual(update.currentDocument, { exists: true })
+  assert.deepEqual(update.updateMask.fieldPaths, ['entries', 'meta'])
+  assert.deepEqual(del, { delete: root + '/attendance/e', currentDocument: { updateTime: version } })
+})
+
+test('maps write conflicts to 409 and does not expose provider messages', async t => {
+  http(t, [
+    new Response(null, { status: 409 }),
+    Response.json({ error: { status: 'FAILED_PRECONDITION' } }, { status: 400 }),
+    Response.json({ error: { message: 'private' } }, { status: 403 }),
+  ])
+  for (let i = 0; i < 2; i++) {
+    await assert.rejects(db.commit([{ op: 'delete', collection: 'students', id: 'x', version }]),
+      error => error instanceof ConflictError && error.status === 409)
+  }
+  await assert.rejects(db.get('students', 'x'), error => !error.message.includes('private'))
+})

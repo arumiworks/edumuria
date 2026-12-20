@@ -8,13 +8,12 @@ import {
   orderBy,
   query,
   serverTimestamp,
-  Timestamp,
   updateDoc,
   where,
   type DocumentData,
   type Unsubscribe,
-} from 'firebase/firestore'
-import { db } from '../lib/firebase'
+  db,
+} from '../lib/schoolApi'
 import type { Gender, Student, StudentInput, StudentStatus } from '../types/student'
 
 const STUDENTS_COLLECTION = 'students'
@@ -27,9 +26,6 @@ function assertDb() {
 }
 
 function toDate(value: unknown): Date | null {
-  if (value instanceof Timestamp) {
-    return value.toDate()
-  }
   if (value instanceof Date) {
     return value
   }

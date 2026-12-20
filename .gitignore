@@ -19,6 +19,21 @@ dist-ssr
 .env.*
 !.env.example
 *.local
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+*.pem
+*.p12
+*.p8
+*.key
+*.private.json
+*credentials*.json
+*password*.csv
+*password*.json
+*password*.ndjson
+work/private/
+playwright-report/
+test-results/
 
 # Cloudflare & Firebase local state
 .wrangler

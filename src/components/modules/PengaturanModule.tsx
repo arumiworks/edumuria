@@ -18,6 +18,8 @@ import { KudusSchoolPicker } from '../KudusSchoolPicker'
 
 interface PengaturanModuleProps {
   profile: UserProfile
+  geminiKey: string
+  onGeminiKeyChange: (value: string) => void
   theme: 'light' | 'dark'
   onToggleTheme: () => void
   onSaveProfile: (profile: UserProfile) => Promise<void>
@@ -26,6 +28,8 @@ interface PengaturanModuleProps {
 
 export function PengaturanModule({
   profile,
+  geminiKey,
+  onGeminiKeyChange,
   theme,
   onToggleTheme,
   onSaveProfile,
@@ -52,10 +56,10 @@ export function PengaturanModule({
 
   const iosNeedsHomeScreen = isIosSafariWithoutInstall()
 
-  const modelOptions =
-    dynamicModels.length > 0
-      ? dynamicModels
-      : GEMINI_FREE_TIER_MODELS.map((m) => ({ id: m.id, label: m.label }))
+  const modelOptions = [...(dynamicModels.length > 0 ? dynamicModels : GEMINI_FREE_TIER_MODELS)]
+  if (form.geminiModel && !modelOptions.some((m) => m.id === form.geminiModel)) {
+    modelOptions.unshift({ id: form.geminiModel, label: form.geminiModel })
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -68,13 +72,13 @@ export function PengaturanModule({
   }
 
   async function handleTestAiKey() {
-    if (!form.geminiApiKey.trim()) {
-      onNotify?.('Masukkan kunci Gemini gratis terlebih dahulu.', 'error')
+    if (!geminiKey.trim()) {
+      onNotify?.('Masukkan kunci Gemini terlebih dahulu.', 'error')
       return
     }
     setTestingAi(true)
     try {
-      const msg = await testGeminiConnection(form.geminiApiKey, form.geminiModel)
+      const msg = await testGeminiConnection(geminiKey, form.geminiModel)
       onNotify?.(msg)
     } catch (err) {
       onNotify?.(err instanceof Error ? err.message : 'Gagal menguji kunci Gemini.', 'error')
@@ -84,13 +88,13 @@ export function PengaturanModule({
   }
 
   async function handleLoadModels() {
-    if (!form.geminiApiKey.trim()) {
+    if (!geminiKey.trim()) {
       onNotify?.('Masukkan kunci Gemini terlebih dahulu untuk memuat daftar model.', 'error')
       return
     }
     setLoadingModels(true)
     try {
-      const list = await listAvailableGeminiModels(form.geminiApiKey)
+      const list = await listAvailableGeminiModels(geminiKey)
       if (list.length > 0) {
         setDynamicModels(list)
         onNotify?.(`Berhasil memuat ${list.length} model Gemini dari akun Anda.`)
@@ -294,7 +298,7 @@ export function PengaturanModule({
               className="flex items-center gap-1.5 text-xs font-semibold text-[var(--color-ink)]"
             >
               <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
-              Kunci Gemini Gratis Pribadi (Untuk Generator RPM &amp; Bank Soal)
+              Kunci Gemini pribadi untuk RPM dan Bank Soal
             </label>
             <a
               href="https://aistudio.google.com/apikey"
@@ -302,20 +306,28 @@ export function PengaturanModule({
               rel="noreferrer"
               className="text-[11px] font-semibold text-[var(--color-ink)] underline underline-offset-4"
             >
-              Ambil Kunci Gratis di Google AI Studio →
+              Buka Google AI Studio →
             </a>
           </div>
           <p className="text-xs leading-relaxed text-[var(--color-ink-subtle)]">
-            Disimpan di profil akun Anda agar langsung siap dipakai saat membuka EduMuria dari HP
-            maupun laptop. Hindari memasukkan nama lengkap siswa ke dalam prompt AI gratis.
+            Kunci langsung aktif di tab ini dan terhapus saat Anda memuat ulang halaman atau keluar.
+            EduMuria meneruskan permintaan ke Google melalui server tanpa menyimpan kunci di profil.
+            Hindari memasukkan data pribadi siswa.
           </p>
 
           <div className="relative">
             <input
               id="settings-gemini-key"
               type={showKey ? 'text' : 'password'}
-              value={form.geminiApiKey}
-              onChange={(e) => setForm({ ...form, geminiApiKey: e.target.value })}
+              autoComplete="off"
+              autoCapitalize="none"
+              spellCheck={false}
+              maxLength={256}
+              value={geminiKey}
+              onChange={(e) => {
+                setDynamicModels([])
+                onGeminiKeyChange(e.target.value.trim())
+              }}
               placeholder="Tempel kunci Gemini (AIza...)"
               className="font-mono-num min-h-[44px] w-full rounded-xl border border-[var(--color-line)] bg-[var(--color-surface)] py-2 pr-11 pl-3 text-xs outline-none focus:border-[var(--color-ink)]"
             />
@@ -333,6 +345,19 @@ export function PengaturanModule({
             </button>
           </div>
 
+          {geminiKey && (
+            <button
+              type="button"
+              className="text-xs font-semibold underline underline-offset-4"
+              onClick={() => {
+                setShowKey(false)
+                setDynamicModels([])
+                onGeminiKeyChange('')
+              }}
+            >
+              Hapus kunci dari sesi ini
+            </button>
+          )}
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-12">
             <select
               aria-label="Model Gemini Free Tier"

@@ -1,11 +1,12 @@
+import { legacyRoot as WORKSPACE_ROOT } from './migrate/legacy-input.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 
 const ROOT = path.resolve(import.meta.dirname, '..')
-const DATA_ROOT = path.resolve(ROOT, '..', 'edunexa-clone-data', 'data')
+const DATA_ROOT = path.join(WORKSPACE_ROOT, 'data')
 const KUDUS_PATH = path.join(ROOT, 'public', 'data_npsn_kudus.json')
 const OUT_PUBLIC_PATH = path.join(ROOT, 'public', 'data_sekolah_referensi.json')
-const OUT_MAP_PATH = path.resolve(ROOT, '..', 'institution-npsn-map.json')
+const OUT_MAP_PATH = path.join(WORKSPACE_ROOT, 'institution-npsn-map.json')
 
 const SKIP_TEST_IDS = new Set(['sd-endunexa', 'sdcoba', 'test', 'user'])
 
