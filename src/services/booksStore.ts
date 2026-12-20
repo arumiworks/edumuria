@@ -117,9 +117,11 @@ export function subscribeClassBooks(
       onData(
         snap.docs.map((item) => {
           const data = item.data()
+          const rawBookType = String(data.bookType ?? 'refleksi')
+          const normalizedBookType = (rawBookType === 'tamu' ? 'buku_tamu' : rawBookType) as StoredBookType
           return {
             id: item.id,
-            bookType: String(data.bookType ?? 'refleksi') as StoredBookType,
+            bookType: normalizedBookType,
             tanggal: String(data.tanggal ?? ''),
             kelas: String(data.kelas ?? ''),
             judul: String(data.judul ?? ''),

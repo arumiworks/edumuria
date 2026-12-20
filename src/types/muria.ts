@@ -1,6 +1,7 @@
 export type MuriaModule =
   | 'beranda'
   | 'administrasi'
+  | 'arsip-sekolah'
   | 'absensi-kios'
   | 'kartu-siswa'
   | 'scanner-ljk'

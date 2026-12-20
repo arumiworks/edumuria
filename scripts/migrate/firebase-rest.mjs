@@ -199,9 +199,11 @@ export function sanitizeDocId(raw) {
 export function rebrandText(value) {
   if (typeof value !== 'string') return value
   return value
-    .replace(/EDUNEXA/g, 'EduMuria')
+    .replace(/EDUNEXA/g, 'EDUMURIA')
     .replace(/EduNexa/g, 'EduMuria')
+    .replace(/Edunexa/g, 'EduMuria')
     .replace(/edunexa/g, 'edumuria')
+    .replace(/edunexa/gi, 'EduMuria')
     .replace(/MuriaEdu/g, 'EduMuria')
     .replace(/MURIAEDU/g, 'EDUMURIA')
     .replace(/muriaedu/g, 'edumuria')

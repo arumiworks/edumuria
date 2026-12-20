@@ -65,6 +65,14 @@ const SERVICES: Array<{
     icon: 'folder',
   },
   {
+    id: 'arsip-sekolah',
+    title: 'Arsip & Supervisi Sekolah',
+    category: 'Tata Kelola',
+    subtitle:
+      'Pengesahan dokumen digital, program & hasil supervisi, dokumen Kepala Sekolah, kokurikuler, dan rekam aktivitas guru.',
+    icon: 'archive',
+  },
+  {
     id: 'absensi-kios',
     title: 'Absensi Kios QR & Wajah',
     category: 'Kios Kehadiran',
@@ -169,30 +177,30 @@ export function PortalHub({
   const kpis = [
     {
       label: 'Siswa Aktif',
-      value: String(counts.activeStudents),
-      sub: `dari ${counts.students} total peserta didik`,
+      value: counts.activeStudents.toLocaleString('id-ID'),
+      sub: `dari ${counts.students.toLocaleString('id-ID')} total peserta didik`,
       target: 'administrasi' as MuriaModule,
     },
     {
       label: 'Catatan Administrasi',
-      value: String(counts.journals + counts.bookEntries),
-      sub: `${counts.journals} jurnal · ${counts.bookEntries} buku kelas`,
+      value: (counts.journals + counts.bookEntries).toLocaleString('id-ID'),
+      sub: `${counts.journals.toLocaleString('id-ID')} jurnal · ${counts.bookEntries.toLocaleString('id-ID')} buku kelas`,
       target: 'administrasi' as MuriaModule,
     },
     {
       label: 'Modul RPM & Soal',
-      value: String(counts.rpm + counts.questions),
-      sub: `${counts.rpm} RPM · ${counts.questions} butir soal`,
+      value: (counts.rpm + counts.questions).toLocaleString('id-ID'),
+      sub: `${counts.rpm.toLocaleString('id-ID')} RPM · ${counts.questions.toLocaleString('id-ID')} bank soal`,
       target: 'rpm' as MuriaModule,
     },
     {
       label: isSuperAdmin ? 'Antrean Pendaftaran' : 'Rekap Penilaian',
-      value: String(
-        isSuperAdmin ? counts.pendingUsers : counts.grades + counts.formativeGrades,
-      ),
+      value: (
+        isSuperAdmin ? counts.pendingUsers : counts.grades + counts.formativeGrades
+      ).toLocaleString('id-ID'),
       sub: isSuperAdmin
         ? 'menunggu persetujuan'
-        : `${counts.formativeGrades} formatif · ${counts.grades} sumatif`,
+        : `${counts.formativeGrades.toLocaleString('id-ID')} formatif · ${counts.grades.toLocaleString('id-ID')} sumatif`,
       target: (isSuperAdmin ? 'superadmin' : 'penilaian') as MuriaModule,
     },
   ]

@@ -307,7 +307,7 @@ function buildAllDatasets(instMap) {
       docs.push({
         id: sanitizeDocId(`tamu_${t._id}`),
         data: {
-          bookType: 'tamu',
+          bookType: 'buku_tamu',
           tanggal: String(t.tgl || '').trim(),
           kelas: normalizeClassLevel(t.kelas || 'Umum'),
           judul: rebrandText(String(t.keperluan || 'Kunjungan Tamu')),

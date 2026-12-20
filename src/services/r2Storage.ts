@@ -1,4 +1,17 @@
 import { auth } from '../lib/firebase'
+import type {
+  ClassBookEntry,
+  ClassSchedule,
+  FormativeGradeRecord,
+} from '../types/books'
+import type {
+  AnnouncementItem,
+  AttendanceRecord,
+  CustomKaldikEvent,
+  GradeRecord,
+  TeachingJournal,
+} from '../types/muria'
+import type { Student } from '../types/student'
 
 export function getSchoolLogoUrl(npsn: string): string {
   const clean = npsn.trim().replace(/[^a-zA-Z0-9_-]+/g, '_')
@@ -33,29 +46,346 @@ export interface UnpackedModulePayload {
   viewHtml?: string
 }
 
+export interface LegacyInstitutionInfo {
+  npsn: string
+  sourceInstitutionId?: string
+  nama: string
+  bentuk?: string
+  status?: string
+  kabupaten?: string
+  kecamatan?: string
+  desa?: string
+  kodePos?: string
+  alamat?: string
+  emailSekolah?: string
+  namaDinas?: string
+  hasLogo?: boolean
+  logoUrl?: string
+  verifiedByPrincipal?: boolean
+  classCount?: number
+  classes?: Record<string, unknown>
+}
+
+export interface SchoolLegacyCoreBundle {
+  version: number
+  generatedAt: string
+  npsn: string
+  institution: LegacyInstitutionInfo | null
+  students: Array<Omit<Student, 'createdAt' | 'updatedAt'> & { createdAt?: string; updatedAt?: string }>
+  schedules: Array<Omit<ClassSchedule, 'createdAt'> & { createdAt?: string }>
+  attendance: Array<Omit<AttendanceRecord, 'updatedAt'> & { updatedAt?: string }>
+  journals: Array<Omit<TeachingJournal, 'createdAt'> & { createdAt?: string }>
+  bookEntries: Array<Omit<ClassBookEntry, 'createdAt'> & { createdAt?: string }>
+  grades: Array<Omit<GradeRecord, 'updatedAt'> & { updatedAt?: string }>
+  formativeGrades: Array<Omit<FormativeGradeRecord, 'updatedAt'> & { updatedAt?: string }>
+  kaldikEvents: Array<Omit<CustomKaldikEvent, 'createdAt'> & { createdAt?: string }>
+  announcements: Array<Omit<AnnouncementItem, 'createdAt'> & { createdAt?: string }>
+  moduleCounts: { rpm: number; soal: number }
+}
+
+export interface LegacyPengesahanItem {
+  id: string
+  judul: string
+  subjudul?: string
+  jenis?: string
+  kelas?: string
+  mapel?: string
+  semester?: string
+  tahunAjaran?: string
+  guruNama?: string
+  ownerUsername?: string
+  status?: string
+  kode?: string
+  versi?: number
+  disahkanOleh?: string
+  disahkanPada?: string
+  diajukanPada?: string
+  catatanRevisi?: string
+}
+
+export interface LegacyPrincipalRecordItem {
+  id: string
+  entity: string
+  createdBy?: string
+  createdByName?: string
+  createdAt?: string
+  updatedAt?: string
+  data?: unknown
+}
+
+export interface LegacySupervisionProgram {
+  id: string
+  academicYear?: string
+  semesters?: string[]
+  documentDate?: string
+  supervisorName?: string
+  supervisorNip?: string
+  place?: string
+  instruments?: string[]
+  teacherUsernames?: string[]
+  notes?: string
+  updatedAt?: string
+}
+
+export interface LegacySupervisionAssessment {
+  id: string
+  teacherName?: string
+  teacherUsername?: string
+  instrumentType?: string
+  academicYear?: string
+  status?: string
+  predicate?: string
+  earned?: number
+  maximum?: number
+  percentage?: number
+  supervisorName?: string
+  generalNotes?: string
+  teacherResponse?: string
+  adminRecommendation?: string
+  sharedWithTeacher?: boolean
+  completedAt?: string
+}
+
+export interface LegacyCocurricularPlan {
+  id: string
+  className?: string
+  academicYear?: string
+  updatedByName?: string
+  updatedAt?: string
+  items?: Array<{
+    theme?: string
+    activity?: string
+    dimensions?: string[]
+    targetJpTahunan?: number
+  }>
+}
+
+export interface LegacyDailyActivitySummary {
+  totalRecords: number
+  totalDays: number
+  byTeacher: Array<{
+    username: string
+    fullName: string
+    activeDays: number
+    attendanceFilledDays: number
+    lastDate: string
+    lastActivity: string
+  }>
+  recentDays: Array<{
+    date: string
+    entries: Array<{
+      username: string
+      fullName: string
+      activityLabel: string
+      attendanceFilled: boolean
+      hadir: number
+      sakit: number
+      izin: number
+      alpa: number
+    }>
+  }>
+}
+
+export interface LegacyMemberItem {
+  username: string
+  fullName: string
+  role: string
+  active: boolean
+  className?: string
+  nip?: string
+  academicYear?: string
+}
+
+export interface LegacyTransferRequest {
+  id: string
+  type?: string
+  status?: string
+  fullName?: string
+  namaSekolah?: string
+  npsn?: string
+  requestedBy?: string
+  dari?: { kelasDisplay?: string; institution?: string }
+  ke?: { kelasDisplay?: string; institution?: string }
+  createdAt?: string
+}
+
+export interface LegacyAdminMessage {
+  id: string
+  guru?: string
+  guruNama?: string
+  pesan?: string
+  balasan?: string
+  npsn?: string
+  namaSekolah?: string
+  createdAt?: string
+}
+
+export interface SchoolLegacyArchiveBundle {
+  version: number
+  generatedAt: string
+  npsn: string
+  institution: LegacyInstitutionInfo | null
+  members: LegacyMemberItem[]
+  aktivasiGuru: Array<Record<string, unknown>>
+  pengesahanDokumen: LegacyPengesahanItem[]
+  principalRecords: LegacyPrincipalRecordItem[]
+  supervisionPrograms: LegacySupervisionProgram[]
+  supervisionAssessments: LegacySupervisionAssessment[]
+  cocurricularPlans: LegacyCocurricularPlan[]
+  schoolAssets: Array<Record<string, unknown>>
+  dailyActivity: LegacyDailyActivitySummary
+  transferRequests: LegacyTransferRequest[]
+  adminMessages: LegacyAdminMessage[]
+}
+
+export interface GlobalLegacySummaryBundle {
+  version: number
+  generatedAt: string
+  totals: {
+    schools: number
+    students: number
+    schedules: number
+    attendance: number
+    journals: number
+    bookEntries: number
+    bookByType: Record<string, number>
+    grades: number
+    formativeGrades: number
+    kaldikEvents: number
+    announcements: number
+    rpm: number
+    soal: number
+    pengesahan: number
+    principalRecords: number
+    supervisionPrograms: number
+    supervisionAssessments: number
+    cocurricularPlans: number
+    dailyActivityRecords: number
+    aktivasiGuru: number
+  }
+  globalQuote: (Omit<AnnouncementItem, 'createdAt'> & { createdAt?: string }) | null
+  globalBroadcast: (Omit<AnnouncementItem, 'createdAt'> & { createdAt?: string }) | null
+  systemStats: Record<string, unknown>
+  transferRequests: LegacyTransferRequest[]
+  adminMessages: LegacyAdminMessage[]
+  schools: Array<{
+    npsn: string
+    nama: string
+    kabupaten: string
+    kecamatan: string
+    hasLogo: boolean
+    counts: {
+      students: number
+      activeStudents: number
+      schedules: number
+      attendance: number
+      journals: number
+      bookEntries: number
+      grades: number
+      formativeGrades: number
+      kaldikEvents: number
+      rpm: number
+      soal: number
+      pengesahan: number
+      supervision: number
+      principalRecords: number
+      cocurricular: number
+      dailyActivityRecords: number
+    }
+  }>
+}
+
 export function sanitizeRebrandHtml(html: string): string {
   return html
     .replace(/<script[\s\S]*?<\/script>/gi, '')
-    .replace(/EDUNEXA/g, 'EduMuria')
+    .replace(/EDUNEXA/g, 'EDUMURIA')
     .replace(/EduNexa/g, 'EduMuria')
+    .replace(/Edunexa/g, 'EduMuria')
     .replace(/edunexa/g, 'edumuria')
+    .replace(/edunexa/gi, 'EduMuria')
     .replace(/MuriaEdu/g, 'EduMuria')
     .replace(/MURIAEDU/g, 'EDUMURIA')
+    .replace(/muriaedu/g, 'edumuria')
+}
+
+function safeKeySegment(npsn: string): string {
+  return npsn
+    .trim()
+    .replace(/[^a-zA-Z0-9_-]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .slice(0, 120)
+}
+
+const coreBundleCache = new Map<string, Promise<SchoolLegacyCoreBundle | null>>()
+const archiveBundleCache = new Map<string, Promise<SchoolLegacyArchiveBundle | null>>()
+let globalSummaryCache: Promise<GlobalLegacySummaryBundle | null> | null = null
+
+export function clearLegacyBundleCaches(): void {
+  coreBundleCache.clear()
+  archiveBundleCache.clear()
+  globalSummaryCache = null
+}
+
+async function fetchAuthedJson<T>(url: string): Promise<T | null> {
+  const user = auth?.currentUser
+  if (!user) return null
+  const idToken = await user.getIdToken()
+  const res = await fetch(url, {
+    headers: { Authorization: `Bearer ${idToken}` },
+  })
+  if (res.status === 404) return null
+  if (!res.ok) throw new Error(`Gagal memuat data arsip (${res.status}).`)
+  return (await res.json()) as T
+}
+
+export function fetchSchoolLegacyData(npsn: string): Promise<SchoolLegacyCoreBundle | null> {
+  const clean = safeKeySegment(npsn)
+  if (!clean) return Promise.resolve(null)
+  const existing = coreBundleCache.get(clean)
+  if (existing) return existing
+  const promise = fetchAuthedJson<SchoolLegacyCoreBundle>(
+    `/api/storage/school_data/${encodeURIComponent(clean)}.json.gz?unpack=1`,
+  ).catch(() => {
+    coreBundleCache.delete(clean)
+    return null
+  })
+  coreBundleCache.set(clean, promise)
+  return promise
+}
+
+export function fetchSchoolLegacyArchive(npsn: string): Promise<SchoolLegacyArchiveBundle | null> {
+  const clean = safeKeySegment(npsn)
+  if (!clean) return Promise.resolve(null)
+  const existing = archiveBundleCache.get(clean)
+  if (existing) return existing
+  const promise = fetchAuthedJson<SchoolLegacyArchiveBundle>(
+    `/api/storage/school_data/${encodeURIComponent(clean)}_archive.json.gz?unpack=1`,
+  ).catch(() => {
+    archiveBundleCache.delete(clean)
+    return null
+  })
+  archiveBundleCache.set(clean, promise)
+  return promise
+}
+
+export function fetchGlobalLegacySummary(): Promise<GlobalLegacySummaryBundle | null> {
+  if (globalSummaryCache) return globalSummaryCache
+  globalSummaryCache = fetchAuthedJson<GlobalLegacySummaryBundle>(
+    `/api/storage/school_data/_global.json.gz?unpack=1`,
+  ).catch(() => {
+    globalSummaryCache = null
+    return null
+  })
+  return globalSummaryCache
 }
 
 export async function fetchSchoolModuleIndex(npsn: string): Promise<R2ModuleIndexItem[]> {
-  const cleanNpsn = npsn.trim().replace(/[^a-zA-Z0-9_-]+/g, '_')
+  const cleanNpsn = safeKeySegment(npsn)
   if (!cleanNpsn) return []
-  const user = auth?.currentUser
-  if (!user) return []
-  const idToken = await user.getIdToken()
-  const res = await fetch(`/api/storage/modul_index/${encodeURIComponent(cleanNpsn)}.json`, {
-    headers: { Authorization: `Bearer ${idToken}` },
-  })
-  if (res.status === 404) return []
-  if (!res.ok) throw new Error(`Gagal memuat indeks arsip modul (${res.status}).`)
-  const data = (await res.json()) as R2SchoolModuleIndex
-  return Array.isArray(data.items) ? data.items : []
+  const data = await fetchAuthedJson<R2SchoolModuleIndex>(
+    `/api/storage/modul_index/${encodeURIComponent(cleanNpsn)}.json`,
+  )
+  return Array.isArray(data?.items) ? data.items : []
 }
 
 export async function fetchModuleFromR2(storagePath: string): Promise<UnpackedModulePayload> {

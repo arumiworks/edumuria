@@ -32,6 +32,12 @@ const MODULE_COMMANDS: Array<{
     icon: 'folder',
   },
   {
+    id: 'arsip-sekolah',
+    label: 'Arsip, Pengesahan & Supervisi Sekolah',
+    keywords: 'arsip pengesahan digital supervisi akademik kepsek rkt ksp kokurikuler aktivitas guru mutasi pesan admin',
+    icon: 'archive',
+  },
+  {
     id: 'absensi-kios',
     label: 'Absensi Kios (Scan QR & Wajah Asli)',
     keywords: 'absensi kios qr kamera wajah biometrik hadir pintu kelas',

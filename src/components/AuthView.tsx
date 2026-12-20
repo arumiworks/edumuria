@@ -66,7 +66,9 @@ export function AuthView({ onOpenGuide }: AuthViewProps) {
     try {
       if (mode === 'login') {
         const rawId = email.trim().toLowerCase()
-        const resolvedEmail = rawId.includes('@') ? rawId : `${rawId}@edumuria.id`
+        const isFullEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawId)
+        const cleanUser = rawId.replace(/[^a-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '')
+        const resolvedEmail = isFullEmail ? rawId : `${cleanUser}@edumuria.id`
         await signInWithEmailAndPassword(auth, resolvedEmail, password)
       } else {
         const cred = await createUserWithEmailAndPassword(auth, email.trim(), password)

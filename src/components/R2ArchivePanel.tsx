@@ -71,10 +71,22 @@ export function R2ArchivePanel({ npsn, kind, onNotify }: R2ArchivePanelProps) {
     setLoadingDoc(true)
     try {
       const payload = await fetchModuleFromR2(item.storagePath)
-      if (typeof payload.viewHtml === 'string' && payload.viewHtml.trim()) {
-        setDocHtml(sanitizeRebrandHtml(payload.viewHtml))
+      const recordContent =
+        payload.record && typeof payload.record.content === 'string'
+          ? payload.record.content
+          : payload.record && typeof payload.record.html === 'string'
+            ? payload.record.html
+            : ''
+      const rawHtml =
+        typeof payload.viewHtml === 'string' && payload.viewHtml.trim()
+          ? payload.viewHtml
+          : recordContent.trim()
+            ? recordContent
+            : ''
+      if (rawHtml) {
+        setDocHtml(sanitizeRebrandHtml(rawHtml))
       } else {
-        setDocJsonFallback(JSON.stringify(payload.record ?? payload, null, 2))
+        setDocJsonFallback(sanitizeRebrandHtml(JSON.stringify(payload.record ?? payload, null, 2)))
       }
     } catch (err) {
       onNotify(

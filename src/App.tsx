@@ -12,6 +12,7 @@ import { SetupGuideScreen } from './components/SetupGuideScreen'
 import { StudentFormModal } from './components/StudentFormModal'
 import { AbsensiKiosModule } from './components/modules/AbsensiKiosModule'
 import { AdministrasiModule } from './components/modules/AdministrasiModule'
+import { ArsipSekolahModule } from './components/modules/ArsipSekolahModule'
 import { BankSoalModule } from './components/modules/BankSoalModule'
 import { KalenderModule } from './components/modules/KalenderModule'
 import { KartuSiswaModule } from './components/modules/KartuSiswaModule'
@@ -89,6 +90,14 @@ import {
   updatePengawasBinaan,
   updateUserApprovalAndRole,
 } from './services/muriaStore'
+import {
+  clearLegacyBundleCaches,
+  fetchGlobalLegacySummary,
+  fetchSchoolLegacyData,
+  getSchoolLogoUrl,
+  type GlobalLegacySummaryBundle,
+  type SchoolLegacyCoreBundle,
+} from './services/r2Storage'
 import { matchesSchoolScope, resolveAllowedNpsns } from './services/schoolScope'
 import {
   createStudent,
@@ -167,6 +176,7 @@ const NAV_GROUPS: NavGroup[] = [
     heading: 'Akademik & Evaluasi',
     items: [
       { id: 'administrasi', label: 'Administrasi Kelas', icon: 'folder' },
+      { id: 'arsip-sekolah', label: 'Arsip & Supervisi', icon: 'archive' },
       { id: 'scanner-ljk', label: 'Scanner LJK', icon: 'ljk' },
       { id: 'penilaian', label: 'Penilaian (SANDI)', icon: 'clipboard' },
       { id: 'rpm', label: 'Generator RPM', icon: 'sparkles' },
@@ -195,6 +205,7 @@ const NAV_GROUPS: NavGroup[] = [
 const MODULE_TITLES: Record<MuriaModule, string> = {
   beranda: 'Beranda',
   administrasi: 'Administrasi Kelas',
+  'arsip-sekolah': 'Arsip & Supervisi Sekolah',
   'absensi-kios': 'Absensi Kios QR & Wajah',
   'kartu-siswa': 'Kartu Siswa QR (CR80)',
   'scanner-ljk': 'Scanner Lembar Jawab (LJK)',
@@ -211,6 +222,40 @@ const MODULE_TITLES: Record<MuriaModule, string> = {
 }
 
 const VALID_URL_MODULES = new Set<MuriaModule>(Object.keys(MODULE_TITLES) as MuriaModule[])
+
+const DELETED_LEGACY_KEY = 'edumuria_deleted_legacy_ids'
+
+function parseIsoDate(iso?: string | null): Date | null {
+  if (!iso) return null
+  const d = new Date(iso)
+  return Number.isNaN(d.getTime()) ? null : d
+}
+
+function loadDeletedLegacyIds(): Set<string> {
+  try {
+    const raw = window.localStorage.getItem(DELETED_LEGACY_KEY)
+    if (!raw) return new Set()
+    const arr = JSON.parse(raw)
+    return Array.isArray(arr) ? new Set(arr.map(String)) : new Set()
+  } catch {
+    return new Set()
+  }
+}
+
+function mergeById<T extends { id: string }>(
+  firestoreItems: T[],
+  legacyItems: T[],
+  deletedIds: Set<string>,
+): T[] {
+  const map = new Map<string, T>()
+  for (const item of legacyItems) {
+    if (!deletedIds.has(item.id)) map.set(item.id, item)
+  }
+  for (const item of firestoreItems) {
+    if (!deletedIds.has(item.id)) map.set(item.id, item)
+  }
+  return Array.from(map.values())
+}
 
 function loadInitialTheme(): 'light' | 'dark' {
   try {
@@ -254,7 +299,15 @@ export default function App() {
   const [activeModule, setActiveModule] = useState<MuriaModule>(loadInitialModule)
   const [kudusSchools, setKudusSchools] = useState<KudusSchool[]>([])
   const [superAdminSchoolFilter, setSuperAdminSchoolFilter] = useState('ALL')
+  const [pengawasSchoolFilter, setPengawasSchoolFilter] = useState('ALL')
   const [previewUserUid, setPreviewUserUid] = useState<string | null>(null)
+  const [legacyCoreState, setLegacyCoreState] = useState<{
+    npsn: string
+    data: SchoolLegacyCoreBundle | null
+  }>({ npsn: '', data: null })
+  const [globalLegacySummary, setGlobalLegacySummary] =
+    useState<GlobalLegacySummaryBundle | null>(null)
+  const [deletedLegacyIds, setDeletedLegacyIds] = useState<Set<string>>(loadDeletedLegacyIds)
 
   const [allUsers, setAllUsers] = useState<UserProfile[]>([])
   const [rawStudents, setRawStudents] = useState<Student[]>([])
@@ -302,6 +355,20 @@ export default function App() {
 
   const loadingStudents =
     isFirebaseConfigured && Boolean(user) && isApproved && loadedUid !== user?.uid
+
+  function markLegacyDeleted(id: string) {
+    setDeletedLegacyIds((prev) => {
+      if (prev.has(id)) return prev
+      const next = new Set(prev)
+      next.add(id)
+      try {
+        window.localStorage.setItem(DELETED_LEGACY_KEY, JSON.stringify(Array.from(next)))
+      } catch {
+        // Abaikan
+      }
+      return next
+    })
+  }
 
   function showToast(text: string, tone: 'success' | 'error' = 'success') {
     if (tone === 'error') {
@@ -366,6 +433,10 @@ export default function App() {
         setPushLogs([])
         setChangelogEntries([])
         setPreviewUserUid(null)
+        setPengawasSchoolFilter('ALL')
+        setLegacyCoreState({ npsn: '', data: null })
+        setGlobalLegacySummary(null)
+        clearLegacyBundleCaches()
         setLoadedUid(null)
       }
       setAuthReady(true)
@@ -434,24 +505,50 @@ export default function App() {
     [isSuperAdmin, previewUserUid, allUsers],
   )
 
-  const effectiveProfile = previewedProfile ?? ownProfile
+  const baseEffectiveProfile = previewedProfile ?? ownProfile
 
   // Multi-school NPSN isolation per role
   const allowedNpsns = useMemo(
     () =>
       resolveAllowedNpsns(
-        effectiveProfile,
+        baseEffectiveProfile,
         kudusSchools,
-        previewedProfile ? 'ALL' : superAdminSchoolFilter,
+        previewedProfile
+          ? 'ALL'
+          : isSuperAdmin
+            ? superAdminSchoolFilter
+            : baseEffectiveProfile.role === 'Pengawas' && pengawasSchoolFilter !== 'ALL'
+              ? pengawasSchoolFilter
+              : 'ALL',
       ),
-    [effectiveProfile, kudusSchools, previewedProfile, superAdminSchoolFilter],
+    [baseEffectiveProfile, kudusSchools, previewedProfile, isSuperAdmin, superAdminSchoolFilter, pengawasSchoolFilter],
   )
 
   const activeSchoolNpsn = useMemo(() => {
     if (previewedProfile) return previewedProfile.npsn
     if (isSuperAdmin && superAdminSchoolFilter !== 'ALL') return superAdminSchoolFilter
+    if (ownProfile.role === 'Pengawas' && pengawasSchoolFilter !== 'ALL') {
+      return pengawasSchoolFilter
+    }
     return ownProfile.npsn
-  }, [previewedProfile, isSuperAdmin, superAdminSchoolFilter, ownProfile.npsn])
+  }, [previewedProfile, isSuperAdmin, superAdminSchoolFilter, ownProfile.role, pengawasSchoolFilter, ownProfile.npsn])
+
+  const schoolLegacyCore = useMemo(
+    () => (activeSchoolNpsn.trim() && legacyCoreState.npsn === activeSchoolNpsn.trim() ? legacyCoreState.data : null),
+    [activeSchoolNpsn, legacyCoreState],
+  )
+
+  const effectiveProfile = useMemo(() => {
+    if (baseEffectiveProfile.schoolLogoUrl) return baseEffectiveProfile
+    const npsnKey = activeSchoolNpsn.trim() || baseEffectiveProfile.npsn.trim()
+    if (npsnKey && schoolLegacyCore?.institution?.hasLogo) {
+      return {
+        ...baseEffectiveProfile,
+        schoolLogoUrl: schoolLegacyCore.institution.logoUrl || getSchoolLogoUrl(npsnKey),
+      }
+    }
+    return baseEffectiveProfile
+  }, [baseEffectiveProfile, activeSchoolNpsn, schoolLegacyCore])
 
   const queryNpsn = useMemo(() => {
     if (previewedProfile) {
@@ -463,9 +560,43 @@ export default function App() {
     if (isSuperAdmin) {
       return superAdminSchoolFilter !== 'ALL' ? superAdminSchoolFilter : undefined
     }
-    if (ownProfile.role === 'Pengawas') return undefined
+    if (ownProfile.role === 'Pengawas') {
+      return pengawasSchoolFilter !== 'ALL' ? pengawasSchoolFilter : undefined
+    }
     return ownProfile.npsn.trim() || undefined
-  }, [previewedProfile, isSuperAdmin, superAdminSchoolFilter, ownProfile.role, ownProfile.npsn])
+  }, [previewedProfile, isSuperAdmin, superAdminSchoolFilter, ownProfile.role, pengawasSchoolFilter, ownProfile.npsn])
+
+  // Load global R2 summary (quote, broadcast, & 168-school totals) once authenticated & approved
+  useEffect(() => {
+    if (!isFirebaseConfigured || !user || !isApproved) return
+    let active = true
+    fetchGlobalLegacySummary()
+      .then((res) => {
+        if (active) setGlobalLegacySummary(res)
+      })
+      .catch(() => {})
+    return () => {
+      active = false
+    }
+  }, [user, isApproved])
+
+  // Load active school's complete legacy R2 bundle (students, schedules, attendance, journals, 13 books, grades, kaldik)
+  useEffect(() => {
+    if (!isFirebaseConfigured || !user || !isApproved) return
+    const targetNpsn = activeSchoolNpsn.trim()
+    if (!targetNpsn) return
+    let active = true
+    fetchSchoolLegacyData(targetNpsn)
+      .then((res) => {
+        if (active) setLegacyCoreState({ npsn: targetNpsn, data: res })
+      })
+      .catch(() => {
+        if (active) setLegacyCoreState({ npsn: targetNpsn, data: null })
+      })
+    return () => {
+      active = false
+    }
+  }, [user, isApproved, activeSchoolNpsn])
 
   useEffect(() => {
     if (!isFirebaseConfigured || !user || !isApproved) return
@@ -511,26 +642,52 @@ export default function App() {
     }
   }, [user, isApproved, isSuperAdmin, queryNpsn])
 
-  const students = useMemo(
-    () => rawStudents.filter((s) => matchesSchoolScope(s.npsn, allowedNpsns, effectiveProfile.npsn)),
-    [rawStudents, allowedNpsns, effectiveProfile.npsn],
-  )
-  const schedules = useMemo(
-    () => rawSchedules.filter((s) => matchesSchoolScope(s.npsn, allowedNpsns, effectiveProfile.npsn)),
-    [rawSchedules, allowedNpsns, effectiveProfile.npsn],
-  )
-  const bookEntries = useMemo(
-    () => rawBookEntries.filter((b) => matchesSchoolScope(b.npsn, allowedNpsns, effectiveProfile.npsn)),
-    [rawBookEntries, allowedNpsns, effectiveProfile.npsn],
-  )
-  const attendance = useMemo(
-    () => rawAttendance.filter((a) => matchesSchoolScope(a.npsn, allowedNpsns, effectiveProfile.npsn)),
-    [rawAttendance, allowedNpsns, effectiveProfile.npsn],
-  )
-  const journals = useMemo(
-    () => rawJournals.filter((j) => matchesSchoolScope(j.npsn, allowedNpsns, effectiveProfile.npsn)),
-    [rawJournals, allowedNpsns, effectiveProfile.npsn],
-  )
+  const students = useMemo(() => {
+    const legacy: Student[] = (schoolLegacyCore?.students ?? []).map((s) => ({
+      ...s,
+      createdAt: parseIsoDate(s.createdAt),
+      updatedAt: parseIsoDate(s.updatedAt),
+    }))
+    const merged = mergeById(rawStudents, legacy, deletedLegacyIds)
+    return merged.filter((s) => matchesSchoolScope(s.npsn, allowedNpsns, effectiveProfile.npsn))
+  }, [rawStudents, schoolLegacyCore, deletedLegacyIds, allowedNpsns, effectiveProfile.npsn])
+
+  const schedules = useMemo(() => {
+    const legacy: ClassSchedule[] = (schoolLegacyCore?.schedules ?? []).map((s) => ({
+      ...s,
+      createdAt: parseIsoDate(s.createdAt),
+    }))
+    const merged = mergeById(rawSchedules, legacy, deletedLegacyIds)
+    return merged.filter((s) => matchesSchoolScope(s.npsn, allowedNpsns, effectiveProfile.npsn))
+  }, [rawSchedules, schoolLegacyCore, deletedLegacyIds, allowedNpsns, effectiveProfile.npsn])
+
+  const bookEntries = useMemo(() => {
+    const legacy: ClassBookEntry[] = (schoolLegacyCore?.bookEntries ?? []).map((b) => ({
+      ...b,
+      createdAt: parseIsoDate(b.createdAt),
+    }))
+    const merged = mergeById(rawBookEntries, legacy, deletedLegacyIds)
+    return merged.filter((b) => matchesSchoolScope(b.npsn, allowedNpsns, effectiveProfile.npsn))
+  }, [rawBookEntries, schoolLegacyCore, deletedLegacyIds, allowedNpsns, effectiveProfile.npsn])
+
+  const attendance = useMemo(() => {
+    const legacy: AttendanceRecord[] = (schoolLegacyCore?.attendance ?? []).map((a) => ({
+      ...a,
+      updatedAt: parseIsoDate(a.updatedAt),
+    }))
+    const merged = mergeById(rawAttendance, legacy, deletedLegacyIds)
+    return merged.filter((a) => matchesSchoolScope(a.npsn, allowedNpsns, effectiveProfile.npsn))
+  }, [rawAttendance, schoolLegacyCore, deletedLegacyIds, allowedNpsns, effectiveProfile.npsn])
+
+  const journals = useMemo(() => {
+    const legacy: TeachingJournal[] = (schoolLegacyCore?.journals ?? []).map((j) => ({
+      ...j,
+      createdAt: parseIsoDate(j.createdAt),
+    }))
+    const merged = mergeById(rawJournals, legacy, deletedLegacyIds)
+    return merged.filter((j) => matchesSchoolScope(j.npsn, allowedNpsns, effectiveProfile.npsn))
+  }, [rawJournals, schoolLegacyCore, deletedLegacyIds, allowedNpsns, effectiveProfile.npsn])
+
   const rpmModules = useMemo(
     () => rawRpmModules.filter((r) => matchesSchoolScope(r.npsn, allowedNpsns, effectiveProfile.npsn)),
     [rawRpmModules, allowedNpsns, effectiveProfile.npsn],
@@ -539,29 +696,74 @@ export default function App() {
     () => rawQuestions.filter((q) => matchesSchoolScope(q.npsn, allowedNpsns, effectiveProfile.npsn)),
     [rawQuestions, allowedNpsns, effectiveProfile.npsn],
   )
-  const grades = useMemo(
-    () => rawGrades.filter((g) => matchesSchoolScope(g.npsn, allowedNpsns, effectiveProfile.npsn)),
-    [rawGrades, allowedNpsns, effectiveProfile.npsn],
-  )
-  const formativeGrades = useMemo(
-    () => rawFormativeGrades.filter((g) => matchesSchoolScope(g.npsn, allowedNpsns, effectiveProfile.npsn)),
-    [rawFormativeGrades, allowedNpsns, effectiveProfile.npsn],
-  )
-  const announcements = useMemo(
-    () =>
-      rawAnnouncements.filter((a) => {
-        if (!a.npsn && (!a.targetScope || a.targetScope === 'all')) return true
-        if (a.targetScope === 'role' && a.targetValue) {
-          return effectiveProfile.role === a.targetValue || isSuperAdmin
-        }
-        return matchesSchoolScope(a.npsn, allowedNpsns, effectiveProfile.npsn)
-      }),
-    [rawAnnouncements, allowedNpsns, effectiveProfile, isSuperAdmin],
-  )
-  const customKaldik = useMemo(
-    () => rawCustomKaldik.filter((e) => matchesSchoolScope(e.npsn, allowedNpsns, effectiveProfile.npsn)),
-    [rawCustomKaldik, allowedNpsns, effectiveProfile.npsn],
-  )
+
+  const grades = useMemo(() => {
+    const legacy: GradeRecord[] = (schoolLegacyCore?.grades ?? []).map((g) => ({
+      ...g,
+      updatedAt: parseIsoDate(g.updatedAt),
+    }))
+    const merged = mergeById(rawGrades, legacy, deletedLegacyIds)
+    return merged.filter((g) => matchesSchoolScope(g.npsn, allowedNpsns, effectiveProfile.npsn))
+  }, [rawGrades, schoolLegacyCore, deletedLegacyIds, allowedNpsns, effectiveProfile.npsn])
+
+  const formativeGrades = useMemo(() => {
+    const legacy: FormativeGradeRecord[] = (schoolLegacyCore?.formativeGrades ?? []).map((g) => ({
+      ...g,
+      updatedAt: parseIsoDate(g.updatedAt),
+    }))
+    const merged = mergeById(rawFormativeGrades, legacy, deletedLegacyIds)
+    return merged.filter((g) => matchesSchoolScope(g.npsn, allowedNpsns, effectiveProfile.npsn))
+  }, [rawFormativeGrades, schoolLegacyCore, deletedLegacyIds, allowedNpsns, effectiveProfile.npsn])
+
+  const announcements = useMemo(() => {
+    const legacyAnns: AnnouncementItem[] = [
+      ...(globalLegacySummary?.globalQuote
+        ? [
+            {
+              ...globalLegacySummary.globalQuote,
+              createdAt: parseIsoDate(globalLegacySummary.globalQuote.createdAt),
+            },
+          ]
+        : []),
+      ...(globalLegacySummary?.globalBroadcast
+        ? [
+            {
+              ...globalLegacySummary.globalBroadcast,
+              createdAt: parseIsoDate(globalLegacySummary.globalBroadcast.createdAt),
+            },
+          ]
+        : []),
+      ...(schoolLegacyCore?.announcements ?? []).map((a) => ({
+        ...a,
+        createdAt: parseIsoDate(a.createdAt),
+      })),
+    ]
+    const merged = mergeById(rawAnnouncements, legacyAnns, deletedLegacyIds)
+    return merged.filter((a) => {
+      if (!a.npsn && (!a.targetScope || a.targetScope === 'all')) return true
+      if (a.targetScope === 'role' && a.targetValue) {
+        return effectiveProfile.role === a.targetValue || isSuperAdmin
+      }
+      return matchesSchoolScope(a.npsn, allowedNpsns, effectiveProfile.npsn)
+    })
+  }, [
+    rawAnnouncements,
+    globalLegacySummary,
+    schoolLegacyCore,
+    deletedLegacyIds,
+    allowedNpsns,
+    effectiveProfile,
+    isSuperAdmin,
+  ])
+
+  const customKaldik = useMemo(() => {
+    const legacy: CustomKaldikEvent[] = (schoolLegacyCore?.kaldikEvents ?? []).map((e) => ({
+      ...e,
+      createdAt: parseIsoDate(e.createdAt),
+    }))
+    const merged = mergeById(rawCustomKaldik, legacy, deletedLegacyIds)
+    return merged.filter((e) => matchesSchoolScope(e.npsn, allowedNpsns, effectiveProfile.npsn))
+  }, [rawCustomKaldik, schoolLegacyCore, deletedLegacyIds, allowedNpsns, effectiveProfile.npsn])
   const faceProfiles = useMemo(
     () => rawFaceProfiles.filter((f) => matchesSchoolScope(f.npsn, allowedNpsns, effectiveProfile.npsn)),
     [rawFaceProfiles, allowedNpsns, effectiveProfile.npsn],
@@ -573,8 +775,11 @@ export default function App() {
 
   const distinctSchoolsInData = useMemo(() => {
     const map = new Map<string, string>()
+    for (const sc of globalLegacySummary?.schools ?? []) {
+      if (sc.npsn) map.set(sc.npsn, sc.nama || `NPSN ${sc.npsn}`)
+    }
     for (const s of rawStudents) {
-      if (s.npsn) map.set(s.npsn, s.namaSekolah || `NPSN ${s.npsn}`)
+      if (s.npsn && !map.has(s.npsn)) map.set(s.npsn, s.namaSekolah || `NPSN ${s.npsn}`)
     }
     for (const u of allUsers) {
       if (u.npsn && !map.has(u.npsn)) map.set(u.npsn, u.namaSekolah || `NPSN ${u.npsn}`)
@@ -587,7 +792,14 @@ export default function App() {
     return Array.from(map.entries())
       .map(([npsn, nama]) => ({ npsn, nama }))
       .sort((a, b) => a.nama.localeCompare(b.nama, 'id'))
-  }, [rawStudents, allUsers, kudusSchools])
+  }, [globalLegacySummary, rawStudents, allUsers, kudusSchools])
+
+  const pengawasSchools = useMemo(() => {
+    if (ownProfile.role !== 'Pengawas') return []
+    const allowedAll = resolveAllowedNpsns(ownProfile, kudusSchools, 'ALL')
+    if (!allowedAll) return distinctSchoolsInData
+    return distinctSchoolsInData.filter((s) => allowedAll.has(s.npsn))
+  }, [ownProfile, kudusSchools, distinctSchoolsInData])
 
   const dummyCounts = useMemo(() => {
     const dUsers = allUsers.filter((u) => u.isDummy).length
@@ -786,7 +998,8 @@ export default function App() {
 
   async function handleDeleteSchedule(id: string) {
     try {
-      await deleteSchedule(id)
+      markLegacyDeleted(id)
+      await deleteSchedule(id).catch(() => {})
       showToast('Jadwal dihapus.')
     } catch (error) {
       showToast(getFriendlyErrorMessage(error), 'error')
@@ -828,7 +1041,8 @@ export default function App() {
 
   async function handleDeleteJournal(id: string) {
     try {
-      await deleteJournal(id)
+      markLegacyDeleted(id)
+      await deleteJournal(id).catch(() => {})
       showToast('Jurnal mengajar dihapus.')
     } catch (error) {
       showToast(getFriendlyErrorMessage(error), 'error')
@@ -846,7 +1060,8 @@ export default function App() {
 
   async function handleDeleteBookEntry(id: string) {
     try {
-      await deleteClassBookEntry(id)
+      markLegacyDeleted(id)
+      await deleteClassBookEntry(id).catch(() => {})
       showToast('Catatan berhasil dihapus.')
     } catch (error) {
       showToast(getFriendlyErrorMessage(error), 'error')
@@ -920,7 +1135,8 @@ export default function App() {
 
   async function handleDeleteGrade(id: string) {
     try {
-      await deleteGrade(id)
+      markLegacyDeleted(id)
+      await deleteGrade(id).catch(() => {})
       showToast('Nilai sumatif dihapus.')
     } catch (error) {
       showToast(getFriendlyErrorMessage(error), 'error')
@@ -938,7 +1154,8 @@ export default function App() {
 
   async function handleDeleteFormative(id: string) {
     try {
-      await deleteFormativeGrade(id)
+      markLegacyDeleted(id)
+      await deleteFormativeGrade(id).catch(() => {})
       showToast('Nilai formatif dihapus.')
     } catch (error) {
       showToast(getFriendlyErrorMessage(error), 'error')
@@ -956,7 +1173,8 @@ export default function App() {
 
   async function handleDeleteAnnouncement(id: string) {
     try {
-      await deleteAnnouncement(id)
+      markLegacyDeleted(id)
+      await deleteAnnouncement(id).catch(() => {})
       showToast('Pemberitahuan dihapus.')
     } catch (error) {
       showToast(getFriendlyErrorMessage(error), 'error')
@@ -974,7 +1192,8 @@ export default function App() {
 
   async function handleDeleteKaldikEvent(id: string) {
     try {
-      await deleteCustomKaldikEvent(id)
+      markLegacyDeleted(id)
+      await deleteCustomKaldikEvent(id).catch(() => {})
       showToast('Agenda Kaldik dihapus.')
     } catch (error) {
       showToast(getFriendlyErrorMessage(error), 'error')
@@ -1277,10 +1496,26 @@ export default function App() {
                 aria-label="Filter sekolah aktif"
                 value={superAdminSchoolFilter}
                 onChange={(e) => setSuperAdminSchoolFilter(e.target.value)}
-                className="hidden max-w-[190px] truncate rounded-lg border border-[var(--color-line)] bg-[var(--color-canvas)] px-2.5 py-1.5 text-xs font-medium outline-none md:block"
+                className="max-w-[155px] truncate rounded-lg border border-[var(--color-line)] bg-[var(--color-canvas)] px-2 py-1.5 text-xs font-medium outline-none sm:max-w-[210px]"
               >
                 <option value="ALL">Semua Sekolah ({distinctSchoolsInData.length})</option>
                 {distinctSchoolsInData.map((s) => (
+                  <option key={s.npsn} value={s.npsn}>
+                    {s.nama} ({s.npsn})
+                  </option>
+                ))}
+              </select>
+            )}
+
+            {!isSuperAdmin && !previewedProfile && ownProfile.role === 'Pengawas' && pengawasSchools.length > 0 && (
+              <select
+                aria-label="Filter sekolah binaan"
+                value={pengawasSchoolFilter}
+                onChange={(e) => setPengawasSchoolFilter(e.target.value)}
+                className="max-w-[155px] truncate rounded-lg border border-[var(--color-line)] bg-[var(--color-canvas)] px-2 py-1.5 text-xs font-medium outline-none sm:max-w-[210px]"
+              >
+                <option value="ALL">Semua Binaan ({pengawasSchools.length})</option>
+                {pengawasSchools.map((s) => (
                   <option key={s.npsn} value={s.npsn}>
                     {s.nama} ({s.npsn})
                   </option>
@@ -1336,24 +1571,58 @@ export default function App() {
                   students={students}
                   grades={grades}
                   formativeGrades={formativeGrades}
-                  counts={{
-                    students: students.length,
-                    activeStudents: students.filter((s) => s.status === 'Aktif').length,
-                    journals: journals.length,
-                    bookEntries: bookEntries.length,
-                    rpm: rpmModules.length,
-                    questions: questions.length,
-                    grades: grades.length,
-                    formativeGrades: formativeGrades.length,
-                    announcements: announcements.length,
-                    pendingUsers: pendingUsersCount,
-                  }}
+                  counts={(() => {
+                    const useGlobal =
+                      isSuperAdmin &&
+                      !previewedProfile &&
+                      superAdminSchoolFilter === 'ALL' &&
+                      globalLegacySummary !== null
+                    if (useGlobal && globalLegacySummary) {
+                      const t = globalLegacySummary.totals
+                      return {
+                        students: Math.max(students.length, t.students),
+                        activeStudents: Math.max(
+                          students.filter((s) => s.status === 'Aktif').length,
+                          t.students,
+                        ),
+                        journals: Math.max(journals.length, t.journals),
+                        bookEntries: Math.max(bookEntries.length, t.bookEntries),
+                        rpm: rpmModules.length + t.rpm,
+                        questions: questions.length + t.soal,
+                        grades: Math.max(grades.length, t.grades),
+                        formativeGrades: Math.max(formativeGrades.length, t.formativeGrades),
+                        announcements: announcements.length,
+                        pendingUsers: pendingUsersCount,
+                      }
+                    }
+                    return {
+                      students: students.length,
+                      activeStudents: students.filter((s) => s.status === 'Aktif').length,
+                      journals: journals.length,
+                      bookEntries: bookEntries.length,
+                      rpm: rpmModules.length + (schoolLegacyCore?.moduleCounts.rpm ?? 0),
+                      questions: questions.length + (schoolLegacyCore?.moduleCounts.soal ?? 0),
+                      grades: grades.length,
+                      formativeGrades: formativeGrades.length,
+                      announcements: announcements.length,
+                      pendingUsers: pendingUsersCount,
+                    }
+                  })()}
                   quote={latestQuote}
                   onSelectModule={selectModule}
                   onOpenCommandPalette={() => setCommandOpen(true)}
                   onExportStudentsExcel={handleExportStudentsExcel}
                   onExportStudentsPdf={handleExportStudentsPdf}
                   onExportGradesExcel={handleExportGradesExcel}
+                />
+              )}
+
+              {activeModule === 'arsip-sekolah' && (
+                <ArsipSekolahModule
+                  profile={effectiveProfile}
+                  activeNpsn={activeSchoolNpsn}
+                  isSuperAdmin={isSuperAdmin && !previewedProfile}
+                  globalSummary={globalLegacySummary}
                 />
               )}
 

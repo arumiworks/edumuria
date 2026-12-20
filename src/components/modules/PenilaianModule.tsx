@@ -66,6 +66,8 @@ export function PenilaianModule({
   onNotify,
 }: PenilaianModuleProps) {
   const [tab, setTab] = useState<PenilaianTab>('formatif')
+  const [gradeSearch, setGradeSearch] = useState('')
+  const [visibleRows, setVisibleRows] = useState(60)
 
   // Formatif form
   const [fStudentId, setFStudentId] = useState('')
@@ -102,14 +104,38 @@ export function PenilaianModule({
   const selectedSStudent = students.find((s) => s.id === studentId) ?? students[0]
   const sumatifPreview = computeFinalGrade({ formatif, sumatif, pts, pas })
 
+  const filteredFormative = useMemo(() => {
+    const q = gradeSearch.trim().toLowerCase()
+    if (!q) return formativeGrades
+    return formativeGrades.filter(
+      (g) =>
+        g.namaSiswa.toLowerCase().includes(q) ||
+        g.mapel.toLowerCase().includes(q) ||
+        g.kelas.toLowerCase().includes(q) ||
+        g.targetKode.toLowerCase().includes(q),
+    )
+  }, [formativeGrades, gradeSearch])
+
+  const filteredGrades = useMemo(() => {
+    const q = gradeSearch.trim().toLowerCase()
+    if (!q) return grades
+    return grades.filter(
+      (g) =>
+        g.namaSiswa.toLowerCase().includes(q) ||
+        g.mapel.toLowerCase().includes(q) ||
+        g.kelas.toLowerCase().includes(q) ||
+        g.semester.toLowerCase().includes(q),
+    )
+  }, [grades, gradeSearch])
+
   const remedialList = useMemo(
-    () => formativeGrades.filter((g) => g.nilai < g.kktp),
-    [formativeGrades],
+    () => filteredFormative.filter((g) => g.nilai < g.kktp),
+    [filteredFormative],
   )
 
   const pengayaanList = useMemo(
-    () => formativeGrades.filter((g) => g.nilai >= 90),
-    [formativeGrades],
+    () => filteredFormative.filter((g) => g.nilai >= 90),
+    [filteredFormative],
   )
 
   const convertedRawPercent =
@@ -379,15 +405,26 @@ export function PenilaianModule({
           </Card>
 
           <Card className="lg:col-span-8">
-            <CardHeader>
-              <CardTitle>Daftar Penilaian Formatif ({formativeGrades.length})</CardTitle>
+            <CardHeader className="flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <CardTitle>Daftar Penilaian Formatif ({filteredFormative.length})</CardTitle>
+              <input
+                type="search"
+                value={gradeSearch}
+                onChange={(e) => {
+                  setGradeSearch(e.target.value)
+                  setVisibleRows(60)
+                }}
+                placeholder="Cari siswa, mapel, kelas, TP..."
+                className="no-print h-8 rounded-lg border border-[var(--color-line)] bg-[var(--color-canvas)] px-2.5 text-xs outline-none focus:border-[var(--color-ink)]"
+              />
             </CardHeader>
             <CardContent className="p-0">
-              {formativeGrades.length === 0 ? (
+              {filteredFormative.length === 0 ? (
                 <p className="py-12 text-center text-xs text-[var(--color-ink-muted)]">
                   Belum ada nilai formatif tersimpan.
                 </p>
               ) : (
+                <>
                 <div className="overflow-x-auto">
                   <table className="w-full border-collapse text-left text-xs">
                     <thead>
@@ -400,7 +437,7 @@ export function PenilaianModule({
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[var(--color-line)]">
-                      {formativeGrades.map((g) => (
+                      {filteredFormative.slice(0, visibleRows).map((g) => (
                         <tr key={g.id}>
                           <td className="px-4 py-3">
                             <div className="font-semibold text-[var(--color-ink)]">
@@ -446,6 +483,18 @@ export function PenilaianModule({
                     </tbody>
                   </table>
                 </div>
+                {filteredFormative.length > visibleRows && (
+                  <div className="no-print border-t border-[var(--color-line)] p-3 text-center">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setVisibleRows((prev) => prev + 80)}
+                    >
+                      Tampilkan lebih banyak ({visibleRows} / {filteredFormative.length})
+                    </Button>
+                  </div>
+                )}
+                </>
               )}
             </CardContent>
           </Card>
@@ -544,15 +593,26 @@ export function PenilaianModule({
           </Card>
 
           <Card className="lg:col-span-8">
-            <CardHeader>
-              <CardTitle>Daftar Nilai Sumatif ({grades.length})</CardTitle>
+            <CardHeader className="flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <CardTitle>Daftar Nilai Sumatif ({filteredGrades.length})</CardTitle>
+              <input
+                type="search"
+                value={gradeSearch}
+                onChange={(e) => {
+                  setGradeSearch(e.target.value)
+                  setVisibleRows(60)
+                }}
+                placeholder="Cari siswa, mapel, kelas..."
+                className="no-print h-8 rounded-lg border border-[var(--color-line)] bg-[var(--color-canvas)] px-2.5 text-xs outline-none focus:border-[var(--color-ink)]"
+              />
             </CardHeader>
             <CardContent className="p-0">
-              {grades.length === 0 ? (
+              {filteredGrades.length === 0 ? (
                 <p className="py-12 text-center text-xs text-[var(--color-ink-muted)]">
                   Belum ada nilai sumatif tersimpan.
                 </p>
               ) : (
+                <>
                 <div className="overflow-x-auto">
                   <table className="w-full border-collapse text-left text-xs">
                     <thead>
@@ -565,7 +625,7 @@ export function PenilaianModule({
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[var(--color-line)]">
-                      {grades.map((g) => (
+                      {filteredGrades.slice(0, visibleRows).map((g) => (
                         <tr key={g.id}>
                           <td className="px-4 py-3">
                             <div className="font-semibold text-[var(--color-ink)]">
@@ -602,6 +662,18 @@ export function PenilaianModule({
                     </tbody>
                   </table>
                 </div>
+                {filteredGrades.length > visibleRows && (
+                  <div className="no-print border-t border-[var(--color-line)] p-3 text-center">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setVisibleRows((prev) => prev + 80)}
+                    >
+                      Tampilkan lebih banyak ({visibleRows} / {filteredGrades.length})
+                    </Button>
+                  </div>
+                )}
+                </>
               )}
             </CardContent>
           </Card>
@@ -624,7 +696,7 @@ export function PenilaianModule({
                 </p>
               ) : (
                 <ul className="divide-y divide-[var(--color-line)]">
-                  {remedialList.map((item) => (
+                  {remedialList.slice(0, visibleRows).map((item) => (
                     <li key={item.id} className="space-y-2 px-4 py-3 text-xs">
                       <div className="flex items-center justify-between">
                         <div>
@@ -698,7 +770,7 @@ export function PenilaianModule({
                 </p>
               ) : (
                 <ul className="divide-y divide-[var(--color-line)]">
-                  {pengayaanList.map((item) => (
+                  {pengayaanList.slice(0, visibleRows).map((item) => (
                     <li key={item.id} className="space-y-2 px-4 py-3 text-xs">
                       <div>
                         <p className="font-semibold text-[var(--color-ink)]">
@@ -936,6 +1008,7 @@ export function PenilaianModule({
                   Isi nilai pada tab Sumatif terlebih dahulu untuk menampilkan rekap rapor.
                 </p>
               ) : (
+                <>
                 <div className="overflow-x-auto">
                   <table className="w-full border-collapse text-left text-xs">
                     <thead>
@@ -947,7 +1020,7 @@ export function PenilaianModule({
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[var(--color-line)]">
-                      {grades.map((g) => (
+                      {filteredGrades.slice(0, visibleRows).map((g) => (
                         <tr key={g.id}>
                           <td className="whitespace-nowrap px-4 py-3">
                             <div className="font-semibold text-[var(--color-ink)]">
@@ -974,6 +1047,18 @@ export function PenilaianModule({
                     </tbody>
                   </table>
                 </div>
+                {filteredGrades.length > visibleRows && (
+                  <div className="no-print border-t border-[var(--color-line)] p-3 text-center">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setVisibleRows((prev) => prev + 80)}
+                    >
+                      Tampilkan lebih banyak ({visibleRows} / {filteredGrades.length})
+                    </Button>
+                  </div>
+                )}
+                </>
               )}
             </CardContent>
           </Card>

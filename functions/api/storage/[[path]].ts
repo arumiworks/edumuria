@@ -28,7 +28,7 @@ interface Env {
   VITE_FIREBASE_PROJECT_ID?: string
 }
 
-const ALLOWED_PREFIXES = ['school_logos/', 'modul_konten/', 'modul_index/']
+const ALLOWED_PREFIXES = ['school_logos/', 'modul_konten/', 'modul_index/', 'school_data/']
 
 function sanitizeObjectPath(raw: string): string | null {
   const cleaned = raw.replace(/^\/+/, '').replace(/\\/g, '/')
@@ -130,14 +130,18 @@ export async function onRequestGet(context: {
     return Response.json({ error: 'Path objek tidak valid.' }, { status: 400 })
   }
 
-  // school_logos/* are public UI assets; modul_konten/* and modul_index/* require a valid Firebase Auth Bearer token
-  if (objectKey.startsWith('modul_konten/') || objectKey.startsWith('modul_index/')) {
+  // school_logos/* are public UI assets; modul_konten/*, modul_index/*, and school_data/* require a valid Firebase Auth Bearer token
+  if (
+    objectKey.startsWith('modul_konten/') ||
+    objectKey.startsWith('modul_index/') ||
+    objectKey.startsWith('school_data/')
+  ) {
     const authHeader = request.headers.get('Authorization') || ''
     const idToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : ''
     const projectId = (env.VITE_FIREBASE_PROJECT_ID || 'edumuriaapp').trim()
     const verified = idToken ? await verifyFirebaseIdToken(idToken, projectId) : null
     if (!verified) {
-      return Response.json({ error: 'Diperlukan login EduMuria untuk mengakses modul ini.' }, { status: 401 })
+      return Response.json({ error: 'Diperlukan login EduMuria untuk mengakses arsip ini.' }, { status: 401 })
     }
   }
 
@@ -147,7 +151,9 @@ export async function onRequestGet(context: {
   }
 
   const url = new URL(request.url)
-  const wantUnpack = url.searchParams.get('unpack') === '1' && objectKey.endsWith('.bin')
+  const wantUnpack =
+    url.searchParams.get('unpack') === '1' &&
+    (objectKey.endsWith('.bin') || objectKey.endsWith('.json.gz'))
 
   if (wantUnpack) {
     const decompressed = obj.body.pipeThrough(new DecompressionStream('gzip'))

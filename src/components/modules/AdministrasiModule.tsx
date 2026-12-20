@@ -161,6 +161,10 @@ export function AdministrasiModule({
   const [searchQuery, setSearchQuery] = useState('')
   const [classFilter, setClassFilter] = useState('ALL')
   const [statusFilter, setStatusFilter] = useState<'ALL' | StudentStatus>('ALL')
+  const [journalSearch, setJournalSearch] = useState('')
+  const [journalClassFilter, setJournalClassFilter] = useState('ALL')
+  const [journalVisibleCount, setJournalVisibleCount] = useState(50)
+  const [scheduleClassFilter, setScheduleClassFilter] = useState('ALL')
 
   // Schedule form
   const [scheduleForm, setScheduleForm] = useState<ClassScheduleInput>({
@@ -213,6 +217,28 @@ export function AdministrasiModule({
       )
     })
   }, [students, searchQuery, classFilter, statusFilter])
+
+  const filteredSchedules = useMemo(
+    () =>
+      scheduleClassFilter === 'ALL'
+        ? schedules
+        : schedules.filter((s) => s.kelas === scheduleClassFilter),
+    [schedules, scheduleClassFilter],
+  )
+
+  const filteredJournals = useMemo(() => {
+    const q = journalSearch.trim().toLowerCase()
+    return journals.filter((item) => {
+      if (journalClassFilter !== 'ALL' && item.kelas !== journalClassFilter) return false
+      if (!q) return true
+      return (
+        item.materi.toLowerCase().includes(q) ||
+        item.mapel.toLowerCase().includes(q) ||
+        item.kelas.toLowerCase().includes(q) ||
+        item.kegiatan.toLowerCase().includes(q)
+      )
+    })
+  }, [journals, journalSearch, journalClassFilter])
 
   const attStudents = useMemo(
     () =>
@@ -764,16 +790,33 @@ export function AdministrasiModule({
           </Card>
 
           <Card className="lg:col-span-8">
-            <CardHeader className="flex-row items-center justify-between">
-              <CardTitle>Jadwal Pelajaran Mingguan ({schedules.length})</CardTitle>
-              <Button variant="outline" size="sm" onClick={() => window.print()} className="no-print">
-                <Icon name="printer" size={13} />
-                Cetak
-              </Button>
+            <CardHeader className="flex-row flex-wrap items-center justify-between gap-2">
+              <CardTitle>Jadwal Pelajaran Mingguan ({filteredSchedules.length})</CardTitle>
+              <div className="no-print flex items-center gap-2">
+                {classOptions.length > 0 && (
+                  <Select
+                    aria-label="Filter kelas jadwal"
+                    value={scheduleClassFilter}
+                    onChange={(e) => setScheduleClassFilter(e.target.value)}
+                    className="h-8 w-auto text-xs"
+                  >
+                    <option value="ALL">Semua Kelas</option>
+                    {classOptions.map((k) => (
+                      <option key={k} value={k}>
+                        {k}
+                      </option>
+                    ))}
+                  </Select>
+                )}
+                <Button variant="outline" size="sm" onClick={() => window.print()}>
+                  <Icon name="printer" size={13} />
+                  Cetak
+                </Button>
+              </div>
             </CardHeader>
             <CardContent className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {HARI_LIST.map((hari) => {
-                const items = schedules.filter((s) => s.hari === hari)
+                const items = filteredSchedules.filter((s) => s.hari === hari)
                 return (
                   <div
                     key={hari}
@@ -1098,15 +1141,43 @@ export function AdministrasiModule({
           </Card>
 
           <Card className="lg:col-span-7">
-            <CardHeader className="flex-row items-center justify-between gap-2">
-              <CardTitle>Daftar Jurnal Mengajar ({journals.length})</CardTitle>
+            <CardHeader className="flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <CardTitle>Daftar Jurnal Mengajar ({filteredJournals.length})</CardTitle>
               <div className="no-print flex flex-wrap items-center gap-1.5">
+                <input
+                  type="search"
+                  value={journalSearch}
+                  onChange={(e) => {
+                    setJournalSearch(e.target.value)
+                    setJournalVisibleCount(50)
+                  }}
+                  placeholder="Cari mapel/materi..."
+                  className="h-8 rounded-lg border border-[var(--color-line)] bg-[var(--color-canvas)] px-2.5 text-xs outline-none focus:border-[var(--color-ink)]"
+                />
+                {classOptions.length > 0 && (
+                  <Select
+                    aria-label="Filter kelas jurnal"
+                    value={journalClassFilter}
+                    onChange={(e) => {
+                      setJournalClassFilter(e.target.value)
+                      setJournalVisibleCount(50)
+                    }}
+                    className="h-8 w-auto text-xs"
+                  >
+                    <option value="ALL">Semua Kelas</option>
+                    {classOptions.map((k) => (
+                      <option key={k} value={k}>
+                        {k}
+                      </option>
+                    ))}
+                  </Select>
+                )}
                 <Button
                   variant="outline"
                   size="sm"
-                  disabled={journals.length === 0}
+                  disabled={filteredJournals.length === 0}
                   onClick={() => {
-                    exportJournalsExcel(journals, profile)
+                    exportJournalsExcel(filteredJournals, profile)
                     onNotify?.('File Excel Jurnal Mengajar (.xlsx) berhasil diunduh.')
                   }}
                 >
@@ -1116,9 +1187,9 @@ export function AdministrasiModule({
                 <Button
                   variant="outline"
                   size="sm"
-                  disabled={journals.length === 0}
+                  disabled={filteredJournals.length === 0}
                   onClick={() => {
-                    exportJournalsPdf(journals, profile)
+                    exportJournalsPdf(filteredJournals, profile)
                     onNotify?.('Dokumen PDF Jurnal Mengajar berhasil diunduh.')
                   }}
                 >
@@ -1128,13 +1199,14 @@ export function AdministrasiModule({
               </div>
             </CardHeader>
             <CardContent className="p-0">
-              {journals.length === 0 ? (
+              {filteredJournals.length === 0 ? (
                 <p className="py-12 text-center text-xs text-[var(--color-ink-muted)]">
                   Belum ada catatan jurnal mengajar tersimpan.
                 </p>
               ) : (
+                <>
                 <ul className="divide-y divide-[var(--color-line)]">
-                  {journals.map((item) => (
+                  {filteredJournals.slice(0, journalVisibleCount).map((item) => (
                     <li key={item.id} className="flex items-start justify-between gap-3 px-4 py-3.5 text-xs">
                       <div>
                         <div className="flex flex-wrap items-center gap-1.5">
@@ -1164,6 +1236,18 @@ export function AdministrasiModule({
                     </li>
                   ))}
                 </ul>
+                {filteredJournals.length > journalVisibleCount && (
+                  <div className="no-print border-t border-[var(--color-line)] p-3 text-center">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setJournalVisibleCount((prev) => prev + 60)}
+                    >
+                      Tampilkan lebih banyak ({journalVisibleCount} / {filteredJournals.length})
+                    </Button>
+                  </div>
+                )}
+                </>
               )}
             </CardContent>
           </Card>

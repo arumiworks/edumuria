@@ -278,6 +278,7 @@ export function ClassroomBooksPanel({
   onNotify,
 }: ClassroomBooksPanelProps) {
   const [search, setSearch] = useState('')
+  const [visibleCount, setVisibleCount] = useState(50)
   const [saving, setSaving] = useState(false)
 
   // Standard book form state
@@ -567,8 +568,9 @@ export function ClassroomBooksPanel({
                 Belum ada riwayat kenaikan kelas atau kelulusan.
               </p>
             ) : (
+              <>
               <ul className="divide-y divide-[var(--color-line)]">
-                {bookEntries.map((item) => (
+                {bookEntries.slice(0, visibleCount).map((item) => (
                   <li key={item.id} className="flex items-start justify-between gap-3 px-4 py-3.5 text-xs">
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
@@ -594,6 +596,18 @@ export function ClassroomBooksPanel({
                   </li>
                 ))}
               </ul>
+              {bookEntries.length > visibleCount && (
+                <div className="no-print border-t border-[var(--color-line)] p-3 text-center">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setVisibleCount((prev) => prev + 60)}
+                  >
+                    Tampilkan lebih banyak ({visibleCount} / {bookEntries.length})
+                  </Button>
+                </div>
+              )}
+              </>
             )}
           </CardContent>
         </Card>
@@ -841,7 +855,10 @@ export function ClassroomBooksPanel({
                 <input
                   type="search"
                   value={search}
-                  onChange={(e) => setSearch(e.target.value)}
+                  onChange={(e) => {
+                    setSearch(e.target.value)
+                    setVisibleCount(50)
+                  }}
                   placeholder="Cari catatan..."
                   className="h-8 rounded-lg border border-[var(--color-line)] bg-[var(--color-canvas)] pr-2.5 pl-8 text-xs outline-none focus:border-[var(--color-ink)]"
                 />
@@ -886,8 +903,9 @@ export function ClassroomBooksPanel({
                 Belum ada data tersimpan pada {schema.title}.
               </p>
             ) : (
+              <>
               <ul className="divide-y divide-[var(--color-line)]">
-                {bookEntries.map((item) => (
+                {bookEntries.slice(0, visibleCount).map((item) => (
                   <li
                     key={item.id}
                     className="flex items-start justify-between gap-3 px-4 py-3.5 text-xs"
@@ -943,6 +961,18 @@ export function ClassroomBooksPanel({
                   </li>
                 ))}
               </ul>
+              {bookEntries.length > visibleCount && (
+                <div className="no-print border-t border-[var(--color-line)] p-3 text-center">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setVisibleCount((prev) => prev + 60)}
+                  >
+                    Tampilkan lebih banyak ({visibleCount} / {bookEntries.length})
+                  </Button>
+                </div>
+              )}
+              </>
             )}
           </CardContent>
         </Card>
