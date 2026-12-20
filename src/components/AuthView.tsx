@@ -65,7 +65,9 @@ export function AuthView({ onOpenGuide }: AuthViewProps) {
     setSubmitting(true)
     try {
       if (mode === 'login') {
-        await signInWithEmailAndPassword(auth, email.trim(), password)
+        const rawId = email.trim().toLowerCase()
+        const resolvedEmail = rawId.includes('@') ? rawId : `${rawId}@edumuria.id`
+        await signInWithEmailAndPassword(auth, resolvedEmail, password)
       } else {
         const cred = await createUserWithEmailAndPassword(auth, email.trim(), password)
         await submitPublicRegistrationProfile(cred.user.uid, {
@@ -261,17 +263,19 @@ export function AuthView({ onOpenGuide }: AuthViewProps) {
                   htmlFor="auth-email"
                   className="mb-1.5 block text-xs font-medium text-[var(--color-ink-muted)]"
                 >
-                  Email *
+                  {mode === 'login' ? 'Username atau Email *' : 'Email *'}
                 </label>
                 <input
                   id="auth-email"
-                  type="email"
+                  type={mode === 'login' ? 'text' : 'email'}
                   required
-                  inputMode="email"
+                  inputMode={mode === 'login' ? 'text' : 'email'}
                   autoComplete="username"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="nama@sekolah.sch.id"
+                  placeholder={
+                    mode === 'login' ? 'admin atau nama@sekolah.sch.id' : 'nama@sekolah.sch.id'
+                  }
                   className="min-h-[44px] w-full rounded-xl border border-[var(--color-line)] bg-[var(--color-canvas)] px-3.5 text-base outline-none transition focus:border-[var(--color-ink)] sm:text-sm"
                 />
               </div>

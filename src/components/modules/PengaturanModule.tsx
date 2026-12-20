@@ -1,5 +1,7 @@
-import { Bell, CheckCircle2, Eye, EyeOff, KeyRound, Moon, RefreshCw, Save, Shield, Sparkles, Sun } from 'lucide-react'
+import { linkWithPopup, updatePassword } from 'firebase/auth'
+import { Bell, CheckCircle2, Eye, EyeOff, KeyRound, Link2, Lock, Moon, RefreshCw, Save, Shield, Sparkles, Sun } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
+import { auth, googleProvider } from '../../lib/firebase'
 import {
   enableDevicePushNotifications,
   getNotificationPermissionState,
@@ -40,6 +42,13 @@ export function PengaturanModule({
   const [dynamicModels, setDynamicModels] = useState<Array<{ id: string; label: string }>>([])
   const [activatingPush, setActivatingPush] = useState(false)
   const [notifPermission, setNotifPermission] = useState(getNotificationPermissionState)
+  const [linkingGoogle, setLinkingGoogle] = useState(false)
+  const [googleLinkedEmail, setGoogleLinkedEmail] = useState<string>(() => {
+    const gp = auth?.currentUser?.providerData.find((p) => p.providerId === 'google.com')
+    return gp?.email ?? ''
+  })
+  const [newPassword, setNewPassword] = useState('')
+  const [changingPassword, setChangingPassword] = useState(false)
 
   const iosNeedsHomeScreen = isIosSafariWithoutInstall()
 
@@ -106,6 +115,56 @@ export function PengaturanModule({
     }
   }
 
+  async function handleLinkGoogle() {
+    if (!auth?.currentUser || !googleProvider) {
+      onNotify?.('Layanan autentikasi belum siap.', 'error')
+      return
+    }
+    setLinkingGoogle(true)
+    try {
+      const cred = await linkWithPopup(auth.currentUser, googleProvider)
+      const gp = cred.user.providerData.find((p) => p.providerId === 'google.com')
+      setGoogleLinkedEmail(gp?.email || cred.user.email || 'Tertaut')
+      onNotify?.(
+        'Akun Google berhasil ditautkan! Mulai sekarang Anda bisa masuk langsung memakai tombol Google tanpa membuat akun baru.',
+      )
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Gagal menautkan akun Google.'
+      onNotify?.(
+        msg.includes('credential-already-in-use')
+          ? 'Email Google tersebut sudah dipakai di akun lain. Gunakan email Google lain atau minta Super Admin menggabungkan akun.'
+          : msg,
+        'error',
+      )
+    } finally {
+      setLinkingGoogle(false)
+    }
+  }
+
+  async function handleChangePassword() {
+    if (!auth?.currentUser) return
+    if (newPassword.trim().length < 6) {
+      onNotify?.('Kata sandi baru minimal 6 karakter.', 'error')
+      return
+    }
+    setChangingPassword(true)
+    try {
+      await updatePassword(auth.currentUser, newPassword.trim())
+      setNewPassword('')
+      onNotify?.('Kata sandi akun EduMuria berhasil diperbarui.')
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Gagal mengubah kata sandi.'
+      onNotify?.(
+        msg.includes('requires-recent-login')
+          ? 'Demi keamanan, silakan keluar lalu masuk kembali sebelum mengganti kata sandi.'
+          : msg,
+        'error',
+      )
+    } finally {
+      setChangingPassword(false)
+    }
+  }
+
   return (
     <div className="space-y-6 animate-fade-in">
       <div className="flex flex-col gap-3 border-b border-[var(--color-line)] pb-4 sm:flex-row sm:items-end sm:justify-between">
@@ -114,8 +173,8 @@ export function PengaturanModule({
             Pengaturan Akun, AI &amp; Notifikasi
           </h1>
           <p className="mt-1 text-sm text-[var(--color-ink-muted)]">
-            Kelola identitas guru, satuan pendidikan Kabupaten Kudus, kunci Gemini gratis pribadi,
-            notifikasi HP, serta tema Terang/Gelap.
+            Kelola identitas guru, satuan pendidikan, keamanan login &amp; tautan Google, kunci
+            Gemini gratis pribadi, notifikasi HP, serta tema Terang/Gelap.
           </p>
         </div>
 
@@ -364,6 +423,63 @@ export function PengaturanModule({
               <Bell className="h-3.5 w-3.5" />
               {activatingPush ? 'Mengaktifkan...' : 'Aktifkan Notifikasi HP'}
             </button>
+          </div>
+        </div>
+
+        <div className="space-y-3 rounded-xl border border-[var(--color-line)] bg-[var(--color-canvas)] p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-xs font-semibold text-[var(--color-ink)]">
+              <Link2 className="h-3.5 w-3.5" aria-hidden="true" />
+              Keamanan Login &amp; Tautan Akun Google
+            </div>
+            {googleLinkedEmail && (
+              <span className="inline-flex items-center gap-1 rounded-md border border-[var(--color-line)] bg-[var(--color-surface)] px-2 py-0.5 text-[11px] font-medium">
+                <CheckCircle2 className="h-3 w-3 text-emerald-600" />
+                Google: {googleLinkedEmail}
+              </span>
+            )}
+          </div>
+
+          <p className="text-xs leading-relaxed text-[var(--color-ink-subtle)]">
+            Tautkan akun Google pribadi Anda ke akun EduMuria ini agar login berikutnya cukup 1 klik
+            tombol Google tanpa membuat akun ganda, dan ubah kata sandi bawaan demi keamanan.
+          </p>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="flex items-end">
+              <button
+                type="button"
+                disabled={linkingGoogle || Boolean(googleLinkedEmail)}
+                onClick={() => void handleLinkGoogle()}
+                className="inline-flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-xl border border-[var(--color-line-strong)] bg-[var(--color-surface)] px-3.5 text-xs font-semibold text-[var(--color-ink)] transition hover:bg-[var(--color-surface-muted)] disabled:opacity-50"
+              >
+                <Link2 className="h-3.5 w-3.5" />
+                {googleLinkedEmail
+                  ? 'Akun Google Sudah Tertaut'
+                  : linkingGoogle
+                    ? 'Menautkan Google...'
+                    : 'Tautkan Akun Google'}
+              </button>
+            </div>
+
+            <div className="flex items-end gap-2">
+              <input
+                type="password"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                placeholder="Kata sandi baru (min. 6 karakter)"
+                className="min-h-[40px] flex-1 rounded-xl border border-[var(--color-line)] bg-[var(--color-surface)] px-3 text-xs outline-none focus:border-[var(--color-ink)]"
+              />
+              <button
+                type="button"
+                disabled={changingPassword || newPassword.trim().length < 6}
+                onClick={() => void handleChangePassword()}
+                className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-xl border border-[var(--color-line-strong)] bg-[var(--color-surface)] px-3 text-xs font-semibold text-[var(--color-ink)] transition hover:bg-[var(--color-surface-muted)] disabled:opacity-50"
+              >
+                <Lock className="h-3.5 w-3.5" />
+                {changingPassword ? 'Menyimpan...' : 'Ubah Sandi'}
+              </button>
+            </div>
           </div>
         </div>
 

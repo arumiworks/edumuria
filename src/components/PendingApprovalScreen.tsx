@@ -177,6 +177,15 @@ export function PendingApprovalScreen({
               portal dibuka.
             </p>
 
+            <div className="mt-3 rounded-xl border border-[var(--color-line-strong)] bg-[var(--color-canvas)] px-3.5 py-2.5 text-xs leading-relaxed text-[var(--color-ink-muted)]">
+              <strong className="text-[var(--color-ink)]">Sudah punya akun lama?</strong> Jika Anda
+              tadi langsung masuk memakai Google dengan email baru, klik <strong>Keluar</strong> di
+              pojok kanan atas lalu masuk terlebih dahulu dengan{' '}
+              <strong>Username + kata sandi bawaan (edumuria)</strong>, kemudian klik{' '}
+              <strong>Tautkan Akun Google</strong> di menu <strong>Pengaturan</strong> agar tidak
+              membuat akun ganda.
+            </div>
+
             {formError && (
               <div
                 role="alert"
