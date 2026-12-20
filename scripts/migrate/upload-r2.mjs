@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process'
+import crypto from 'node:crypto'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -20,11 +21,32 @@ const ACCOUNT_ID =
   args.find((a) => a.startsWith('--account='))?.slice('--account='.length) ||
   process.env.CLOUDFLARE_ACCOUNT_ID ||
   '2fa468b852e6e4e75dc39efecc4638d9'
-const CONCURRENCY = Number(args.find((a) => a.startsWith('--concurrency='))?.split('=')[1] || 32)
+const R2_ACCESS_KEY_ID = process.env.R2_ACCESS_KEY_ID || ''
+const R2_SECRET_ACCESS_KEY = process.env.R2_SECRET_ACCESS_KEY || ''
+const USE_S3 = Boolean(R2_ACCESS_KEY_ID && R2_SECRET_ACCESS_KEY)
+const CONCURRENCY = Number(
+  args.find((a) => a.startsWith('--concurrency='))?.split('=')[1] || (USE_S3 ? 40 : 4),
+)
+const MAX_RPS = Number(args.find((a) => a.startsWith('--rps='))?.split('=')[1] || (USE_S3 ? 0 : 3.5))
 const LIMIT = Number(args.find((a) => a.startsWith('--limit='))?.split('=')[1] || Infinity)
 
 let currentToken = ''
 let refreshingPromise = null
+let nextSlotTime = 0
+let globalCooldownUntil = 0
+
+async function paceRequest() {
+  const now = Date.now()
+  if (globalCooldownUntil > now) {
+    await new Promise((r) => setTimeout(r, globalCooldownUntil - now))
+  }
+  if (MAX_RPS <= 0) return
+  const intervalMs = Math.ceil(1000 / MAX_RPS)
+  const scheduled = Math.max(Date.now(), nextSlotTime)
+  nextSlotTime = scheduled + intervalMs
+  const wait = scheduled - Date.now()
+  if (wait > 0) await new Promise((r) => setTimeout(r, wait))
+}
 
 function readWranglerOAuthToken() {
   if (process.env.CLOUDFLARE_API_TOKEN) return process.env.CLOUDFLARE_API_TOKEN
@@ -61,6 +83,124 @@ async function refreshWranglerToken() {
   return refreshingPromise
 }
 
+function sha256Hex(data) {
+  return crypto.createHash('sha256').update(data).digest('hex')
+}
+
+function hmacSha256(key, data) {
+  return crypto.createHmac('sha256', key).update(data).digest()
+}
+
+function encodeS3Path(key) {
+  return key
+    .split('/')
+    .map((seg) => encodeURIComponent(seg).replace(/[!'()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`))
+    .join('/')
+}
+
+async function putR2ViaS3(objectKey, buffer, contentType, maxRetries = 5) {
+  const host = `${ACCOUNT_ID}.r2.cloudflarestorage.com`
+  const canonicalUri = `/${encodeURIComponent(BUCKET)}/${encodeS3Path(objectKey)}`
+  const url = `https://${host}${canonicalUri}`
+  const payloadHash = sha256Hex(buffer)
+
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    const now = new Date()
+    const amzDate = now.toISOString().replace(/[:-]|\.\d{3}/g, '')
+    const dateStamp = amzDate.slice(0, 8)
+    const region = 'auto'
+    const service = 's3'
+    const canonicalHeaders =
+      `content-type:${contentType}\n` +
+      `host:${host}\n` +
+      `x-amz-content-sha256:${payloadHash}\n` +
+      `x-amz-date:${amzDate}\n`
+    const signedHeaders = 'content-type;host;x-amz-content-sha256;x-amz-date'
+    const canonicalRequest = [
+      'PUT',
+      canonicalUri,
+      '',
+      canonicalHeaders,
+      signedHeaders,
+      payloadHash,
+    ].join('\n')
+
+    const credentialScope = `${dateStamp}/${region}/${service}/aws4_request`
+    const stringToSign = [
+      'AWS4-HMAC-SHA256',
+      amzDate,
+      credentialScope,
+      sha256Hex(canonicalRequest),
+    ].join('\n')
+
+    const kDate = hmacSha256(`AWS4${R2_SECRET_ACCESS_KEY}`, dateStamp)
+    const kRegion = hmacSha256(kDate, region)
+    const kService = hmacSha256(kRegion, service)
+    const kSigning = hmacSha256(kService, 'aws4_request')
+    const signature = crypto.createHmac('sha256', kSigning).update(stringToSign).digest('hex')
+    const authorization = `AWS4-HMAC-SHA256 Credential=${R2_ACCESS_KEY_ID}/${credentialScope}, SignedHeaders=${signedHeaders}, Signature=${signature}`
+
+    const res = await fetch(url, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': contentType,
+        'x-amz-content-sha256': payloadHash,
+        'x-amz-date': amzDate,
+        Authorization: authorization,
+      },
+      body: buffer,
+    })
+    if (res.ok) return true
+    if ((res.status === 429 || res.status >= 500) && attempt < maxRetries) {
+      await new Promise((r) => setTimeout(r, Math.min(15000, 600 * 2 ** attempt)))
+      continue
+    }
+    const errTxt = await res.text().catch(() => '')
+    throw new Error(`R2 S3 PUT ${res.status} (${objectKey}): ${errTxt.slice(0, 250)}`)
+  }
+  return false
+}
+
+async function putR2ViaRest(objectKey, buffer, contentType, maxRetries = 6) {
+  const encodedKey = objectKey.split('/').map(encodeURIComponent).join('/')
+  const url = `https://api.cloudflare.com/client/v4/accounts/${ACCOUNT_ID}/r2/buckets/${encodeURIComponent(BUCKET)}/objects/${encodedKey}`
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    await paceRequest()
+    const res = await fetch(url, {
+      method: 'PUT',
+      headers: {
+        Authorization: `Bearer ${currentToken}`,
+        'Content-Type': contentType,
+      },
+      body: buffer,
+    })
+    if (res.ok) return true
+    if (res.status === 401 && attempt < maxRetries) {
+      await refreshWranglerToken()
+      continue
+    }
+    if (res.status === 429 && attempt < maxRetries) {
+      const retryAfterSec = Number(res.headers.get('retry-after') || 15)
+      globalCooldownUntil = Math.max(globalCooldownUntil, Date.now() + retryAfterSec * 1000)
+      await new Promise((r) => setTimeout(r, retryAfterSec * 1000))
+      continue
+    }
+    if (res.status >= 500 && attempt < maxRetries) {
+      await new Promise((r) => setTimeout(r, Math.min(15000, 1000 * 2 ** attempt)))
+      continue
+    }
+    const errTxt = await res.text().catch(() => '')
+    throw new Error(`R2 PUT ${res.status} (${objectKey}): ${errTxt.slice(0, 250)}`)
+  }
+  return false
+}
+
+async function putR2Object(objectKey, buffer, contentType) {
+  return USE_S3
+    ? putR2ViaS3(objectKey, buffer, contentType)
+    : putR2ViaRest(objectKey, buffer, contentType)
+}
+
 function walkFiles(dir) {
   const out = []
   if (!fs.existsSync(dir)) return out
@@ -76,33 +216,6 @@ function parseDataUrl(dataUrl) {
   const m = String(dataUrl || '').match(/^data:([^;]+);base64,(.+)$/)
   if (!m) return null
   return { contentType: m[1], buffer: Buffer.from(m[2], 'base64') }
-}
-
-async function putR2Object(objectKey, buffer, contentType, maxRetries = 5) {
-  const encodedKey = objectKey.split('/').map(encodeURIComponent).join('/')
-  const url = `https://api.cloudflare.com/client/v4/accounts/${ACCOUNT_ID}/r2/buckets/${encodeURIComponent(BUCKET)}/objects/${encodedKey}`
-  for (let attempt = 0; attempt <= maxRetries; attempt++) {
-    const res = await fetch(url, {
-      method: 'PUT',
-      headers: {
-        Authorization: `Bearer ${currentToken}`,
-        'Content-Type': contentType,
-      },
-      body: buffer,
-    })
-    if (res.ok) return true
-    if (res.status === 401 && attempt < maxRetries) {
-      await refreshWranglerToken()
-      continue
-    }
-    if ((res.status === 429 || res.status >= 500) && attempt < maxRetries) {
-      await new Promise((r) => setTimeout(r, Math.min(15000, 800 * 2 ** attempt)))
-      continue
-    }
-    const errTxt = await res.text().catch(() => '')
-    throw new Error(`R2 PUT ${res.status} (${objectKey}): ${errTxt.slice(0, 250)}`)
-  }
-  return false
 }
 
 function buildSchoolModuleIndexes(instMap) {
@@ -140,10 +253,7 @@ function buildSchoolModuleIndexes(instMap) {
     jobs.push({
       key: `modul_index/${sanitizeDocId(npsn)}.json`,
       contentType: 'application/json; charset=utf-8',
-      buffer: Buffer.from(
-        JSON.stringify({ npsn, count: items.length, items }),
-        'utf8',
-      ),
+      buffer: Buffer.from(JSON.stringify({ npsn, count: items.length, items }), 'utf8'),
     })
   }
   return jobs
@@ -191,6 +301,7 @@ async function main() {
     JSON.stringify(
       {
         mode: APPLY ? 'APPLY (LIVE UPLOAD KE R2)' : 'DRY-RUN (NO UPLOADS)',
+        transport: USE_S3 ? 'S3 SigV4 (Fast, No Management API Limit)' : `Cloudflare REST API (Paced ${MAX_RPS} req/s)`,
         accountId: ACCOUNT_ID,
         bucket: BUCKET,
         logoCount: logoJobs.length,
@@ -208,7 +319,9 @@ async function main() {
     return
   }
 
-  currentToken = readWranglerOAuthToken()
+  if (!USE_S3) {
+    currentToken = readWranglerOAuthToken()
+  }
   const doneSet = new Set(
     fs.existsSync(CHECKPOINT_PATH) ? JSON.parse(fs.readFileSync(CHECKPOINT_PATH, 'utf8')) : [],
   )
@@ -216,10 +329,9 @@ async function main() {
     fs.writeFileSync(CHECKPOINT_PATH, JSON.stringify(Array.from(doneSet)), 'utf8')
   }
 
-  // 1. Upload logos
   let logosUploaded = 0
   if (logoJobs.length) {
-    await runPool(logoJobs, 16, async (job) => {
+    await runPool(logoJobs, Math.min(CONCURRENCY, 16), async (job) => {
       if (doneSet.has(job.key)) return
       await putR2Object(job.key, job.buffer, job.contentType)
       doneSet.add(job.key)
@@ -229,17 +341,15 @@ async function main() {
     console.log(`[R2] Logo sekolah terunggah: ${logosUploaded} (total: ${logoJobs.length})`)
   }
 
-  // 2. Upload per-school module indexes (always overwrite to keep fresh)
   let indexesUploaded = 0
   if (indexJobs.length) {
-    await runPool(indexJobs, 16, async (job) => {
+    await runPool(indexJobs, Math.min(CONCURRENCY, 16), async (job) => {
       await putR2Object(job.key, job.buffer, job.contentType)
       indexesUploaded++
     })
     console.log(`[R2] Indeks modul per sekolah terunggah: ${indexesUploaded}/${indexJobs.length}`)
   }
 
-  // 3. Upload all real .bin files
   let uploaded = 0
   let skipped = 0
   let failed = 0
@@ -256,7 +366,7 @@ async function main() {
         await putR2Object(relKey, buf, 'application/gzip')
         doneSet.add(relKey)
         uploaded++
-        if (uploaded % 500 === 0) {
+        if (uploaded % 250 === 0) {
           saveCheckpoint()
           const elapsedSec = Math.max(1, Math.round((Date.now() - startTime) / 1000))
           const rate = (uploaded / elapsedSec).toFixed(1)
