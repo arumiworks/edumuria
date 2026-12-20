@@ -1481,6 +1481,7 @@ export default function App() {
                 <RpmModuleView
                   key={rpmDraftSeed?.key ?? 0}
                   profile={effectiveProfile}
+                  activeNpsn={activeSchoolNpsn}
                   modules={rpmModules}
                   geminiApiKey={ownProfile.geminiApiKey}
                   geminiModel={ownProfile.geminiModel}
@@ -1495,6 +1496,7 @@ export default function App() {
                 <BankSoalModule
                   key={soalSeed?.key ?? 0}
                   profile={effectiveProfile}
+                  activeNpsn={activeSchoolNpsn}
                   questions={questions}
                   geminiApiKey={ownProfile.geminiApiKey}
                   geminiModel={ownProfile.geminiModel}

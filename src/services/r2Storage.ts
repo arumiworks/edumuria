@@ -6,11 +6,56 @@ export function getSchoolLogoUrl(npsn: string): string {
   return `/api/storage/school_logos/${encodeURIComponent(clean)}.png`
 }
 
+export interface R2ModuleIndexItem {
+  id: string
+  kind: 'rpm' | 'soal'
+  title: string
+  mapel: string
+  kelas: string
+  academicYear: string
+  academicDate: string
+  createdBy: string
+  updatedAt: string
+  storagePath: string
+  bytes: number
+}
+
+export interface R2SchoolModuleIndex {
+  npsn: string
+  count: number
+  items: R2ModuleIndexItem[]
+}
+
 export interface UnpackedModulePayload {
   v?: number
   kind?: 'rpm' | 'soal'
   record?: Record<string, unknown>
   viewHtml?: string
+}
+
+export function sanitizeRebrandHtml(html: string): string {
+  return html
+    .replace(/<script[\s\S]*?<\/script>/gi, '')
+    .replace(/EDUNEXA/g, 'EduMuria')
+    .replace(/EduNexa/g, 'EduMuria')
+    .replace(/edunexa/g, 'edumuria')
+    .replace(/MuriaEdu/g, 'EduMuria')
+    .replace(/MURIAEDU/g, 'EDUMURIA')
+}
+
+export async function fetchSchoolModuleIndex(npsn: string): Promise<R2ModuleIndexItem[]> {
+  const cleanNpsn = npsn.trim().replace(/[^a-zA-Z0-9_-]+/g, '_')
+  if (!cleanNpsn) return []
+  const user = auth?.currentUser
+  if (!user) return []
+  const idToken = await user.getIdToken()
+  const res = await fetch(`/api/storage/modul_index/${encodeURIComponent(cleanNpsn)}.json`, {
+    headers: { Authorization: `Bearer ${idToken}` },
+  })
+  if (res.status === 404) return []
+  if (!res.ok) throw new Error(`Gagal memuat indeks arsip modul (${res.status}).`)
+  const data = (await res.json()) as R2SchoolModuleIndex
+  return Array.isArray(data.items) ? data.items : []
 }
 
 export async function fetchModuleFromR2(storagePath: string): Promise<UnpackedModulePayload> {

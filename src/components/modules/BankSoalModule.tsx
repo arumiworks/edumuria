@@ -11,9 +11,11 @@ import {
   type UserProfile,
 } from '../../types/muria'
 import { exportBankSoalPdf } from '../../utils/exportDocuments'
+import { R2ArchivePanel } from '../R2ArchivePanel'
 
 interface BankSoalModuleProps {
   profile?: UserProfile
+  activeNpsn?: string
   questions: QuestionItem[]
   geminiApiKey: string
   geminiModel?: string
@@ -39,6 +41,7 @@ const EMPTY_QUESTION: QuestionInput = {
 
 export function BankSoalModule({
   profile,
+  activeNpsn,
   questions,
   geminiApiKey,
   geminiModel,
@@ -381,6 +384,8 @@ export function BankSoalModule({
           )}
         </section>
       </div>
+
+      <R2ArchivePanel npsn={activeNpsn || profile?.npsn} kind="soal" onNotify={onNotify} />
     </div>
   )
 }

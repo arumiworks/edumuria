@@ -3,9 +3,11 @@ import { useState, type FormEvent } from 'react'
 import { generateRpmWithGemini } from '../../services/gemini'
 import type { RpmModule, RpmModuleInput, UserProfile } from '../../types/muria'
 import { exportRpmPdf } from '../../utils/exportDocuments'
+import { R2ArchivePanel } from '../R2ArchivePanel'
 
 interface RpmModuleViewProps {
   profile?: UserProfile
+  activeNpsn?: string
   modules: RpmModule[]
   geminiApiKey: string
   geminiModel?: string
@@ -31,6 +33,7 @@ const EMPTY_RPM: RpmModuleInput = {
 
 export function RpmModuleView({
   profile,
+  activeNpsn,
   modules,
   geminiApiKey,
   geminiModel,
@@ -380,6 +383,8 @@ export function RpmModuleView({
           </div>
         </section>
       </div>
+
+      <R2ArchivePanel npsn={activeNpsn || profile?.npsn} kind="rpm" onNotify={onNotify} />
     </div>
   )
 }

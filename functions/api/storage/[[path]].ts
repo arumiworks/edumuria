@@ -28,7 +28,7 @@ interface Env {
   VITE_FIREBASE_PROJECT_ID?: string
 }
 
-const ALLOWED_PREFIXES = ['school_logos/', 'modul_konten/']
+const ALLOWED_PREFIXES = ['school_logos/', 'modul_konten/', 'modul_index/']
 
 function sanitizeObjectPath(raw: string): string | null {
   const cleaned = raw.replace(/^\/+/, '').replace(/\\/g, '/')
@@ -130,8 +130,8 @@ export async function onRequestGet(context: {
     return Response.json({ error: 'Path objek tidak valid.' }, { status: 400 })
   }
 
-  // school_logos/* are public UI assets; modul_konten/* require a valid Firebase Auth Bearer token
-  if (objectKey.startsWith('modul_konten/')) {
+  // school_logos/* are public UI assets; modul_konten/* and modul_index/* require a valid Firebase Auth Bearer token
+  if (objectKey.startsWith('modul_konten/') || objectKey.startsWith('modul_index/')) {
     const authHeader = request.headers.get('Authorization') || ''
     const idToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : ''
     const projectId = (env.VITE_FIREBASE_PROJECT_ID || 'edumuriaapp').trim()
@@ -165,9 +165,11 @@ export async function onRequestGet(context: {
     obj.httpMetadata?.contentType ||
     (objectKey.endsWith('.png')
       ? 'image/png'
-      : objectKey.endsWith('.bin')
-        ? 'application/gzip'
-        : 'application/octet-stream')
+      : objectKey.endsWith('.json')
+        ? 'application/json; charset=utf-8'
+        : objectKey.endsWith('.bin')
+          ? 'application/gzip'
+          : 'application/octet-stream')
 
   return new Response(obj.body, {
     status: 200,
