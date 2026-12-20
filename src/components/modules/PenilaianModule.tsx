@@ -202,7 +202,7 @@ export function PenilaianModule({
     const url = URL.createObjectURL(blob)
     const link = document.createElement('a')
     link.href = url
-    link.download = `nilai-erapor-muriaedu-${new Date().toISOString().slice(0, 10)}.csv`
+    link.download = `nilai-erapor-edumuria-${new Date().toISOString().slice(0, 10)}.csv`
     document.body.appendChild(link)
     link.click()
     document.body.removeChild(link)

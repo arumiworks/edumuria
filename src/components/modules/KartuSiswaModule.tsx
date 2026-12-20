@@ -15,8 +15,8 @@ interface KartuSiswaModuleProps {
 }
 
 function encodeStudentQrPayload(student: Student, fallbackNpsn = ''): string {
-  const npsn = (student.npsn || fallbackNpsn || 'KUDUS').trim()
-  return `MURIAEDU|v1|${npsn}|${student.id}|${student.nis}`
+  const npsn = (student.npsn || fallbackNpsn || 'EDUMURIA').trim()
+  return `EDUMURIA|v1|${npsn}|${student.id}|${student.nis}`
 }
 
 async function compressImageFile(file: File, maxW: number, maxH: number): Promise<string> {
@@ -184,8 +184,8 @@ export function KartuSiswaModule({
         }
       }
 
-      const schoolName = (profile.namaSekolah || 'SEKOLAH MURIAEDU KUDUS').toUpperCase()
-      const schoolSub = `NPSN ${profile.npsn || '—'} · Kab. Kudus · ${validYear}`
+      const schoolName = (profile.namaSekolah || 'SEKOLAH EDUMURIA').toUpperCase()
+      const schoolSub = `NPSN ${profile.npsn || '—'}${profile.kecamatan ? ` · Kec. ${profile.kecamatan}` : ''} · ${validYear}`
 
       const drawCropMarks = (x: number, y: number) => {
         doc.setDrawColor(180, 180, 180)
@@ -209,7 +209,7 @@ export function KartuSiswaModule({
         doc.setFontSize(7.5)
         doc.setTextColor(110)
         doc.text(
-          `MuriaEdu · Kartu Pelajar CR80 (Sisi Depan) · Halaman ${Math.floor(pageStart / perPage) + 1}`,
+          `EduMuria · Kartu Pelajar CR80 (Sisi Depan) · Halaman ${Math.floor(pageStart / perPage) + 1}`,
           marginX,
           marginY - 4,
         )
@@ -314,7 +314,7 @@ export function KartuSiswaModule({
           doc.setFontSize(5.4)
           doc.setTextColor(90)
           doc.text(
-            `Berlaku selama menjadi peserta didik aktif · ${student.namaSekolah || profile.namaSekolah || 'Kab. Kudus'}`,
+            `Berlaku selama menjadi peserta didik aktif · ${student.namaSekolah || profile.namaSekolah || 'EduMuria'}`,
             x + 3.2,
             y + cardH - 4.2,
           )
@@ -325,7 +325,7 @@ export function KartuSiswaModule({
         doc.setFontSize(7.5)
         doc.setTextColor(110)
         doc.text(
-          `MuriaEdu · Kartu Pelajar CR80 (Sisi Belakang — Cetak Bolak-Balik) · Halaman ${Math.floor(pageStart / perPage) + 1}`,
+          `EduMuria · Kartu Pelajar CR80 (Sisi Belakang — Cetak Bolak-Balik) · Halaman ${Math.floor(pageStart / perPage) + 1}`,
           marginX,
           marginY - 4,
         )
@@ -369,19 +369,19 @@ export function KartuSiswaModule({
           doc.setTextColor(35)
           doc.text(`Wali Murid : ${student.namaWali || '—'}`, x + 4, y + 32)
           doc.text(`Kontak     : ${student.telepon || '—'}`, x + 4, y + 35.8)
-          doc.text(`Alamat     : ${(student.alamat || 'Kab. Kudus').slice(0, 42)}`, x + 4, y + 39.6)
+          doc.text(`Alamat     : ${(student.alamat || profile.alamatSekolah || '—').slice(0, 42)}`, x + 4, y + 39.6)
 
           // Signature block right
           doc.setFontSize(5.5)
           doc.setTextColor(80)
-          doc.text(`Kudus, ${validYear}`, x + cardW - 4, y + 33, { align: 'right' })
+          doc.text(`${profile.kecamatan || 'EduMuria'}, ${validYear}`, x + cardW - 4, y + 33, { align: 'right' })
           doc.setFont('helvetica', 'bold')
           doc.setTextColor(15)
           doc.text(kepsekName, x + cardW - 4, y + 47, { align: 'right' })
           doc.setFont('helvetica', 'normal')
           doc.setFontSize(5)
           doc.setTextColor(100)
-          doc.text('MuriaEdu Verified ID', x + 4, y + 49)
+          doc.text('EduMuria Verified ID', x + 4, y + 49)
         })
       }
 
@@ -496,7 +496,7 @@ export function KartuSiswaModule({
                         />
                         <div className="min-w-0">
                           <p className="truncate text-[11px] font-bold tracking-wide uppercase">
-                            {previewStudent.namaSekolah || profile.namaSekolah || 'MuriaEdu Kudus'}
+                            {previewStudent.namaSekolah || profile.namaSekolah || 'EduMuria'}
                           </p>
                           <p className="font-mono-num truncate text-[9px] text-neutral-300">
                             NPSN {previewStudent.npsn || profile.npsn || '—'} · {validYear}
@@ -587,11 +587,11 @@ export function KartuSiswaModule({
                           <strong>Kontak:</strong> {previewStudent.telepon || '—'}
                         </p>
                         <p className="max-w-[200px] truncate">
-                          <strong>Alamat:</strong> {previewStudent.alamat || 'Kab. Kudus'}
+                          <strong>Alamat:</strong> {previewStudent.alamat || profile.alamatSekolah || '—'}
                         </p>
                       </div>
                       <div className="text-right">
-                        <p className="text-[9px] text-neutral-500">Kudus, {validYear}</p>
+                        <p className="text-[9px] text-neutral-500">{profile.kecamatan || 'EduMuria'}, {validYear}</p>
                         <p className="mt-4 font-bold text-neutral-900">{kepsekName}</p>
                       </div>
                     </div>

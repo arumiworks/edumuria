@@ -63,7 +63,7 @@ function createOfficialPdf(
   doc.setTextColor(12, 12, 12)
   doc.setFont('helvetica', 'bold')
   doc.setFontSize(13)
-  doc.text('MURIAEDU — PORTAL PENDIDIKAN KABUPATEN KUDUS', 23, 17.5)
+  doc.text('EDUMURIA — PORTAL PENDIDIKAN KABUPATEN KUDUS', 23, 17.5)
 
   doc.setFont('helvetica', 'normal')
   doc.setFontSize(9)
@@ -136,7 +136,7 @@ export function exportStudentsExcel(students: Student[], profile?: Partial<UserP
   }))
   buildWorkbookAndDownload(
     [{ name: 'Data Siswa', rows }],
-    `muriaedu-data-siswa-${safeFileSlug(profile?.namaSekolah || 'kudus')}`,
+    `edumuria-data-siswa-${safeFileSlug(profile?.namaSekolah || 'kudus')}`,
   )
 }
 
@@ -167,7 +167,7 @@ export function exportStudentsPdf(students: Student[], profile?: Partial<UserPro
     theme: 'grid',
   })
   appendSignatureFooter(doc, profile)
-  doc.save(`muriaedu-data-siswa-${stampDate()}.pdf`)
+  doc.save(`edumuria-data-siswa-${stampDate()}.pdf`)
 }
 
 export async function importStudentsFromExcel(file: File): Promise<StudentInput[]> {
@@ -240,7 +240,7 @@ export function exportAttendanceExcel(
   }
   buildWorkbookAndDownload(
     [{ name: 'Rekap Presensi', rows }],
-    `muriaedu-presensi-${safeFileSlug(profile?.namaSekolah || 'kudus')}`,
+    `edumuria-presensi-${safeFileSlug(profile?.namaSekolah || 'kudus')}`,
   )
 }
 
@@ -259,7 +259,7 @@ export function exportJournalsExcel(
   }))
   buildWorkbookAndDownload(
     [{ name: 'Jurnal Mengajar', rows }],
-    `muriaedu-jurnal-${safeFileSlug(profile?.namaSekolah || 'kudus')}`,
+    `edumuria-jurnal-${safeFileSlug(profile?.namaSekolah || 'kudus')}`,
   )
 }
 
@@ -291,7 +291,7 @@ export function exportJournalsPdf(
     theme: 'grid',
   })
   appendSignatureFooter(doc, profile)
-  doc.save(`muriaedu-jurnal-mengajar-${stampDate()}.pdf`)
+  doc.save(`edumuria-jurnal-mengajar-${stampDate()}.pdf`)
 }
 
 export function exportClassBooksExcel(
@@ -314,7 +314,7 @@ export function exportClassBooksExcel(
   }))
   buildWorkbookAndDownload(
     [{ name: bookTitle.slice(0, 31), rows }],
-    `muriaedu-${safeFileSlug(bookTitle)}-${safeFileSlug(profile?.namaSekolah || 'kudus')}`,
+    `edumuria-${safeFileSlug(bookTitle)}-${safeFileSlug(profile?.namaSekolah || 'kudus')}`,
   )
 }
 
@@ -349,7 +349,7 @@ export function exportClassBooksPdf(
     theme: 'grid',
   })
   appendSignatureFooter(doc, profile)
-  doc.save(`muriaedu-${safeFileSlug(bookTitle)}-${stampDate()}.pdf`)
+  doc.save(`edumuria-${safeFileSlug(bookTitle)}-${stampDate()}.pdf`)
 }
 
 export function exportGradesExcel(
@@ -391,7 +391,7 @@ export function exportGradesExcel(
       { name: 'Nilai Sumatif & Rapor', rows: sumatifRows },
       { name: 'Nilai Formatif TP', rows: formatifRows },
     ],
-    `muriaedu-penilaian-${safeFileSlug(profile?.namaSekolah || 'kudus')}`,
+    `edumuria-penilaian-${safeFileSlug(profile?.namaSekolah || 'kudus')}`,
   )
 }
 
@@ -428,7 +428,7 @@ export function exportGradesPdf(
     theme: 'grid',
   })
   appendSignatureFooter(doc, profile)
-  doc.save(`muriaedu-leger-nilai-${stampDate()}.pdf`)
+  doc.save(`edumuria-leger-nilai-${stampDate()}.pdf`)
 }
 
 export function exportRpmPdf(module: RpmModule, profile?: Partial<UserProfile>) {
@@ -458,7 +458,7 @@ export function exportRpmPdf(module: RpmModule, profile?: Partial<UserProfile>) 
     theme: 'grid',
   })
   appendSignatureFooter(doc, profile)
-  doc.save(`muriaedu-rpm-${safeFileSlug(module.judul)}-${stampDate()}.pdf`)
+  doc.save(`edumuria-rpm-${safeFileSlug(module.judul)}-${stampDate()}.pdf`)
 }
 
 export function exportBankSoalPdf(
@@ -506,7 +506,7 @@ export function exportBankSoalPdf(
   })
   appendSignatureFooter(doc, profile)
   doc.save(
-    `muriaedu-${includeAnswers ? 'kunci-soal' : 'lembar-soal'}-${stampDate()}.pdf`,
+    `edumuria-${includeAnswers ? 'kunci-soal' : 'lembar-soal'}-${stampDate()}.pdf`,
   )
 }
 
@@ -524,7 +524,7 @@ export function exportKaldikExcel(
   }))
   buildWorkbookAndDownload(
     [{ name: 'Kalender Pendidikan', rows }],
-    `muriaedu-kaldik-${safeFileSlug(profile?.namaSekolah || 'kudus')}`,
+    `edumuria-kaldik-${safeFileSlug(profile?.namaSekolah || 'kudus')}`,
   )
 }
 
@@ -554,5 +554,5 @@ export function exportKaldikPdf(
     theme: 'grid',
   })
   appendSignatureFooter(doc, profile)
-  doc.save(`muriaedu-kalender-pendidikan-${stampDate()}.pdf`)
+  doc.save(`edumuria-kalender-pendidikan-${stampDate()}.pdf`)
 }

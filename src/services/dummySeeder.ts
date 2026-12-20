@@ -84,7 +84,7 @@ export async function seedCompleteDummyData(adminUid: string): Promise<DummySeed
       ...DEMO_SCHOOLS[0],
       kelasAmpuan: 'Kelas 4A',
       mataPelajaran: 'Guru Kelas',
-      email: 'guru.kelas@demo.muriaedu.id',
+      email: 'guru.kelas@demo.edumuria.id',
     },
     {
       id: 'dummy-user-guru-mapel-1',
@@ -97,7 +97,7 @@ export async function seedCompleteDummyData(adminUid: string): Promise<DummySeed
       ...DEMO_SCHOOLS[0],
       kelasAmpuan: 'Kelas 1A–6A',
       mataPelajaran: 'Pendidikan Agama Islam',
-      email: 'guru.mapel@demo.muriaedu.id',
+      email: 'guru.mapel@demo.edumuria.id',
     },
     {
       id: 'dummy-user-kepsek-1',
@@ -110,7 +110,7 @@ export async function seedCompleteDummyData(adminUid: string): Promise<DummySeed
       ...DEMO_SCHOOLS[0],
       kelasAmpuan: 'Semua Kelas',
       mataPelajaran: 'Manajemen Sekolah',
-      email: 'kepsek.barongan@demo.muriaedu.id',
+      email: 'kepsek.barongan@demo.edumuria.id',
     },
     {
       id: 'dummy-user-pengawas-1',
@@ -125,7 +125,7 @@ export async function seedCompleteDummyData(adminUid: string): Promise<DummySeed
       excludedBinaanNpsn: [],
       kelasAmpuan: '',
       mataPelajaran: 'Pengawas Bina',
-      email: 'pengawas.kota@demo.muriaedu.id',
+      email: 'pengawas.kota@demo.edumuria.id',
     },
     {
       id: 'dummy-user-guru-bae',
@@ -138,7 +138,7 @@ export async function seedCompleteDummyData(adminUid: string): Promise<DummySeed
       ...DEMO_SCHOOLS[1],
       kelasAmpuan: 'Kelas 5A',
       mataPelajaran: 'Guru Kelas',
-      email: 'guru.bae@demo.muriaedu.id',
+      email: 'guru.bae@demo.edumuria.id',
     },
     {
       id: 'dummy-user-pending-1',
@@ -151,7 +151,7 @@ export async function seedCompleteDummyData(adminUid: string): Promise<DummySeed
       ...DEMO_SCHOOLS[2],
       kelasAmpuan: 'Kelas 6A',
       mataPelajaran: 'Guru Kelas',
-      email: 'pendaftar.jati@demo.muriaedu.id',
+      email: 'pendaftar.jati@demo.edumuria.id',
     },
   ]
 
@@ -341,7 +341,7 @@ export async function seedCompleteDummyData(adminUid: string): Promise<DummySeed
     { id: 'dummy-bk-8', bookType: 'mutasi', tanggal: isoDateDaysAgo(10), kelas: 'Kelas 4A', judul: 'Mutasi Keluar', subjek: 'Dimas Arya Pratama', kategori: 'Keluar', status: 'Selesai', detail: 'Pindah mengikuti tugas orang tua ke Kabupaten Pati.', tindakLanjut: 'Surat pindah dan rapor sudah diserahkan.', npsn: DEMO_SCHOOLS[0].npsn },
     { id: 'dummy-bk-9', bookType: 'buku_tamu', tanggal: isoDateDaysAgo(2), kelas: 'Kelas 4A', judul: 'Kunjungan Supervisi Pengawas', subjek: 'Hj. Sri Lestari, M.Pd.', kategori: 'Pengawas Bina', status: 'Hadir', detail: 'Monitoring keterlaksanaan Kurikulum Merdeka dan perangkat RPM.', tindakLanjut: 'Semua administrasi dinilai sangat baik.', npsn: DEMO_SCHOOLS[0].npsn },
     { id: 'dummy-bk-10', bookType: 'humas', tanggal: isoDateDaysAgo(4), kelas: 'Kelas 4A', judul: 'Koordinasi Paguyuban Wali Murid', subjek: 'Komite Kelas 4A', kategori: 'Pertemuan Wali', status: 'Terlaksana', detail: 'Sosialisasi program pojok baca dan jadwal PTS.', tindakLanjut: 'Orang tua menyepakati dukungan literasi rumah.', npsn: DEMO_SCHOOLS[0].npsn },
-    { id: 'dummy-bk-11', bookType: 'notulen', tanggal: isoDateDaysAgo(4), kelas: 'Semua Kelas', judul: 'Rapat Dewan Guru Persiapan PTS', subjek: 'Kepala Sekolah & Guru', kategori: 'Rapat Rutin', status: 'Disahkan', detail: 'Penetapan jadwal PTS, format LJK MuriaEdu, dan pembagian pengawas ruang.', tindakLanjut: 'Distribusi kisi-kisi maksimal H-7.', npsn: DEMO_SCHOOLS[0].npsn },
+    { id: 'dummy-bk-11', bookType: 'notulen', tanggal: isoDateDaysAgo(4), kelas: 'Semua Kelas', judul: 'Rapat Dewan Guru Persiapan PTS', subjek: 'Kepala Sekolah & Guru', kategori: 'Rapat Rutin', status: 'Disahkan', detail: 'Penetapan jadwal PTS, format LJK EduMuria, dan pembagian pengawas ruang.', tindakLanjut: 'Distribusi kisi-kisi maksimal H-7.', npsn: DEMO_SCHOOLS[0].npsn },
     { id: 'dummy-bk-12', bookType: 'inventaris', tanggal: isoDateDaysAgo(6), kelas: 'Kelas 4A', judul: 'Meja & Kursi Siswa', subjek: 'Sarpras Kelas 4A', kategori: 'Baik', status: 'Aktif', jumlah: 28, detail: '28 set meja-kursi kayu jati kondisi kokoh, 1 proyektor kelas baik.', tindakLanjut: 'Pengecekan berkala akhir semester.', npsn: DEMO_SCHOOLS[0].npsn },
   ]
   for (const bk of books) {
@@ -367,7 +367,7 @@ export async function seedCompleteDummyData(adminUid: string): Promise<DummySeed
       capaianPembelajaran: 'Peserta didik dapat membandingkan dan mengurutkan antar-pecahan serta mengenali pecahan senilai menggunakan gambar dan simbol matematika.',
       tujuanPembelajaran: '1. Menjelaskan konsep pecahan senilai melalui benda konkret.\n2. Menentukan minimal tiga pecahan senilai dari suatu pecahan.\n3. Menyelesaikan masalah sehari-hari terkait perbandingan pecahan.',
       langkahKegiatan: 'Awal (Berkesadaran):\n- Apersepsi membagi kue tradisional Kudus (jenang) secara adil.\n\nInti (Bermakna & Menggembirakan):\n- Eksplorasi lipatan kertas warna dalam kelompok kecil.\n- Presentasi temuan pola pembilang dan penyebut.\n\nPenutup:\n- Refleksi 3-2-1 dan kuis cepat.',
-      asesmen: 'Asesmen Formatif: Observasi lembar kerja kelompok.\nAsesmen Sumatif: Tes tertulis 10 soal pilihan ganda via LJK MuriaEdu.',
+      asesmen: 'Asesmen Formatif: Observasi lembar kerja kelompok.\nAsesmen Sumatif: Tes tertulis 10 soal pilihan ganda via LJK EduMuria.',
       npsn: DEMO_SCHOOLS[0].npsn,
     },
     {
@@ -480,7 +480,7 @@ export async function seedCompleteDummyData(adminUid: string): Promise<DummySeed
       judul: 'Semangat Mengajar Hari Ini',
       isi: '“Setiap anak adalah bintang yang menunggu ruang yang tepat untuk bersinar.” — Selamat beraktivitas Bapak/Ibu Guru Kabupaten Kudus.',
       kategori: 'Quote Hari Ini',
-      pengirim: 'Super Admin MuriaEdu',
+      pengirim: 'Super Admin EduMuria',
       targetScope: 'all',
       targetValue: '',
       npsn: '',
@@ -512,7 +512,7 @@ export async function seedCompleteDummyData(adminUid: string): Promise<DummySeed
       akhir: isoDateDaysAgo(-2),
       judul: 'Penilaian Tengah Semester (PTS) Ganjil',
       jenis: 'pts',
-      catatan: 'Pelaksanaan ujian menggunakan LJK MuriaEdu.',
+      catatan: 'Pelaksanaan ujian menggunakan LJK EduMuria.',
       npsn: DEMO_SCHOOLS[0].npsn,
     },
     {

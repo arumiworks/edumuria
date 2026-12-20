@@ -179,7 +179,7 @@ const NAV_GROUPS: NavGroup[] = [
       { id: 'kurikulum', label: 'Kurikulum CP/TP/ATP', icon: 'layers' },
       { id: 'kalender', label: 'Kalender Pendidikan', icon: 'calendar' },
       { id: 'pemberitahuan', label: 'Pemberitahuan', icon: 'bell' },
-      { id: 'peta-fitur', label: 'Peta Fitur MuriaEdu', icon: 'checklist' },
+      { id: 'peta-fitur', label: 'Peta Fitur EduMuria', icon: 'checklist' },
     ],
   },
   {
@@ -204,7 +204,7 @@ const MODULE_TITLES: Record<MuriaModule, string> = {
   'bank-soal': 'Bank Soal',
   penilaian: 'Penilaian (SANDI)',
   pemberitahuan: 'Pemberitahuan',
-  'peta-fitur': 'Peta Fitur MuriaEdu',
+  'peta-fitur': 'Peta Fitur EduMuria',
   superadmin: 'Super Admin',
   pengaturan: 'Pengaturan',
   panduan: 'Panduan',
@@ -214,7 +214,7 @@ const VALID_URL_MODULES = new Set<MuriaModule>(Object.keys(MODULE_TITLES) as Mur
 
 function loadInitialTheme(): 'light' | 'dark' {
   try {
-    const saved = window.localStorage.getItem('muriaedu_theme')
+    const saved = window.localStorage.getItem('edumuria_theme')
     if (saved === 'dark' || saved === 'light') return saved
   } catch {
     // Abaikan jika storage tidak tersedia
@@ -315,7 +315,7 @@ export default function App() {
     setTheme((prev) => {
       const next = prev === 'dark' ? 'light' : 'dark'
       try {
-        window.localStorage.setItem('muriaedu_theme', next)
+        window.localStorage.setItem('edumuria_theme', next)
       } catch {
         // Abaikan
       }
@@ -406,58 +406,16 @@ export default function App() {
     }
   }, [user])
 
-  useEffect(() => {
-    if (!isFirebaseConfigured || !user || !isApproved) return
-
-    const activeUid = user.uid
-    const handleErr = (error: Error) => {
-      showToast(getFriendlyErrorMessage(error), 'error')
-      setLoadedUid(activeUid)
-    }
-
-    const unsubs = [
-      subscribeStudents(
-        (records) => {
-          setRawStudents(records)
-          setLoadedUid(activeUid)
-        },
-        handleErr,
-      ),
-      subscribeSchedules(setRawSchedules, handleErr),
-      subscribeClassBooks(setRawBookEntries, handleErr),
-      subscribeAttendance(setRawAttendance, handleErr),
-      subscribeJournals(setRawJournals, handleErr),
-      subscribeRpmModules(setRawRpmModules, handleErr),
-      subscribeQuestions(setRawQuestions, handleErr),
-      subscribeGrades(setRawGrades, handleErr),
-      subscribeFormativeGrades(setRawFormativeGrades, handleErr),
-      subscribeAnnouncements(setRawAnnouncements, handleErr),
-      subscribeCustomKaldikEvents(setRawCustomKaldik, handleErr),
-      subscribeStudentFaces(setRawFaceProfiles, handleErr),
-      subscribeLjkTemplates(setRawLjkTemplates, handleErr),
-      subscribePushLogs(setPushLogs, handleErr),
-      subscribeChangelogEntries(setChangelogEntries, handleErr),
-    ]
-
-    if (isSuperAdmin) {
-      unsubs.push(subscribeAllUsers(setAllUsers, handleErr))
-    }
-
-    return () => {
-      for (const unsub of unsubs) unsub()
-    }
-  }, [user, isApproved, isSuperAdmin])
-
   const ownProfile: UserProfile = useMemo(
     () =>
       profile ?? {
         uid: user?.uid ?? '',
-        nama: user?.displayName || user?.email?.split('@')[0] || 'Pengguna MuriaEdu',
+        nama: user?.displayName || user?.email?.split('@')[0] || 'Pengguna EduMuria',
         nip: '',
         role: isBootstrapAdmin ? 'Super Admin' : 'Guru Kelas',
         approvalStatus: isBootstrapAdmin ? 'approved' : 'pending',
         npsn: '',
-        namaSekolah: 'Kabupaten Kudus',
+        namaSekolah: 'EduMuria',
         bentukSekolah: '',
         kecamatan: '',
         desa: '',
@@ -494,6 +452,64 @@ export default function App() {
     if (isSuperAdmin && superAdminSchoolFilter !== 'ALL') return superAdminSchoolFilter
     return ownProfile.npsn
   }, [previewedProfile, isSuperAdmin, superAdminSchoolFilter, ownProfile.npsn])
+
+  const queryNpsn = useMemo(() => {
+    if (previewedProfile) {
+      if (previewedProfile.role === 'Super Admin' || previewedProfile.role === 'Pengawas') {
+        return undefined
+      }
+      return previewedProfile.npsn.trim() || undefined
+    }
+    if (isSuperAdmin) {
+      return superAdminSchoolFilter !== 'ALL' ? superAdminSchoolFilter : undefined
+    }
+    if (ownProfile.role === 'Pengawas') return undefined
+    return ownProfile.npsn.trim() || undefined
+  }, [previewedProfile, isSuperAdmin, superAdminSchoolFilter, ownProfile.role, ownProfile.npsn])
+
+  useEffect(() => {
+    if (!isFirebaseConfigured || !user || !isApproved) return
+
+    const activeUid = user.uid
+    const scopeOpts = queryNpsn ? { npsn: queryNpsn } : undefined
+    const handleErr = (error: Error) => {
+      showToast(getFriendlyErrorMessage(error), 'error')
+      setLoadedUid(activeUid)
+    }
+
+    const unsubs = [
+      subscribeStudents(
+        (records) => {
+          setRawStudents(records)
+          setLoadedUid(activeUid)
+        },
+        handleErr,
+        scopeOpts,
+      ),
+      subscribeSchedules(setRawSchedules, handleErr, scopeOpts),
+      subscribeClassBooks(setRawBookEntries, handleErr, scopeOpts),
+      subscribeAttendance(setRawAttendance, handleErr, scopeOpts),
+      subscribeJournals(setRawJournals, handleErr, scopeOpts),
+      subscribeRpmModules(setRawRpmModules, handleErr, scopeOpts),
+      subscribeQuestions(setRawQuestions, handleErr, scopeOpts),
+      subscribeGrades(setRawGrades, handleErr, scopeOpts),
+      subscribeFormativeGrades(setRawFormativeGrades, handleErr, scopeOpts),
+      subscribeAnnouncements(setRawAnnouncements, handleErr),
+      subscribeCustomKaldikEvents(setRawCustomKaldik, handleErr, scopeOpts),
+      subscribeStudentFaces(setRawFaceProfiles, handleErr, scopeOpts),
+      subscribeLjkTemplates(setRawLjkTemplates, handleErr, scopeOpts),
+      subscribePushLogs(setPushLogs, handleErr),
+      subscribeChangelogEntries(setChangelogEntries, handleErr),
+    ]
+
+    if (isSuperAdmin) {
+      unsubs.push(subscribeAllUsers(setAllUsers, handleErr))
+    }
+
+    return () => {
+      for (const unsub of unsubs) unsub()
+    }
+  }, [user, isApproved, isSuperAdmin, queryNpsn])
 
   const students = useMemo(
     () => rawStudents.filter((s) => matchesSchoolScope(s.npsn, allowedNpsns, effectiveProfile.npsn)),
@@ -563,8 +579,15 @@ export default function App() {
     for (const u of allUsers) {
       if (u.npsn && !map.has(u.npsn)) map.set(u.npsn, u.namaSekolah || `NPSN ${u.npsn}`)
     }
-    return Array.from(map.entries()).map(([npsn, nama]) => ({ npsn, nama }))
-  }, [rawStudents, allUsers])
+    for (const ref of kudusSchools) {
+      if (ref.npsn && !map.has(ref.npsn)) {
+        map.set(ref.npsn, ref.kabupaten ? `${ref.nama} (${ref.kabupaten})` : ref.nama)
+      }
+    }
+    return Array.from(map.entries())
+      .map(([npsn, nama]) => ({ npsn, nama }))
+      .sort((a, b) => a.nama.localeCompare(b.nama, 'id'))
+  }, [rawStudents, allUsers, kudusSchools])
 
   const dummyCounts = useMemo(() => {
     const dUsers = allUsers.filter((u) => u.isDummy).length
@@ -614,7 +637,7 @@ export default function App() {
     if (!user) return
     try {
       await claimInitialSuperAdmin(user.uid, user.email ?? '', nama)
-      showToast('Akun Anda resmi aktif sebagai Super Admin Utama MuriaEdu.')
+      showToast('Akun Anda resmi aktif sebagai Super Admin Utama EduMuria.')
     } catch (error) {
       showToast(getFriendlyErrorMessage(error), 'error')
     }
@@ -961,7 +984,7 @@ export default function App() {
   async function handleSaveProfile(nextProfile: UserProfile) {
     try {
       await saveUserProfile(nextProfile)
-      showToast('Pengaturan profil MuriaEdu berhasil disimpan.')
+      showToast('Pengaturan profil EduMuria berhasil disimpan.')
     } catch (error) {
       showToast(getFriendlyErrorMessage(error), 'error')
     }
@@ -1058,14 +1081,14 @@ export default function App() {
             <button
               type="button"
               onClick={() => selectModule('beranda')}
-              aria-label="Beranda MuriaEdu"
+              aria-label="Beranda EduMuria"
               className="rounded-lg p-1 transition hover:bg-[var(--color-surface-muted)]"
             >
-              <img src="/favicon.svg" alt="MuriaEdu" className="h-7 w-7 rounded-md" />
+              <img src="/favicon.svg" alt="EduMuria" className="h-7 w-7 rounded-md" />
             </button>
           ) : (
             <button type="button" onClick={() => selectModule('beranda')} className="text-left">
-              <MuriaLogo size="sm" subtitle="Kabupaten Kudus" />
+              <MuriaLogo size="sm" subtitle="Portal Pendidikan" />
             </button>
           )}
 
@@ -1081,7 +1104,7 @@ export default function App() {
         </div>
 
         <nav
-          aria-label="Navigasi Portal MuriaEdu"
+          aria-label="Navigasi Portal EduMuria"
           className="flex-1 space-y-5 overflow-y-auto px-2.5 py-4"
         >
           {NAV_GROUPS.map((group) => {
@@ -1239,7 +1262,7 @@ export default function App() {
             </Button>
             <div className="flex min-w-0 items-center gap-1.5 text-xs">
               <span className="hidden font-semibold text-[var(--color-ink-subtle)] sm:inline">
-                MuriaEdu
+                EduMuria
               </span>
               <span className="hidden text-[var(--color-ink-subtle)] sm:inline">/</span>
               <span className="truncate font-semibold text-[var(--color-ink)]">

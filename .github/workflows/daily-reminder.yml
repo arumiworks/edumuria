@@ -13,14 +13,14 @@ jobs:
     steps:
       - name: Kirim permintaan push pengingat harian
         env:
-          SITE_URL: ${{ vars.MURIAEDU_SITE_URL || '' }}
+          SITE_URL: ${{ vars.EDUMURIA_SITE_URL || vars.MURIAEDU_SITE_URL || '' }}
           CRON_SECRET: ${{ secrets.CRON_PUSH_SECRET || '' }}
         run: |
           if [ -z "$SITE_URL" ] || [ -z "$CRON_SECRET" ]; then
-            echo "Melewati pengiriman: atur variabel MURIAEDU_SITE_URL dan secret CRON_PUSH_SECRET terlebih dahulu."
+            echo "Melewati pengiriman: atur variabel EDUMURIA_SITE_URL dan secret CRON_PUSH_SECRET terlebih dahulu."
             exit 0
           fi
           curl -fsSL -X POST "${SITE_URL%/}/api/push" \
             -H "Content-Type: application/json" \
             -H "X-Cron-Secret: ${CRON_SECRET}" \
-            -d '{"mode":"daily_reminder","title":"Pengingat Pagi MuriaEdu","body":"Selamat pagi! Jangan lupa mencatat absensi siswa dan jurnal mengajar hari ini.","link":"/?modul=absensi-kios"}'
+            -d '{"mode":"daily_reminder","title":"Pengingat Pagi EduMuria","body":"Selamat pagi! Jangan lupa mencatat absensi siswa dan jurnal mengajar hari ini.","link":"/?modul=absensi-kios"}'

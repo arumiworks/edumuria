@@ -62,7 +62,6 @@ interface SuperAdminModuleProps {
 interface StaticChangelogJson {
   lastCheckedAt?: string
   releases?: ChangelogEntry[]
-  edunexaUpdates?: ChangelogEntry[]
 }
 
 export function SuperAdminModule({
@@ -176,10 +175,7 @@ export function SuperAdminModule({
   }, [schools, schoolSearch, kecFilter])
 
   const mergedChangelogs = useMemo(() => {
-    const fromStatic = [
-      ...(staticChangelog.edunexaUpdates ?? []),
-      ...(staticChangelog.releases ?? []),
-    ]
+    const fromStatic = [...(staticChangelog.releases ?? [])]
     return [...changelogEntries, ...fromStatic]
   }, [changelogEntries, staticChangelog])
 
@@ -214,7 +210,7 @@ export function SuperAdminModule({
         judul: pushTitle.trim(),
         isi: pushBody.trim(),
         kategori: 'Pesan Admin',
-        pengirim: 'Super Admin MuriaEdu',
+        pengirim: 'Super Admin EduMuria',
         targetScope: pushScope,
         targetValue,
         npsn: pushScope === 'school' ? targetValue : '',
@@ -321,7 +317,7 @@ export function SuperAdminModule({
           </h1>
           <p className="mt-1 text-sm text-[var(--color-ink-muted)]">
             Kelola antrean pendaftar baru, binaan Pengawas, kirim notifikasi langsung ke HP,
-            kelola data contoh, dan pantau pembaruan MuriaEdu serta EduNexa.
+            kelola data contoh, dan pantau catatan pembaruan sistem EduMuria.
           </p>
         </div>
 
@@ -891,21 +887,21 @@ export function SuperAdminModule({
         </section>
       )}
 
-      {/* TAB 5: CHANGELOG & EDUNEXA 4-HOUR WATCHER LOG */}
+      {/* TAB 5: CHANGELOG */}
       {tab === 'changelog' && (
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
           <div className="space-y-3 lg:col-span-7">
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--color-line)] bg-[var(--color-surface)] px-4 py-3 text-xs">
               <div>
                 <p className="font-semibold text-[var(--color-ink)]">
-                  Pemantauan Otomatis EduNexa (Setiap 4 Jam)
+                  Catatan Pembaruan &amp; Riwayat Rilis EduMuria
                 </p>
                 <p className="text-[11px] text-[var(--color-ink-subtle)]">
-                  Pemeriksaan terakhir:{' '}
+                  Pembaruan terakhir:{' '}
                   <span className="font-mono-num">
                     {staticChangelog.lastCheckedAt
                       ? new Date(staticChangelog.lastCheckedAt).toLocaleString('id-ID')
-                      : 'Menunggu jadwal pertama'}
+                      : 'Terbaru'}
                   </span>
                 </p>
               </div>
@@ -925,11 +921,7 @@ export function SuperAdminModule({
                       {entry.version}
                     </span>
                     <span className="rounded border border-[var(--color-line)] px-2 py-0.5 text-[10px] font-semibold uppercase">
-                      {entry.source === 'edunexa-watcher'
-                        ? 'Pantauan EduNexa'
-                        : entry.source === 'manual'
-                          ? 'Catatan Admin'
-                          : 'Rilis MuriaEdu'}
+                      {entry.source === 'manual' ? 'Catatan Admin' : 'Rilis EduMuria'}
                     </span>
                     <span className="font-mono-num text-[11px] text-[var(--color-ink-subtle)]">
                       {entry.date}
@@ -1033,22 +1025,29 @@ export function SuperAdminModule({
                 type="search"
                 value={schoolSearch}
                 onChange={(e) => setSchoolSearch(e.target.value)}
-                placeholder="Cari NPSN, nama sekolah, desa, atau kode pos Kudus..."
+                placeholder="Cari NPSN, nama sekolah, kabupaten, kecamatan, atau desa..."
                 className="min-h-[40px] w-full rounded-xl border border-[var(--color-line)] bg-[var(--color-canvas)] py-1.5 pr-3 pl-9 text-xs outline-none focus:border-[var(--color-ink)]"
               />
             </div>
             <select
-              aria-label="Filter kecamatan Kudus"
+              aria-label="Filter kecamatan"
               value={kecFilter}
               onChange={(e) => setKecFilter(e.target.value)}
               className="min-h-[40px] rounded-xl border border-[var(--color-line)] bg-[var(--color-canvas)] px-3 text-xs font-semibold outline-none"
             >
-              <option value="ALL">Semua Kecamatan (9)</option>
-              {(wilayah?.kecamatan ?? []).map((k) => (
-                <option key={k} value={k}>
-                  Kec. {k}
-                </option>
-              ))}
+              <option value="ALL">Semua Kecamatan</option>
+              {Array.from(
+                new Set([
+                  ...(wilayah?.kecamatan ?? []),
+                  ...schools.map((s) => s.kecamatan).filter(Boolean),
+                ]),
+              )
+                .sort((a, b) => a.localeCompare(b, 'id'))
+                .map((k) => (
+                  <option key={k} value={k}>
+                    Kec. {k}
+                  </option>
+                ))}
             </select>
           </div>
 
@@ -1077,7 +1076,8 @@ export function SuperAdminModule({
                       {s.bentuk} · {s.status}
                     </td>
                     <td className="px-4 py-2.5 text-[var(--color-ink-muted)]">
-                      Kec. {s.kecamatan}
+                      {s.kabupaten ? `${s.kabupaten} · ` : ''}
+                      {s.kecamatan ? `Kec. ${s.kecamatan}` : '—'}
                       {s.desa ? `, ${s.desa}` : ''}
                     </td>
                     <td className="font-mono-num whitespace-nowrap px-4 py-2.5">
@@ -1090,7 +1090,7 @@ export function SuperAdminModule({
           </div>
           <div className="border-t border-[var(--color-line)] px-4 py-2.5 text-[11px] text-[var(--color-ink-subtle)]">
             Menampilkan {Math.min(filteredSchools.length, 80)} dari {filteredSchools.length}{' '}
-            sekolah terdaftar di Kabupaten Kudus.
+            sekolah terdaftar di direktori EduMuria.
           </div>
         </section>
       )}

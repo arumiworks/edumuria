@@ -3,6 +3,7 @@ import {
   collection,
   deleteDoc,
   doc,
+  limit,
   onSnapshot,
   orderBy,
   query,
@@ -10,6 +11,7 @@ import {
   setDoc,
   Timestamp,
   updateDoc,
+  where,
   type DocumentData,
   type Unsubscribe,
 } from 'firebase/firestore'
@@ -70,7 +72,7 @@ function mapDocToUserProfile(
 
   return {
     uid,
-    nama: String(data?.nama ?? (fallbackName || fallbackEmail.split('@')[0] || 'Pengguna MuriaEdu')),
+    nama: String(data?.nama ?? (fallbackName || fallbackEmail.split('@')[0] || 'Pengguna EduMuria')),
     nip: String(data?.nip ?? ''),
     role: (data?.role ?? 'Guru Kelas') as UserRole,
     requestedRole: (data?.requestedRole ?? data?.role ?? 'Guru Kelas') as UserRole,
@@ -111,6 +113,28 @@ export function computeFinalGrade(
   )
   const predikat = avg >= 90 ? 'A' : avg >= 80 ? 'B' : avg >= 70 ? 'C' : 'D'
   return { nilaiAkhir: avg, predikat }
+}
+
+export interface StoreScopeOptions {
+  npsn?: string
+  maxDocs?: number
+}
+
+function buildScopedQuery(
+  collectionName: string,
+  orderField: string,
+  orderDir: 'asc' | 'desc',
+  options?: StoreScopeOptions,
+  defaultScopedCap = 500,
+  defaultGlobalCap = 250,
+) {
+  const firestore = assertDb()
+  const ref = collection(firestore, collectionName)
+  const scopedNpsn = options?.npsn?.trim()
+  const cap = options?.maxDocs ?? (scopedNpsn ? defaultScopedCap : defaultGlobalCap)
+  return scopedNpsn
+    ? query(ref, where('npsn', '==', scopedNpsn), limit(cap))
+    : query(ref, orderBy(orderField, orderDir), limit(cap))
 }
 
 // --- Super Admin Bootstrap ---
@@ -224,7 +248,7 @@ export function subscribeAllUsers(
   onError: (err: Error) => void,
 ): Unsubscribe {
   const firestore = assertDb()
-  const q = query(collection(firestore, 'users'), orderBy('updatedAt', 'desc'))
+  const q = query(collection(firestore, 'users'), orderBy('updatedAt', 'desc'), limit(1200))
   return onSnapshot(
     q,
     (snap) => {
@@ -296,9 +320,9 @@ export async function deleteUserProfile(targetUid: string): Promise<void> {
 export function subscribeAttendance(
   onData: (items: AttendanceRecord[]) => void,
   onError: (err: Error) => void,
+  options?: StoreScopeOptions,
 ): Unsubscribe {
-  const firestore = assertDb()
-  const q = query(collection(firestore, 'attendance'), orderBy('tanggal', 'desc'))
+  const q = buildScopedQuery('attendance', 'tanggal', 'desc', options, 500, 200)
   return onSnapshot(
     q,
     (snap) => {
@@ -394,9 +418,9 @@ export async function recordKioskAttendance(params: {
 export function subscribeStudentFaces(
   onData: (items: StudentFaceProfile[]) => void,
   onError: (err: Error) => void,
+  options?: StoreScopeOptions,
 ): Unsubscribe {
-  const firestore = assertDb()
-  const q = query(collection(firestore, 'student_faces'), orderBy('updatedAt', 'desc'))
+  const q = buildScopedQuery('student_faces', 'updatedAt', 'desc', options, 500, 200)
   return onSnapshot(
     q,
     (snap) => {
@@ -444,9 +468,9 @@ export async function deleteStudentFaceProfile(studentId: string): Promise<void>
 export function subscribeLjkTemplates(
   onData: (items: LjkTemplateProfile[]) => void,
   onError: (err: Error) => void,
+  options?: StoreScopeOptions,
 ): Unsubscribe {
-  const firestore = assertDb()
-  const q = query(collection(firestore, 'ljk_templates'), orderBy('createdAt', 'desc'))
+  const q = buildScopedQuery('ljk_templates', 'createdAt', 'desc', options, 200, 100)
   return onSnapshot(
     q,
     (snap) => {
@@ -458,7 +482,7 @@ export function subscribeLjkTemplates(
             id: item.id,
             nama: String(data.nama ?? 'Template LJK'),
             npsn: typeof data.npsn === 'string' ? data.npsn : '',
-            mode: data.mode === 'pabrikan' ? 'pabrikan' : 'muriaedu',
+            mode: data.mode === 'pabrikan' ? 'pabrikan' : 'edumuria',
             jumlahSoal: Number(data.jumlahSoal ?? 20),
             opsiCount: Number(data.opsiCount) === 5 ? 5 : 4,
             kolomCount: Number(data.kolomCount ?? 2),
@@ -502,9 +526,9 @@ export async function deleteLjkTemplate(id: string): Promise<void> {
 export function subscribeJournals(
   onData: (items: TeachingJournal[]) => void,
   onError: (err: Error) => void,
+  options?: StoreScopeOptions,
 ): Unsubscribe {
-  const firestore = assertDb()
-  const q = query(collection(firestore, 'journals'), orderBy('createdAt', 'desc'))
+  const q = buildScopedQuery('journals', 'createdAt', 'desc', options, 500, 200)
   return onSnapshot(
     q,
     (snap) => {
@@ -551,9 +575,9 @@ export async function deleteJournal(id: string): Promise<void> {
 export function subscribeRpmModules(
   onData: (items: RpmModule[]) => void,
   onError: (err: Error) => void,
+  options?: StoreScopeOptions,
 ): Unsubscribe {
-  const firestore = assertDb()
-  const q = query(collection(firestore, 'rpm_modules'), orderBy('createdAt', 'desc'))
+  const q = buildScopedQuery('rpm_modules', 'createdAt', 'desc', options, 400, 200)
   return onSnapshot(
     q,
     (snap) => {
@@ -575,6 +599,8 @@ export function subscribeRpmModules(
             langkahKegiatan: String(data.langkahKegiatan ?? ''),
             asesmen: String(data.asesmen ?? ''),
             npsn: typeof data.npsn === 'string' ? data.npsn : '',
+            storagePath: typeof data.storagePath === 'string' ? data.storagePath : undefined,
+            academicYear: typeof data.academicYear === 'string' ? data.academicYear : undefined,
             isDummy: Boolean(data.isDummy),
             createdBy: typeof data.createdBy === 'string' ? data.createdBy : undefined,
             createdAt: toDate(data.createdAt),
@@ -606,9 +632,9 @@ export async function deleteRpmModule(id: string): Promise<void> {
 export function subscribeQuestions(
   onData: (items: QuestionItem[]) => void,
   onError: (err: Error) => void,
+  options?: StoreScopeOptions,
 ): Unsubscribe {
-  const firestore = assertDb()
-  const q = query(collection(firestore, 'question_bank'), orderBy('createdAt', 'desc'))
+  const q = buildScopedQuery('question_bank', 'createdAt', 'desc', options, 400, 200)
   return onSnapshot(
     q,
     (snap) => {
@@ -631,6 +657,8 @@ export function subscribeQuestions(
             kunci: String(data.kunci ?? ''),
             pembahasan: String(data.pembahasan ?? ''),
             npsn: typeof data.npsn === 'string' ? data.npsn : '',
+            storagePath: typeof data.storagePath === 'string' ? data.storagePath : undefined,
+            academicYear: typeof data.academicYear === 'string' ? data.academicYear : undefined,
             isDummy: Boolean(data.isDummy),
             createdBy: typeof data.createdBy === 'string' ? data.createdBy : undefined,
             createdAt: toDate(data.createdAt),
@@ -662,9 +690,9 @@ export async function deleteQuestion(id: string): Promise<void> {
 export function subscribeGrades(
   onData: (items: GradeRecord[]) => void,
   onError: (err: Error) => void,
+  options?: StoreScopeOptions,
 ): Unsubscribe {
-  const firestore = assertDb()
-  const q = query(collection(firestore, 'grades'), orderBy('updatedAt', 'desc'))
+  const q = buildScopedQuery('grades', 'updatedAt', 'desc', options, 800, 300)
   return onSnapshot(
     q,
     (snap) => {
@@ -730,7 +758,7 @@ export function subscribeAnnouncements(
   onError: (err: Error) => void,
 ): Unsubscribe {
   const firestore = assertDb()
-  const q = query(collection(firestore, 'announcements'), orderBy('createdAt', 'desc'))
+  const q = query(collection(firestore, 'announcements'), orderBy('createdAt', 'desc'), limit(200))
   return onSnapshot(
     q,
     (snap) => {
@@ -746,7 +774,7 @@ export function subscribeAnnouncements(
             )
               ? data.kategori
               : 'Pengumuman') as AnnouncementCategory,
-            pengirim: String(data.pengirim ?? 'Admin MuriaEdu'),
+            pengirim: String(data.pengirim ?? 'Admin EduMuria'),
             npsn: typeof data.npsn === 'string' ? data.npsn : '',
             targetScope: (data.targetScope ?? 'all') as AnnouncementItem['targetScope'],
             targetValue: typeof data.targetValue === 'string' ? data.targetValue : '',
@@ -784,9 +812,9 @@ export async function deleteAnnouncement(id: string): Promise<void> {
 export function subscribeCustomKaldikEvents(
   onData: (items: CustomKaldikEvent[]) => void,
   onError: (err: Error) => void,
+  options?: StoreScopeOptions,
 ): Unsubscribe {
-  const firestore = assertDb()
-  const q = query(collection(firestore, 'kaldik_events'), orderBy('awal', 'asc'))
+  const q = buildScopedQuery('kaldik_events', 'awal', 'asc', options, 500, 200)
   return onSnapshot(
     q,
     (snap) => {

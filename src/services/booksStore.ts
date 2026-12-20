@@ -3,6 +3,7 @@ import {
   collection,
   deleteDoc,
   doc,
+  limit,
   onSnapshot,
   orderBy,
   query,
@@ -10,6 +11,7 @@ import {
   setDoc,
   Timestamp,
   updateDoc,
+  where,
   type Unsubscribe,
 } from 'firebase/firestore'
 import { db } from '../lib/firebase'
@@ -37,13 +39,23 @@ function toDate(value: unknown): Date | null {
   return null
 }
 
+export interface BookScopeOptions {
+  npsn?: string
+  maxDocs?: number
+}
+
 // --- Jadwal Pelajaran ---
 export function subscribeSchedules(
   onData: (items: ClassSchedule[]) => void,
   onError: (err: Error) => void,
+  options?: BookScopeOptions,
 ): Unsubscribe {
   const firestore = assertDb()
-  const q = query(collection(firestore, 'class_schedules'), orderBy('createdAt', 'asc'))
+  const scopedNpsn = options?.npsn?.trim()
+  const cap = options?.maxDocs ?? (scopedNpsn ? 500 : 300)
+  const q = scopedNpsn
+    ? query(collection(firestore, 'class_schedules'), where('npsn', '==', scopedNpsn), limit(cap))
+    : query(collection(firestore, 'class_schedules'), orderBy('createdAt', 'asc'), limit(cap))
   return onSnapshot(
     q,
     (snap) => {
@@ -91,9 +103,14 @@ export async function deleteSchedule(id: string): Promise<void> {
 export function subscribeClassBooks(
   onData: (items: ClassBookEntry[]) => void,
   onError: (err: Error) => void,
+  options?: BookScopeOptions,
 ): Unsubscribe {
   const firestore = assertDb()
-  const q = query(collection(firestore, 'class_books'), orderBy('createdAt', 'desc'))
+  const scopedNpsn = options?.npsn?.trim()
+  const cap = options?.maxDocs ?? (scopedNpsn ? 800 : 300)
+  const q = scopedNpsn
+    ? query(collection(firestore, 'class_books'), where('npsn', '==', scopedNpsn), limit(cap))
+    : query(collection(firestore, 'class_books'), orderBy('createdAt', 'desc'), limit(cap))
   return onSnapshot(
     q,
     (snap) => {
@@ -175,9 +192,14 @@ export async function applyStudentPromotion(
 export function subscribeFormativeGrades(
   onData: (items: FormativeGradeRecord[]) => void,
   onError: (err: Error) => void,
+  options?: BookScopeOptions,
 ): Unsubscribe {
   const firestore = assertDb()
-  const q = query(collection(firestore, 'formative_grades'), orderBy('updatedAt', 'desc'))
+  const scopedNpsn = options?.npsn?.trim()
+  const cap = options?.maxDocs ?? (scopedNpsn ? 800 : 300)
+  const q = scopedNpsn
+    ? query(collection(firestore, 'formative_grades'), where('npsn', '==', scopedNpsn), limit(cap))
+    : query(collection(firestore, 'formative_grades'), orderBy('updatedAt', 'desc'), limit(cap))
   return onSnapshot(
     q,
     (snap) => {

@@ -18,8 +18,11 @@ export async function loadKudusWilayah(): Promise<KudusWilayahDataset> {
 
 export async function loadKudusSchools(): Promise<KudusSchool[]> {
   if (schoolsCache) return schoolsCache
-  const res = await fetch('/data_npsn_kudus.json')
-  if (!res.ok) throw new Error(`Gagal memuat data NPSN sekolah Kudus (${res.status}).`)
+  let res = await fetch('/data_sekolah_referensi.json')
+  if (!res.ok) {
+    res = await fetch('/data_npsn_kudus.json')
+  }
+  if (!res.ok) throw new Error(`Gagal memuat data referensi sekolah (${res.status}).`)
   schoolsCache = (await res.json()) as KudusSchool[]
   return schoolsCache
 }

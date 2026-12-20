@@ -57,7 +57,7 @@ export function AuthView({ onOpenGuide }: AuthViewProps) {
         return
       }
       if (!school.namaSekolah.trim() || !school.kecamatan.trim()) {
-        setError('Pilih sekolah (NPSN) atau isi nama sekolah serta kecamatan di Kabupaten Kudus.')
+        setError('Pilih sekolah (NPSN) atau isi nama sekolah serta kecamatan.')
         return
       }
     }
@@ -119,14 +119,14 @@ export function AuthView({ onOpenGuide }: AuthViewProps) {
         <div className="rounded-2xl border border-[var(--color-line)] bg-[var(--color-surface)] p-5 shadow-sm sm:p-7">
           {/* Centered Brand Header */}
           <div className="mb-5 flex flex-col items-center text-center">
-            <MuriaLogo size="md" subtitle="Portal Pendidikan Kab. Kudus" />
+            <MuriaLogo size="md" subtitle="Portal Pendidikan Terpadu" />
             <h1 className="mt-4 text-xl font-bold tracking-tight text-[var(--color-ink)] sm:text-2xl">
-              {mode === 'login' ? 'Masuk ke MuriaEdu' : 'Daftar Akun Sekolah'}
+              {mode === 'login' ? 'Masuk ke EduMuria' : 'Daftar Akun Sekolah'}
             </h1>
             <p className="mt-1 max-w-xs text-xs leading-relaxed text-[var(--color-ink-muted)]">
               {mode === 'login'
                 ? 'Gunakan akun terdaftar untuk membuka ruang kerja sekolah Anda.'
-                : 'Pilih satuan pendidikan Kab. Kudus dan ajukan verifikasi Super Admin.'}
+                : 'Pilih satuan pendidikan dan ajukan verifikasi Super Admin.'}
             </p>
           </div>
 
@@ -311,7 +311,7 @@ export function AuthView({ onOpenGuide }: AuthViewProps) {
             {mode === 'register' && (
               <p className="rounded-xl border border-[var(--color-line)] bg-[var(--color-canvas)] px-3.5 py-2.5 text-xs leading-relaxed text-[var(--color-ink-muted)]">
                 Pendaftaran baru masuk ke daftar <strong>Menunggu Persetujuan</strong> dan
-                otomatis aktif setelah disetujui oleh Super Admin MuriaEdu.
+                otomatis aktif setelah disetujui oleh Super Admin EduMuria.
               </p>
             )}
 
@@ -363,7 +363,7 @@ export function AuthView({ onOpenGuide }: AuthViewProps) {
           <div className="mt-5 flex items-center justify-between border-t border-[var(--color-line)] pt-4 text-xs">
             <span className="flex items-center gap-1.5 text-[var(--color-ink-subtle)]">
               <Icon name="shield" size={14} className="text-[var(--color-ink)]" />
-              MuriaEdu · Kab. Kudus
+              EduMuria · Portal Pendidikan Terpadu
             </span>
             <button
               id="open-public-guide-btn"

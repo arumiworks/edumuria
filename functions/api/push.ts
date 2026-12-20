@@ -5,7 +5,7 @@
  * Required Cloudflare Pages Secrets / Environment Variables:
  * - FIREBASE_SERVICE_ACCOUNT : full JSON of Firebase Service Account
  * - VITE_FIREBASE_PROJECT_ID : Firebase project ID
- * - VITE_FIREBASE_DATABASE_ID : Firestore database ID (default: 'muriaedu')
+ * - VITE_FIREBASE_DATABASE_ID : Firestore database ID (default: 'default')
  * - CRON_PUSH_SECRET         : optional shared secret for scheduled daily teacher reminders
  */
 
@@ -220,7 +220,7 @@ export async function onRequestPost(context: { request: Request; env: Env }): Pr
 
     const sa = JSON.parse(env.FIREBASE_SERVICE_ACCOUNT) as ServiceAccount
     const projectId = env.VITE_FIREBASE_PROJECT_ID || sa.project_id
-    const dbId = env.VITE_FIREBASE_DATABASE_ID || 'muriaedu'
+    const dbId = env.VITE_FIREBASE_DATABASE_ID || 'default'
     const body = (await request.json()) as PushRequestBody
 
     const accessToken = await getGoogleAccessToken(sa)
@@ -278,11 +278,11 @@ export async function onRequestPost(context: { request: Request; env: Env }): Pr
       }
     }
 
-    const title = body.title?.trim() || 'MuriaEdu — Pemberitahuan'
+    const title = body.title?.trim() || 'EduMuria — Pemberitahuan'
     const msgBody =
       body.body?.trim() ||
       (body.mode === 'daily_reminder'
-        ? 'Selamat pagi! Jangan lupa mengisi absensi siswa dan jurnal mengajar hari ini di MuriaEdu.'
+        ? 'Selamat pagi! Jangan lupa mengisi absensi siswa dan jurnal mengajar hari ini di EduMuria.'
         : 'Ada informasi baru untuk Anda.')
     const link = body.link || '/'
 

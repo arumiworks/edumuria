@@ -77,7 +77,7 @@ const MODULE_COMMANDS: Array<{
   },
   {
     id: 'peta-fitur',
-    label: 'Peta & Pelacak Fitur MuriaEdu',
+    label: 'Peta & Pelacak Fitur EduMuria',
     keywords: 'fitur peta tracker status modul versi',
     icon: 'checklist',
   },
@@ -147,7 +147,7 @@ export function CommandPalette({
             transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
             className="w-full max-w-xl overflow-hidden rounded-2xl border border-[var(--color-line-strong)] bg-[var(--color-surface)] shadow-2xl"
           >
-            <Command label="Pencarian Cepat MuriaEdu">
+            <Command label="Pencarian Cepat EduMuria">
               <div className="flex items-center gap-2.5 border-b border-[var(--color-line)] px-4 py-3">
                 <Icon name="search" size={16} className="text-[var(--color-ink-subtle)]" />
                 <Command.Input

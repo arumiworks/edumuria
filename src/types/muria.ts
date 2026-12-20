@@ -116,7 +116,7 @@ export interface LjkTemplateProfile {
   id: string
   nama: string
   npsn?: string
-  mode: 'muriaedu' | 'pabrikan'
+  mode: 'edumuria' | 'pabrikan'
   jumlahSoal: number
   opsiCount: 4 | 5 // A-D or A-E
   kolomCount: number
@@ -162,6 +162,8 @@ export interface RpmModuleInput {
   langkahKegiatan: string
   asesmen: string
   npsn?: string
+  storagePath?: string
+  academicYear?: string
   isDummy?: boolean
 }
 
@@ -190,6 +192,8 @@ export interface QuestionInput {
   kunci: string
   pembahasan: string
   npsn?: string
+  storagePath?: string
+  academicYear?: string
   isDummy?: boolean
 }
 
@@ -274,7 +278,7 @@ export interface ChangelogEntry {
   id: string
   version: string
   date: string
-  source: 'muriaedu' | 'edunexa-watcher' | 'manual'
+  source: 'edumuria' | 'manual'
   title: string
   summary: string
   changes: string[]

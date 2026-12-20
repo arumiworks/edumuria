@@ -1,6 +1,6 @@
 {
-  "name": "MuriaEdu — Portal Pendidikan Kabupaten Kudus",
-  "short_name": "MuriaEdu",
+  "name": "EduMuria — Portal Pendidikan Terpadu",
+  "short_name": "EduMuria",
   "description": "Portal pendidikan terpadu untuk administrasi sekolah, data siswa, kurikulum CP/TP/ATP, kalender pendidikan, modul ajar, bank soal, dan penilaian.",
   "start_url": "/",
   "scope": "/",

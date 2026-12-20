@@ -18,10 +18,12 @@ export interface KudusSchool {
   nama: string
   bentuk: string
   status: 'Negeri' | 'Swasta'
+  kabupaten?: string
   kecamatan: string
   desa: string
   kode_pos: string
   alamat: string
+  sourceId?: string
 }
 
 export type KaldikJenis = 'holiday' | 'pts' | 'sas' | 'other'

@@ -3,12 +3,14 @@ import {
   collection,
   deleteDoc,
   doc,
+  limit,
   onSnapshot,
   orderBy,
   query,
   serverTimestamp,
   Timestamp,
   updateDoc,
+  where,
   type DocumentData,
   type Unsubscribe,
 } from 'firebase/firestore'
@@ -58,18 +60,29 @@ function mapDocToStudent(id: string, data: DocumentData): Student {
   }
 }
 
+export interface QueryScopeOptions {
+  npsn?: string
+  maxDocs?: number
+}
+
 export function subscribeStudents(
   onData: (students: Student[]) => void,
   onError: (error: Error) => void,
+  options?: QueryScopeOptions,
 ): Unsubscribe {
   const firestore = assertDb()
   const studentsRef = collection(firestore, STUDENTS_COLLECTION)
-  const q = query(studentsRef, orderBy('createdAt', 'desc'))
+  const scopedNpsn = options?.npsn?.trim()
+  const cap = options?.maxDocs ?? (scopedNpsn ? 1500 : 500)
+  const q = scopedNpsn
+    ? query(studentsRef, where('npsn', '==', scopedNpsn), limit(cap))
+    : query(studentsRef, orderBy('createdAt', 'desc'), limit(cap))
 
   return onSnapshot(
     q,
     (snapshot) => {
       const items = snapshot.docs.map((item) => mapDocToStudent(item.id, item.data()))
+      items.sort((a, b) => (b.createdAt?.getTime() ?? 0) - (a.createdAt?.getTime() ?? 0))
       onData(items)
     },
     (error) => {

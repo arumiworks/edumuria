@@ -1,13 +1,13 @@
-# MuriaEdu — Portal Pendidikan Kabupaten Kudus
+# EduMuria — Portal Pendidikan Terpadu
 
-Ruang kerja pendidikan terpadu untuk guru, kepala sekolah, pengawas, dan Super Admin di Kabupaten Kudus.
+Ruang kerja pendidikan terpadu untuk guru, kepala sekolah, pengawas, dan Super Admin di berbagai satuan pendidikan lintas kabupaten/kota.
 
 ## Fitur Utama
 
-- **Isolasi Multi-Sekolah (554 NPSN Kudus)**: Data tiap sekolah terpisah rapi berdasarkan NPSN; Pengawas memantau sekolah di kecamatannya + binaan kustom; Super Admin memantau semua.
+- **Isolasi Multi-Sekolah Lintas Wilayah**: Mendukung seluruh satuan pendidikan (terdaftar maupun input manual berdasarkan NPSN/ID sekolah); Pengawas memantau sekolah binaan; Super Admin memantau semua sekolah.
 - **Absensi Kios Pintu Kelas (QR & Pengenalan Wajah Asli)**: Mode kios di HP/tablet guru dengan pindai QR kartu pelajar dan pengenalan wajah langsung di perangkat.
 - **Generator Kartu Siswa QR (CR80)**: Kartu ukuran KTP depan-belakang lengkap foto siswa, logo sekolah, QR absensi, dan cetak PDF A4 (8 kartu/halaman).
-- **Scanner Lembar Jawab (LJK)**: Cetak LJK resmi MuriaEdu (QR + penanda sudut) maupun kalibrasi LJK pabrikan, koreksi visual, dan simpan nilai langsung ke Penilaian (SANDI).
+- **Scanner Lembar Jawab (LJK)**: Cetak LJK resmi EduMuria (QR + penanda sudut) maupun kalibrasi LJK pabrikan, koreksi visual, dan simpan nilai langsung ke Penilaian.
 - **17 Buku Administrasi Kelas, Kurikulum CP/TP/ATP (581 Topik), Kalender Pendidikan, Generator RPM (Gemini Free Tier BYOK), Bank Soal, & Penilaian e-Rapor**.
 - **Notifikasi HP & Pengingat Harian**: Pengumuman langsung Super Admin, pemberitahuan pendaftar baru, status ACC akun, dan pengingat harian guru.
-- **Peta Fitur, Catatan Perubahan & Otomasi Pantau EduNexa Tiap 4 Jam**.
+- **Peta Fitur & Catatan Perubahan**: Pemantauan fitur aktif dan riwayat pembaruan langsung dari panel Super Admin.

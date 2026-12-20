@@ -18,7 +18,7 @@ export function MuriaLogo({ size = 'sm', subtitle = 'Portal Pendidikan' }: Muria
           </svg>
         </div>
         <span className="text-lg font-bold tracking-tight text-[var(--color-ink)]">
-          MuriaEdu
+          EduMuria
         </span>
         <span className="mt-0.5 text-[11px] font-medium tracking-wide text-[var(--color-ink-subtle)]">
           {subtitle}
@@ -41,7 +41,7 @@ export function MuriaLogo({ size = 'sm', subtitle = 'Portal Pendidikan' }: Muria
       </div>
       <div className="leading-tight">
         <div className="text-sm font-bold tracking-tight text-[var(--color-ink)]">
-          MuriaEdu
+          EduMuria
         </div>
         <div className="text-[10px] font-medium text-[var(--color-ink-subtle)]">
           {subtitle}

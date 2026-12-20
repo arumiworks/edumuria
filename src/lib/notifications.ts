@@ -43,7 +43,7 @@ export async function enableDevicePushNotifications(profile: UserProfile): Promi
     return {
       ok: false,
       message:
-        'Di iPhone/iPad, ketuk tombol Bagikan lalu pilih "Tambahkan ke Layar Utama" terlebih dahulu, kemudian buka aplikasi MuriaEdu dari Layar Utama untuk mengaktifkan notifikasi.',
+        'Di iPhone/iPad, ketuk tombol Bagikan lalu pilih "Tambahkan ke Layar Utama" terlebih dahulu, kemudian buka aplikasi EduMuria dari Layar Utama untuk mengaktifkan notifikasi.',
     }
   }
 
@@ -120,7 +120,7 @@ export function subscribeForegroundPush(
       if (!ok || !app) return
       const messaging = getMessaging(app)
       unsub = onMessage(messaging, (msg) => {
-        const title = msg.notification?.title || 'MuriaEdu'
+        const title = msg.notification?.title || 'EduMuria'
         const body = msg.notification?.body || ''
         onReceive({ title, body })
       })
@@ -197,7 +197,7 @@ export async function notifyNewRegistration(params: {
   return callPushEndpoint({
     mode: 'new_registration',
     title: 'Pendaftar Baru Menunggu Persetujuan',
-    body: `${params.applicantName} (${params.requestedRole}) dari ${params.schoolName} mengajukan akun MuriaEdu.`,
+    body: `${params.applicantName} (${params.requestedRole}) dari ${params.schoolName} mengajukan akun EduMuria.`,
     link: '/?modul=superadmin',
   })
 }
@@ -211,7 +211,7 @@ export async function notifyApprovalDecision(params: {
   return callPushEndpoint({
     mode: 'approval_decision',
     targetUid: params.targetUid,
-    title: params.approved ? 'Akun MuriaEdu Anda Disetujui!' : 'Pembaruan Pengajuan Akun MuriaEdu',
+    title: params.approved ? 'Akun EduMuria Anda Disetujui!' : 'Pembaruan Pengajuan Akun EduMuria',
     body: params.approved
       ? `Selamat, akun Anda aktif sebagai ${params.role}. Ketuk untuk membuka ruang kerja.`
       : params.note || 'Pengajuan akun belum disetujui. Silakan periksa data sekolah Anda.',

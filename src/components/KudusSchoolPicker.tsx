@@ -48,11 +48,20 @@ export function KudusSchoolPicker({ value, onChange }: KudusSchoolPickerProps) {
         (s) =>
           s.npsn.toLowerCase().includes(q) ||
           s.nama.toLowerCase().includes(q) ||
+          (s.kabupaten ?? '').toLowerCase().includes(q) ||
           s.kecamatan.toLowerCase().includes(q) ||
           s.desa.toLowerCase().includes(q),
       )
-      .slice(0, 20)
+      .slice(0, 25)
   }, [schools, query])
+
+  const kecamatanOptions = useMemo(() => {
+    const set = new Set<string>(wilayah?.kecamatan ?? [])
+    for (const s of schools) {
+      if (s.kecamatan) set.add(s.kecamatan)
+    }
+    return Array.from(set).sort((a, b) => a.localeCompare(b, 'id'))
+  }, [wilayah, schools])
 
   const desaOptions = useMemo(() => {
     if (!wilayah) return []
@@ -81,10 +90,10 @@ export function KudusSchoolPicker({ value, onChange }: KudusSchoolPickerProps) {
       <div className="flex items-center justify-between">
         <span className="flex items-center gap-1.5 text-xs font-semibold text-[var(--color-ink)]">
           <Building2 className="h-3.5 w-3.5" aria-hidden="true" />
-          Data Sekolah &amp; Wilayah (Kab. Kudus)
+          Data Sekolah &amp; Wilayah (Semua Daerah)
         </span>
         <span className="font-mono-num text-[10px] text-[var(--color-ink-subtle)]">
-          {schools.length} NPSN · {wilayah?.desa.length ?? 132} Desa
+          {schools.length} Sekolah Terdaftar
         </span>
       </div>
 
@@ -102,7 +111,7 @@ export function KudusSchoolPicker({ value, onChange }: KudusSchoolPickerProps) {
             setQuery(e.target.value)
             setOpenList(true)
           }}
-          placeholder="Cari NPSN atau nama sekolah Kudus (mis. 20318004 / SD 1 Bacin)..."
+          placeholder="Cari NPSN, nama sekolah, kabupaten, atau kecamatan..."
           className="w-full rounded-lg border border-[var(--color-line)] bg-[var(--color-surface)] py-2 pr-3 pl-8.5 text-xs text-[var(--color-ink)] outline-none focus:border-[var(--color-ink)]"
         />
 
@@ -118,7 +127,8 @@ export function KudusSchoolPicker({ value, onChange }: KudusSchoolPickerProps) {
                 <div>
                   <p className="font-semibold text-[var(--color-ink)]">{s.nama}</p>
                   <p className="text-[11px] text-[var(--color-ink-subtle)]">
-                    Kec. {s.kecamatan}
+                    {s.kabupaten ? `${s.kabupaten} · ` : ''}
+                    {s.kecamatan ? `Kec. ${s.kecamatan}` : 'Lintas Wilayah'}
                     {s.desa ? `, ${s.desa}` : ''} {s.kode_pos ? `(${s.kode_pos})` : ''}
                   </p>
                 </div>
@@ -164,38 +174,29 @@ export function KudusSchoolPicker({ value, onChange }: KudusSchoolPickerProps) {
           <label className="mb-1 block text-[11px] font-medium text-[var(--color-ink-muted)]">
             Kecamatan *
           </label>
-          <select
+          <input
+            type="text"
             required
+            list="edumuria-kecamatan-list"
             value={value.kecamatan}
-            onChange={(e) =>
-              onChange({ ...value, kecamatan: e.target.value, desa: '', kodePos: '' })
-            }
+            onChange={(e) => onChange({ ...value, kecamatan: e.target.value })}
+            placeholder="Ketik atau pilih kecamatan"
             className="w-full rounded-lg border border-[var(--color-line)] bg-[var(--color-surface)] px-2.5 py-1.5 text-xs outline-none focus:border-[var(--color-ink)]"
-          >
-            <option value="">Pilih Kecamatan</option>
-            {(wilayah?.kecamatan ?? [
-              'Bae',
-              'Dawe',
-              'Gebog',
-              'Jati',
-              'Jekulo',
-              'Kaliwungu',
-              'Kota Kudus',
-              'Mejobo',
-              'Undaan',
-            ]).map((kec) => (
-              <option key={kec} value={kec}>
-                {kec}
-              </option>
+          />
+          <datalist id="edumuria-kecamatan-list">
+            {kecamatanOptions.map((kec) => (
+              <option key={kec} value={kec} />
             ))}
-          </select>
+          </datalist>
         </div>
 
         <div>
           <label className="mb-1 block text-[11px] font-medium text-[var(--color-ink-muted)]">
             Desa / Kelurahan
           </label>
-          <select
+          <input
+            type="text"
+            list="edumuria-desa-list"
             value={value.desa}
             onChange={(e) => {
               const selectedDesa = desaOptions.find((d) => d.desa === e.target.value)
@@ -205,15 +206,14 @@ export function KudusSchoolPicker({ value, onChange }: KudusSchoolPickerProps) {
                 kodePos: selectedDesa?.kode_pos ?? value.kodePos,
               })
             }}
+            placeholder="Ketik atau pilih desa/kelurahan"
             className="w-full rounded-lg border border-[var(--color-line)] bg-[var(--color-surface)] px-2.5 py-1.5 text-xs outline-none focus:border-[var(--color-ink)]"
-          >
-            <option value="">Pilih Desa/Kelurahan</option>
+          />
+          <datalist id="edumuria-desa-list">
             {desaOptions.map((d) => (
-              <option key={d.kode} value={d.desa}>
-                {d.desa}
-              </option>
+              <option key={d.kode} value={d.desa} />
             ))}
-          </select>
+          </datalist>
         </div>
 
         <div>

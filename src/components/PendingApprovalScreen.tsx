@@ -71,7 +71,7 @@ export function PendingApprovalScreen({
       return
     }
     if (!school.namaSekolah.trim() || !school.kecamatan.trim()) {
-      setFormError('Pilih sekolah (NPSN) atau lengkapi nama sekolah dan kecamatan Kudus.')
+      setFormError('Pilih sekolah (NPSN) atau lengkapi nama sekolah dan kecamatan.')
       return
     }
     setFormError(null)
@@ -138,7 +138,7 @@ export function PendingApprovalScreen({
                   Aktifkan Akun Anda sebagai Super Admin Utama
                 </h1>
                 <p className="mt-1 text-xs leading-relaxed text-[var(--color-ink-muted)]">
-                  Belum ada Super Admin terdaftar di portal MuriaEdu ini. Aktifkan akses
+                  Belum ada Super Admin terdaftar di portal EduMuria ini. Aktifkan akses
                   Super Admin untuk akun <strong className="text-[var(--color-ink)]">{email}</strong>.
                   Setelah aktif, seluruh pendaftar baru wajib menunggu persetujuan Anda.
                 </p>
@@ -170,7 +170,7 @@ export function PendingApprovalScreen({
         {!profileExists ? (
           <section className="rounded-2xl border border-[var(--color-line)] bg-[var(--color-surface)] p-6 shadow-xs">
             <h2 className="text-base font-bold text-[var(--color-ink)]">
-              Lengkapi Pendaftaran Akun Sekolah (Kab. Kudus)
+              Lengkapi Pendaftaran Akun Sekolah
             </h2>
             <p className="mt-1 text-xs text-[var(--color-ink-muted)]">
               Data Anda akan masuk ke daftar antrean persetujuan Super Admin sebelum akses
@@ -266,8 +266,8 @@ export function PendingApprovalScreen({
                 <p className="mt-1 text-xs leading-relaxed text-[var(--color-ink-muted)]">
                   {profile?.approvalStatus === 'rejected'
                     ? profile.approvalNote ||
-                      'Hubungi Super Admin MuriaEdu untuk verifikasi ulang data sekolah Anda.'
-                    : 'Super Admin MuriaEdu akan meninjau data sekolah (NPSN) dan peran Anda. Halaman ini otomatis terbuka begitu akun Anda disetujui.'}
+                      'Hubungi Super Admin EduMuria untuk verifikasi ulang data sekolah Anda.'
+                    : 'Super Admin EduMuria akan meninjau data sekolah (NPSN) dan peran Anda. Halaman ini otomatis terbuka begitu akun Anda disetujui.'}
                 </p>
               </div>
             </div>
@@ -298,7 +298,7 @@ export function PendingApprovalScreen({
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-[var(--color-ink-subtle)]">Wilayah (Kab. Kudus)</dt>
+                  <dt className="text-[var(--color-ink-subtle)]">Wilayah</dt>
                   <dd className="mt-0.5 font-semibold text-[var(--color-ink)]">
                     {[profile.desa, profile.kecamatan, profile.kodePos]
                       .filter(Boolean)

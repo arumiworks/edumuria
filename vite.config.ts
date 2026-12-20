@@ -4,18 +4,18 @@ import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig, type Plugin } from 'vite'
 
-const MURIAEDU_BANNER_LINES = [
-  '███╗   ███╗██╗   ██╗██████╗ ██╗ █████╗ ███████╗██████╗ ██╗   ██╗',
-  '████╗ ████║██║   ██║██╔══██╗██║██╔══██╗██╔════╝██╔══██╗██║   ██║',
-  '██╔████╔██║██║   ██║██████╔╝██║███████║█████╗  ██║  ██║██║   ██║',
-  '██║╚██╔╝██║██║   ██║██╔══██╗██║██╔══██║██╔══╝  ██║  ██║██║   ██║',
-  '██║ ╚═╝ ██║╚██████╔╝██║  ██║██║██║  ██║███████╗██████╔╝╚██████╔╝',
-  '╚═╝     ╚═╝ ╚═════╝ ╚═╝  ╚═╝╚═╝╚═╝  ╚═╝╚══════╝╚═════╝  ╚═════╝ ',
-  '      M U R I A E D U  —  Portal Pendidikan Kabupaten Kudus     ',
+const EDUMURIA_BANNER_LINES = [
+  '███████╗██████╗ ██╗   ██╗███╗   ███╗██╗   ██╗██████╗ ██╗ █████╗ ',
+  '██╔════╝██╔══██╗██║   ██║████╗ ████║██║   ██║██╔══██╗██║██╔══██╗',
+  '█████╗  ██║  ██║██║   ██║██╔████╔██║██║   ██║██████╔╝██║███████║',
+  '██╔══╝  ██║  ██║██║   ██║██║╚██╔╝██║██║   ██║██╔══██╗██║██╔══██║',
+  '███████╗██████╔╝╚██████╔╝██║ ╚═╝ ██║╚██████╔╝██║  ██║██║██║  ██║',
+  '╚══════╝╚═════╝  ╚═════╝ ╚═╝     ╚═╝ ╚═════╝ ╚═╝  ╚═╝╚═╝╚═╝  ╚═╝',
+  '            E D U M U R I A  —  Portal Pendidikan Terpadu       ',
 ]
 
-const JS_CSS_WATERMARK = `/*!\n${MURIAEDU_BANNER_LINES.map((l) => ` * ${l}`).join('\n')}\n */\n`
-const HTML_WATERMARK = `<!--\n${MURIAEDU_BANNER_LINES.join('\n')}\n-->\n`
+const JS_CSS_WATERMARK = `/*!\n${EDUMURIA_BANNER_LINES.map((l) => ` * ${l}`).join('\n')}\n */\n`
+const HTML_WATERMARK = `<!--\n${EDUMURIA_BANNER_LINES.join('\n')}\n-->\n`
 
 function compactHtml(html: string): string {
   return html
@@ -41,10 +41,10 @@ async function walkFiles(dir: string): Promise<string[]> {
   return results
 }
 
-function muriaEduMinifyAndWatermark(): Plugin {
+function eduMuriaMinifyAndWatermark(): Plugin {
   let outDir = 'dist'
   return {
-    name: 'muriaedu-minify-watermark',
+    name: 'edumuria-minify-watermark',
     apply: 'build',
     configResolved(config) {
       outDir = config.build.outDir || 'dist'
@@ -70,7 +70,7 @@ function muriaEduMinifyAndWatermark(): Plugin {
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), tailwindcss(), muriaEduMinifyAndWatermark()],
+  plugins: [react(), tailwindcss(), eduMuriaMinifyAndWatermark()],
   build: {
     minify: true,
     cssMinify: true,

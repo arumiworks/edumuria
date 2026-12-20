@@ -247,7 +247,7 @@ export function PengaturanModule({
             </a>
           </div>
           <p className="text-xs leading-relaxed text-[var(--color-ink-subtle)]">
-            Disimpan di profil akun Anda agar langsung siap dipakai saat membuka MuriaEdu dari HP
+            Disimpan di profil akun Anda agar langsung siap dipakai saat membuka EduMuria dari HP
             maupun laptop. Hindari memasukkan nama lengkap siswa ke dalam prompt AI gratis.
           </p>
 
@@ -337,7 +337,7 @@ export function PengaturanModule({
           {iosNeedsHomeScreen && (
             <p className="rounded-lg border border-[var(--color-line-strong)] bg-[var(--color-surface)] px-3 py-2 text-xs text-[var(--color-ink)]">
               <strong>Pengguna iPhone/iPad:</strong> Ketuk ikon <em>Bagikan</em> lalu pilih{' '}
-              <strong>Tambahkan ke Layar Utama</strong>, kemudian buka MuriaEdu dari ikon di Layar
+              <strong>Tambahkan ke Layar Utama</strong>, kemudian buka EduMuria dari ikon di Layar
               Utama agar notifikasi HP bisa diaktifkan.
             </p>
           )}

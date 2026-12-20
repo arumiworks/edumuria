@@ -50,7 +50,7 @@ export function PemberitahuanModule({
           Pemberitahuan &amp; Broadcast
         </h1>
         <p className="mt-1 text-sm text-[var(--color-ink-muted)]">
-          Kirim pengumuman sekolah, pesan admin, atau perbarui Quote MuriaEdu hari ini di
+          Kirim pengumuman sekolah, pesan admin, atau perbarui Quote EduMuria hari ini di
           Beranda.
         </p>
       </div>

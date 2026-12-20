@@ -1,11 +1,12 @@
-/* MuriaEdu Service Worker — Offline Cache & Push Notifications */
-const CACHE_VERSION = 'muriaedu-app-v2.0.0'
-const DATA_CACHE = 'muriaedu-data-v2.0.0'
+/* EduMuria Service Worker — Offline Cache & Push Notifications */
+const CACHE_VERSION = 'edumuria-app-v3.0.0'
+const DATA_CACHE = 'edumuria-data-v3.0.0'
 
 const STATIC_DATA_URLS = [
   '/data_kurikulum_dengan_cp.json',
   '/struktur_alokasi_sd.json',
   '/data_kudus_wilayah.json',
+  '/data_sekolah_referensi.json',
   '/data_npsn_kudus.json',
   '/data_kalender_pendidikan.json',
   '/changelog.json',
@@ -93,7 +94,7 @@ self.addEventListener('fetch', (event) => {
 /* Push Notification Handler (FCM HTTP v1 / Web Push) */
 self.addEventListener('push', (event) => {
   let payload = {
-    title: 'MuriaEdu — Pemberitahuan',
+    title: 'EduMuria — Pemberitahuan',
     body: 'Ada pembaruan baru di portal sekolah Anda.',
     url: '/?modul=pemberitahuan',
   }
@@ -118,7 +119,7 @@ self.addEventListener('push', (event) => {
       body: payload.body,
       icon: '/icons/icon-192.png',
       badge: '/icons/icon-192.png',
-      tag: 'muriaedu-notif',
+      tag: 'edumuria-notif',
       renotify: true,
       data: { url: payload.url },
     }),

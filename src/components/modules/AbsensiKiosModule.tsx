@@ -243,7 +243,7 @@ export function AbsensiKiosModule({
       const trimmed = raw.trim()
       if (!trimmed) return
       let found: Student | undefined
-      if (trimmed.startsWith('MURIAEDU|')) {
+      if (trimmed.startsWith('EDUMURIA|') || trimmed.startsWith('MURIAEDU|')) {
         const parts = trimmed.split('|')
         const studentId = parts[3]
         const nis = parts[4]

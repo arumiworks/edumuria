@@ -34,8 +34,8 @@ const OPTION_LETTERS = ['A', 'B', 'C', 'D', 'E'] as const
 const BUILTIN_TEMPLATES: LjkTemplateProfile[] = [
   {
     id: 'builtin-muria-20-4',
-    nama: 'LJK Resmi MuriaEdu · 20 Soal (A–D)',
-    mode: 'muriaedu',
+    nama: 'LJK Resmi EduMuria · 20 Soal (A–D)',
+    mode: 'edumuria',
     jumlahSoal: 20,
     opsiCount: 4,
     kolomCount: 2,
@@ -44,8 +44,8 @@ const BUILTIN_TEMPLATES: LjkTemplateProfile[] = [
   },
   {
     id: 'builtin-muria-30-4',
-    nama: 'LJK Resmi MuriaEdu · 30 Soal (A–D)',
-    mode: 'muriaedu',
+    nama: 'LJK Resmi EduMuria · 30 Soal (A–D)',
+    mode: 'edumuria',
     jumlahSoal: 30,
     opsiCount: 4,
     kolomCount: 2,
@@ -54,8 +54,8 @@ const BUILTIN_TEMPLATES: LjkTemplateProfile[] = [
   },
   {
     id: 'builtin-muria-40-5',
-    nama: 'LJK Resmi MuriaEdu · 40 Soal (A–E)',
-    mode: 'muriaedu',
+    nama: 'LJK Resmi EduMuria · 40 Soal (A–E)',
+    mode: 'edumuria',
     jumlahSoal: 40,
     opsiCount: 5,
     kolomCount: 2,
@@ -64,8 +64,8 @@ const BUILTIN_TEMPLATES: LjkTemplateProfile[] = [
   },
   {
     id: 'builtin-muria-50-4',
-    nama: 'LJK Resmi MuriaEdu · 50 Soal (A–D)',
-    mode: 'muriaedu',
+    nama: 'LJK Resmi EduMuria · 50 Soal (A–D)',
+    mode: 'edumuria',
     jumlahSoal: 50,
     opsiCount: 4,
     kolomCount: 2,
@@ -345,7 +345,7 @@ export function ScannerLjkModule({
     // Try reading student QR code on the sheet automatically
     try {
       const qrResult = await QrScanner.scanImage(file, { returnDetailedScanResult: true })
-      if (qrResult?.data?.startsWith('MURIAEDU|')) {
+      if (qrResult?.data?.startsWith('EDUMURIA|') || qrResult?.data?.startsWith('MURIAEDU|')) {
         const parts = qrResult.data.split('|')
         const sid = parts[3]
         const nis = parts[4]
@@ -459,7 +459,7 @@ export function ScannerLjkModule({
     doc.setFontSize(10)
     doc.setFont('helvetica', 'normal')
     doc.text(
-      `${profile.namaSekolah || 'MuriaEdu Kabupaten Kudus'} · Mapel: ${printMapel}`,
+      `${profile.namaSekolah || 'EduMuria'} · Mapel: ${printMapel}`,
       W / 2,
       22,
       { align: 'center' },
@@ -480,7 +480,7 @@ export function ScannerLjkModule({
     // Student QR Box right
     doc.rect(156, 29, 34, 34)
     if (targetStudent) {
-      const qrPayload = `MURIAEDU|v1|${targetStudent.npsn || profile.npsn || 'KUDUS'}|${targetStudent.id}|${targetStudent.nis}`
+      const qrPayload = `EDUMURIA|v1|${targetStudent.npsn || profile.npsn || 'EDUMURIA'}|${targetStudent.id}|${targetStudent.nis}`
       const qrData = await QRCode.toDataURL(qrPayload, { width: 180, margin: 1 })
       doc.addImage(qrData, 'PNG', 159, 31, 28, 28)
       doc.setFontSize(6.5)
@@ -524,9 +524,9 @@ export function ScannerLjkModule({
 
     doc.setFontSize(7.5)
     doc.setTextColor(100)
-    doc.text(`MuriaEdu LJK Resmi · ${tpl.nama}`, W / 2, H - 10, { align: 'center' })
+    doc.text(`EduMuria LJK Resmi · ${tpl.nama}`, W / 2, H - 10, { align: 'center' })
 
-    doc.save(`ljk-muriaedu-${tpl.jumlahSoal}soal.pdf`)
+    doc.save(`ljk-edumuria-${tpl.jumlahSoal}soal.pdf`)
     onNotify('Template PDF LJK resmi siap cetak berhasil diunduh.')
   }
 
@@ -582,7 +582,7 @@ export function ScannerLjkModule({
             Scanner Lembar Jawab (LJK)
           </h1>
           <p className="mt-1 text-sm text-[var(--color-ink-muted)]">
-            Foto LJK resmi MuriaEdu maupun LJK pabrikan yang sudah dikalibrasi, periksa hasil
+            Foto LJK resmi EduMuria maupun LJK pabrikan yang sudah dikalibrasi, periksa hasil
             secara visual, lalu simpan nilai langsung ke Penilaian (SANDI).
           </p>
         </div>
@@ -590,7 +590,7 @@ export function ScannerLjkModule({
         <div className="inline-flex flex-wrap rounded-xl border border-[var(--color-line)] bg-[var(--color-surface)] p-1">
           {[
             { id: 'scan' as const, label: 'Pindai & Koreksi' },
-            { id: 'cetak' as const, label: 'Cetak LJK MuriaEdu' },
+            { id: 'cetak' as const, label: 'Cetak LJK EduMuria' },
             { id: 'kalibrasi' as const, label: `Kalibrasi Pabrikan (${templates.length})` },
           ].map((item) => (
             <button
@@ -839,7 +839,7 @@ export function ScannerLjkModule({
       {tab === 'cetak' && (
         <Card className="max-w-2xl">
           <CardHeader>
-            <CardTitle>Cetak Lembar Jawab Resmi MuriaEdu (PDF A4)</CardTitle>
+            <CardTitle>Cetak Lembar Jawab Resmi EduMuria (PDF A4)</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <p className="text-xs leading-relaxed text-[var(--color-ink-muted)]">

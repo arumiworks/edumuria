@@ -21,7 +21,7 @@ interface FeatureItem {
     | 'Komunikasi & Otomasi'
   module: MuriaModule
   icon: IconName
-  status: 'Aktif' | 'Baru v2.0'
+  status: 'Aktif' | 'Baru v2.0' | 'Baru v3.0'
   version: string
   summary: string
   highlights: string[]
@@ -86,7 +86,7 @@ const FEATURES_CATALOG: FeatureItem[] = [
   },
   {
     id: 'ft-ljk-resmi',
-    name: 'Scanner Lembar Jawab (LJK Resmi MuriaEdu)',
+    name: 'Scanner Lembar Jawab (LJK Resmi EduMuria)',
     category: 'Penilaian & LJK',
     module: 'scanner-ljk',
     icon: 'ljk',
@@ -163,14 +163,14 @@ const FEATURES_CATALOG: FeatureItem[] = [
   },
   {
     id: 'ft-multischool',
-    name: 'Isolasi Multi-Sekolah (554 NPSN Kudus) & Binaan Pengawas',
+    name: 'Isolasi Multi-Sekolah Lintas Wilayah & Binaan Pengawas',
     category: 'Multi-Sekolah & Admin',
     module: 'superadmin',
     icon: 'building',
-    status: 'Baru v2.0',
-    version: 'v2.0',
-    summary: 'Tiap sekolah terpisah rapi berdasarkan NPSN; Pengawas otomatis memantau kecamatan + binaan kustom; Super Admin memantau semua.',
-    highlights: ['Peralihan filter sekolah di bilah atas', 'Kelola daftar binaan Pengawas di Super Admin', '554 data resmi NPSN Kudus'],
+    status: 'Baru v3.0',
+    version: 'v3.0',
+    summary: 'Tiap sekolah terpisah rapi berdasarkan NPSN/ID sekolah lintas kabupaten/kota; Pengawas memantau kecamatan + binaan kustom; Super Admin memantau semua.',
+    highlights: ['Peralihan filter sekolah di bilah atas', 'Kelola daftar binaan Pengawas di Super Admin', 'Mendukung sekolah di semua kabupaten/kota'],
     adminOnly: true,
   },
   {
@@ -197,15 +197,15 @@ const FEATURES_CATALOG: FeatureItem[] = [
     highlights: ['Kirim langsung ke semua / per peran / per sekolah', 'Panduan otomatis iPhone/iPad Layar Utama', 'Papan Pemberitahuan & Quote Harian'],
   },
   {
-    id: 'ft-edunexa-sync',
-    name: 'Otomasi Pantau EduNexa (Tiap 4 Jam) & Catatan Perubahan',
+    id: 'ft-changelog',
+    name: 'Catatan Perubahan & Riwayat Rilis EduMuria',
     category: 'Komunikasi & Otomasi',
     module: 'superadmin',
     icon: 'checklist',
-    status: 'Baru v2.0',
-    version: 'v2.0',
-    summary: 'Robot pemantau tiap 4 jam mencatat setiap perubahan EduNexa ke Catatan Perubahan Super Admin dan menandai adaptasi ke MuriaEdu.',
-    highlights: ['Jadwal otomatis tiap 4 jam', 'Log perubahan tampil di Super Admin', 'Pengajuan adaptasi aman lewat Pull Request'],
+    status: 'Baru v3.0',
+    version: 'v3.0',
+    summary: 'Catat riwayat pembaruan fitur, integrasi data, dan pengumuman rilis sistem langsung dari panel Super Admin EduMuria.',
+    highlights: ['Riwayat versi terstruktur', 'Log perubahan tampil di Super Admin', 'Status rilis & pembaruan terkendali'],
     adminOnly: true,
   },
 ]
@@ -246,13 +246,13 @@ export function PetaFiturModule({ isSuperAdmin, onSelectModule }: PetaFiturModul
         <div>
           <div className="flex items-center gap-1.5 text-xs font-semibold tracking-wider text-[var(--color-ink-subtle)] uppercase">
             <Icon name="checklist" size={14} />
-            Inventaris Produk MuriaEdu
+            Inventaris Produk EduMuria
           </div>
           <h1 className="mt-1 text-2xl font-bold tracking-tight text-[var(--color-ink)]">
-            Peta &amp; Pelacak Fitur MuriaEdu
+            Peta &amp; Pelacak Fitur EduMuria
           </h1>
           <p className="mt-1 text-sm text-[var(--color-ink-muted)]">
-            Daftar lengkap seluruh kemampuan MuriaEdu yang aktif saat ini beserta status versi
+            Daftar lengkap seluruh kemampuan EduMuria yang aktif saat ini beserta status versi
             dan akses langsung ke tiap modul.
           </p>
         </div>
@@ -286,7 +286,7 @@ export function PetaFiturModule({ isSuperAdmin, onSelectModule }: PetaFiturModul
           type="search"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="Cari fitur MuriaEdu..."
+          placeholder="Cari fitur EduMuria..."
           className="sm:max-w-xs"
         />
       </div>

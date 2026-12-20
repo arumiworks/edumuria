@@ -21,7 +21,7 @@ const GUIDE_CHAPTERS: Array<{
     icon: 'shield',
     title: 'Pendaftaran Umum & Persetujuan Super Admin',
     content:
-      'Guru, Kepala Sekolah, dan Pengawas di Kabupaten Kudus dapat mendaftar melalui tab Pendaftaran Umum dengan memilih sekolah (NPSN), kecamatan, desa/kelurahan, dan kode pos. Akun baru otomatis masuk ke antrean persetujuan dan aktif segera setelah diverifikasi Super Admin MuriaEdu.',
+      'Guru, Kepala Sekolah, dan Pengawas di Kabupaten Kudus dapat mendaftar melalui tab Pendaftaran Umum dengan memilih sekolah (NPSN), kecamatan, desa/kelurahan, dan kode pos. Akun baru otomatis masuk ke antrean persetujuan dan aktif segera setelah diverifikasi Super Admin EduMuria.',
   },
   {
     id: 'profil',
@@ -77,7 +77,7 @@ const GUIDE_CHAPTERS: Array<{
     icon: 'home',
     title: 'Akses Layar Penuh di HP & Komputer',
     content:
-      'MuriaEdu dapat ditambahkan ke layar utama HP maupun bilah pintasan komputer melalui menu Tambah ke Layar Utama pada peramban Anda, sehingga portal terbuka lebih cepat dengan tampilan layar penuh yang nyaman.',
+      'EduMuria dapat ditambahkan ke layar utama HP maupun bilah pintasan komputer melalui menu Tambah ke Layar Utama pada peramban Anda, sehingga portal terbuka lebih cepat dengan tampilan layar penuh yang nyaman.',
   },
   {
     id: 'superadmin',
@@ -112,7 +112,7 @@ export function PanduanModule({ onBack, standalone = false }: PanduanModuleProps
       <div className="mx-auto max-w-6xl space-y-6">
         <NanoVisualStage
           src="/visuals/banner-muria.jpg"
-          alt="Banner Panduan MuriaEdu"
+          alt="Banner Panduan EduMuria"
           className="min-h-[140px]"
           imgClassName="absolute inset-0 opacity-55"
           overlay={
@@ -120,10 +120,10 @@ export function PanduanModule({ onBack, standalone = false }: PanduanModuleProps
               <div>
                 <p className="flex items-center gap-1.5 text-[11px] font-semibold tracking-wider text-neutral-300 uppercase">
                   <Icon name="book" size={14} />
-                  Panduan Pengguna MuriaEdu
+                  Panduan Pengguna EduMuria
                 </p>
                 <h1 className="mt-1.5 text-2xl font-bold tracking-tight text-white">
-                  Tutorial Penggunaan Portal MuriaEdu
+                  Tutorial Penggunaan Portal EduMuria
                 </h1>
               </div>
 

@@ -4,6 +4,14 @@
       "collectionGroup": "students",
       "queryScope": "COLLECTION",
       "fields": [
+        { "fieldPath": "npsn", "order": "ASCENDING" },
+        { "fieldPath": "createdAt", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "students",
+      "queryScope": "COLLECTION",
+      "fields": [
         { "fieldPath": "kelas", "order": "ASCENDING" },
         { "fieldPath": "createdAt", "order": "DESCENDING" }
       ]
@@ -20,8 +28,56 @@
       "collectionGroup": "grades",
       "queryScope": "COLLECTION",
       "fields": [
+        { "fieldPath": "npsn", "order": "ASCENDING" },
+        { "fieldPath": "updatedAt", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "grades",
+      "queryScope": "COLLECTION",
+      "fields": [
         { "fieldPath": "kelas", "order": "ASCENDING" },
         { "fieldPath": "mapel", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "attendance",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "npsn", "order": "ASCENDING" },
+        { "fieldPath": "tanggal", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "class_books",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "npsn", "order": "ASCENDING" },
+        { "fieldPath": "createdAt", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "rpm_modules",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "npsn", "order": "ASCENDING" },
+        { "fieldPath": "createdAt", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "question_bank",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "npsn", "order": "ASCENDING" },
+        { "fieldPath": "createdAt", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "kaldik_events",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "npsn", "order": "ASCENDING" },
+        { "fieldPath": "awal", "order": "ASCENDING" }
       ]
     }
   ],

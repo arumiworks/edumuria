@@ -1,3 +1,7 @@
-name = "muriaedu"
-compatibility_date = "2026-12-01"
+name = "edumuria"
+compatibility_date = "2026-12-20"
 pages_build_output_dir = "dist"
+
+[[r2_buckets]]
+binding = "EDUMURIA_BUCKET"
+bucket_name = "edumuria-assets"

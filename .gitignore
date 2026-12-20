@@ -23,6 +23,11 @@ dist-ssr
 # Cloudflare & Firebase local state
 .wrangler
 .firebase
+*firebase-adminsdk*.json
+*serviceAccount*.json
+institution-npsn-map.json
+storage-upload-checkpoint.json
+r2-upload-checkpoint.json
 
 # Editor directories and files
 .vscode/*

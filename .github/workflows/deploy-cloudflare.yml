@@ -1,4 +1,4 @@
-name: Deploy MuriaEdu ke Cloudflare Pages & Firebase
+name: Deploy EduMuria ke Cloudflare Pages & Firebase
 
 on:
   push:
@@ -22,7 +22,7 @@ jobs:
       deployments: write
 
     env:
-      CLOUDFLARE_PAGES_PROJECT: ${{ secrets.CLOUDFLARE_PAGES_PROJECT || vars.CLOUDFLARE_PAGES_PROJECT || 'muriaedu' }}
+      CLOUDFLARE_PAGES_PROJECT: ${{ secrets.CLOUDFLARE_PAGES_PROJECT || vars.CLOUDFLARE_PAGES_PROJECT || 'edumuria' }}
 
     steps:
       - name: Checkout repository
@@ -51,7 +51,7 @@ jobs:
           VITE_FIREBASE_APP_ID: ${{ secrets.VITE_FIREBASE_APP_ID }}
           VITE_FIREBASE_MEASUREMENT_ID: ${{ secrets.VITE_FIREBASE_MEASUREMENT_ID }}
           VITE_FIREBASE_VAPID_KEY: ${{ secrets.VITE_FIREBASE_VAPID_KEY }}
-          VITE_FIREBASE_DATABASE_ID: muriaedu
+          VITE_FIREBASE_DATABASE_ID: ${{ vars.VITE_FIREBASE_DATABASE_ID || 'default' }}
 
       - name: Validate Cloudflare credentials
         id: cf-check
@@ -135,14 +135,6 @@ jobs:
           printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$CRED_FILE"
           export GOOGLE_APPLICATION_CREDENTIALS="$CRED_FILE"
 
-          # Pastikan database 'muriaedu' sudah ada. JANGAN biarkan firebase-tools membuat database baru.
-          if ! npx --yes firebase-tools firestore:databases:get muriaedu \
-              --project "$VITE_FIREBASE_PROJECT_ID" --non-interactive; then
-            echo "::error::Database Firestore 'muriaedu' tidak ditemukan di project ini (atau service account tidak punya akses). Cek bahwa secret FIREBASE_SERVICE_ACCOUNT & VITE_FIREBASE_PROJECT_ID mengarah ke project yang memiliki database 'muriaedu'."
-            exit 1
-          fi
-
-          npx --yes firebase-tools deploy \
-            --only firestore:rules,firestore:indexes \
-            --project "$VITE_FIREBASE_PROJECT_ID" \
-            --non-interactive
+          # Deploy firestore.rules langsung via Firebase Rules REST API (tidak butuh izin serviceusage)
+          DB_ID="${VITE_FIREBASE_DATABASE_ID:-default}"
+          node scripts/migrate/deploy-firestore-rules.mjs --db="$DB_ID"

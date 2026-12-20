@@ -82,7 +82,7 @@ const SERVICES: Array<{
     id: 'scanner-ljk',
     title: 'Scanner Lembar Jawab (LJK)',
     category: 'Koreksi Otomatis',
-    subtitle: 'Foto LJK resmi MuriaEdu maupun LJK pabrikan terkalibrasi, nilai langsung masuk SANDI.',
+    subtitle: 'Foto LJK resmi EduMuria maupun LJK pabrikan terkalibrasi, nilai langsung masuk SANDI.',
     icon: 'ljk',
   },
   {
@@ -129,23 +129,23 @@ const SERVICES: Array<{
   },
   {
     id: 'peta-fitur',
-    title: 'Peta Fitur MuriaEdu',
+    title: 'Peta Fitur EduMuria',
     category: 'Inventaris',
-    subtitle: 'Pelacak lengkap seluruh fitur aktif MuriaEdu, status versi, dan pintasan cepat.',
+    subtitle: 'Pelacak lengkap seluruh fitur aktif EduMuria, status versi, dan pintasan cepat.',
     icon: 'checklist',
   },
   {
     id: 'pengaturan',
     title: 'Pengaturan',
     category: 'Akun & Sekolah',
-    subtitle: 'Profil guru & NPSN Kudus, kunci Gemini gratis, notifikasi HP, dan tema.',
+    subtitle: 'Profil guru & NPSN sekolah, kunci Gemini gratis, notifikasi HP, dan tema.',
     icon: 'settings',
   },
   {
     id: 'panduan',
     title: 'Panduan Pengguna',
     category: 'Bantuan',
-    subtitle: 'Dokumentasi langkah demi langkah seluruh modul MuriaEdu.',
+    subtitle: 'Dokumentasi langkah demi langkah seluruh modul EduMuria.',
     icon: 'file',
   },
 ]
@@ -264,7 +264,7 @@ export function PortalHub({
               <div className="flex flex-wrap items-center gap-2 text-xs text-neutral-300">
                 <span className="font-semibold text-white">{profile.role}</span>
                 <span>/</span>
-                <span>{profile.namaSekolah || 'Kabupaten Kudus'}</span>
+                <span>{profile.namaSekolah || 'EduMuria'}</span>
                 {profile.npsn && (
                   <>
                     <span>/</span>
@@ -476,7 +476,7 @@ export function PortalHub({
         <div className="vercel-card flex flex-col justify-between overflow-hidden rounded-2xl">
           <NanoVisualStage
             src="/visuals/sculpture-muria.jpg"
-            alt="Visual arsitektural dokumen pendidikan MuriaEdu"
+            alt="Visual arsitektural dokumen pendidikan EduMuria"
             className="h-36 rounded-none border-0 border-b border-[var(--color-line)]"
           />
           <div className="flex flex-1 flex-col justify-between p-5">
@@ -524,7 +524,7 @@ export function PortalHub({
         <div className="mb-3.5 flex items-center justify-between">
           <div>
             <h2 className="text-xs font-semibold tracking-wider text-[var(--color-ink-subtle)] uppercase">
-              Layanan &amp; Modul MuriaEdu
+              Layanan &amp; Modul EduMuria
             </h2>
           </div>
           <span className="font-mono-num text-xs text-[var(--color-ink-subtle)]">

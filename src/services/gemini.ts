@@ -90,7 +90,7 @@ export async function testGeminiConnection(apiKey: string, model?: string): Prom
   const chosenModel = (model || DEFAULT_GEMINI_MODEL).trim() || DEFAULT_GEMINI_MODEL
   const raw = await callGeminiJson(
     apiKey,
-    'Kembalikan JSON {"status":"ok","pesan":"Koneksi Gemini MuriaEdu berhasil."}',
+    'Kembalikan JSON {"status":"ok","pesan":"Koneksi Gemini EduMuria berhasil."}',
     chosenModel,
   )
   const parsed = JSON.parse(raw) as Record<string, unknown>

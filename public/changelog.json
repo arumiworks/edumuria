@@ -1,40 +1,38 @@
 {
-  "lastCheckedAt": "2026-12-20T13:49:08.638Z",
+  "lastCheckedAt": "2026-12-20T14:50:00.000Z",
   "releases": [
     {
-      "id": "rel-2.0.0",
-      "version": "2.0.0",
+      "id": "rel-3.0.0",
+      "version": "3.0.0",
       "date": "2026-12-20",
-      "source": "muriaedu",
-      "title": "Rilis Besar MuriaEdu 2.0: Kios Absensi QR & Wajah, Scanner LJK, Kartu CR80, Push Notif, Multi-Sekolah & Otomasi EduNexa",
-      "summary": "Penyempurnaan menyeluruh tampilan mobile (single login box + bottom nav), isolasi multi-sekolah per NPSN & binaan Pengawas, modul absensi kios QR & pengenalan wajah asli di perangkat, scanner LJK resmi & pabrikan terkalibrasi, generator kartu siswa CR80 PDF A4, Gemini gratis BYOK terbaru, notifikasi HP, data contoh lengkap, peta fitur, serta pemantau pembaruan EduNexa tiap 4 jam.",
+      "source": "edumuria",
+      "title": "Rilis EduMuria 3.0: Rebranding Penuh, Cakupan Multi-Wilayah (Semua Sekolah) & Optimasi Database",
+      "summary": "Rebranding menyeluruh menjadi EduMuria dengan dukungan sekolah lintas kabupaten/kota (tidak terbatas satu daerah), direktori sekolah terpadu, isolasi multi-sekolah berbasis NPSN/ID sekolah, serta optimasi query Firestore hemat kuota.",
       "changes": [
-        "Halaman masuk 1 kotak terpusat tanpa tampilan ganda + polesan mobile sesuai kaidah sentuh 44px dan safe-area.",
-        "Isolasi data multi-sekolah per NPSN Kabupaten Kudus + cakupan otomatis Pengawas per kecamatan & daftar sekolah binaan.",
-        "Generator Kartu Siswa QR ukuran KTP (CR80) depan-belakang, foto siswa, logo sekolah, dan cetak PDF A4 8 kartu/halaman.",
-        "Absensi Kios Pintu Kelas mendukung pindai QR kartu & pengenalan wajah asli langsung di HP/browser tanpa server.",
-        "Scanner LJK mendukung cetak LJK resmi MuriaEdu (QR + penanda sudut) maupun kalibrasi LJK pabrikan, simpan nilai langsung ke SANDI.",
-        "Generator RPM BYOK dengan model Gemini Free Tier terbaru, pemilih model dinamis, dan tombol uji kunci.",
-        "Notifikasi HP (FCM Web Push) melalui Cloudflare Pages Function untuk pengumuman Super Admin, pendaftar baru, persetujuan akun, dan pengingat harian guru.",
-        "Data Contoh lengkap (3 sekolah Kudus, seluruh peran, 24 siswa, 17 buku administrasi, RPM, soal, nilai) dengan tombol muat & hapus 1-klik.",
-        "Halaman khusus Peta Fitur MuriaEdu, tab Catatan Perubahan di Super Admin, minifikasi penuh + watermark MURIAEDU, serta otomasi pantau EduNexa tiap 4 jam."
+        "Rebranding penuh seluruh identitas aplikasi, PWA, kartu pelajar QR, LJK resmi, ekspor dokumen, dan watermark build menjadi EduMuria.",
+        "Cakupan sekolah diperluas lintas wilayah (Kudus, Pati, Brebes, dan seluruh sekolah terdaftar/manual) tanpa batasan daerah.",
+        "Optimasi query Firestore berbasis cakupan sekolah (NPSN) untuk performa cepat dan hemat kuota pada ribuan data siswa dan modul.",
+        "Integrasi arsip data sekolah, buku induk siswa, kalender pendidikan, jadwal pelajaran, modul ajar, dan bank soal."
       ],
       "status": "rilis"
     },
     {
-      "id": "rel-1.5.0",
-      "version": "1.5.0",
-      "date": "2026-12-16",
-      "source": "muriaedu",
-      "title": "Desain Monokrom Modern, 17 Buku Administrasi Kelas & Ekspor Excel/PDF",
-      "summary": "Penyatuan seluruh buku administrasi kelas, penilaian formatif TP1–TP8 hingga e-Rapor, pencarian cepat Cmd+K, dan grafik analitik.",
+      "id": "rel-2.0.0",
+      "version": "2.0.0",
+      "date": "2026-12-20",
+      "source": "edumuria",
+      "title": "Kios Absensi QR & Wajah, Scanner LJK, Kartu CR80, Push Notif & Multi-Sekolah",
+      "summary": "Penyempurnaan menyeluruh tampilan mobile (single login box + bottom nav), isolasi multi-sekolah per NPSN & binaan Pengawas, modul absensi kios QR & pengenalan wajah asli di perangkat, scanner LJK resmi & pabrikan terkalibrasi, generator kartu siswa CR80 PDF A4, Gemini gratis BYOK terbaru, notifikasi HP, dan peta fitur.",
       "changes": [
-        "17 buku administrasi kelas lengkap dengan ekspor Excel dan PDF resmi.",
-        "Modul Penilaian (SANDI): Formatif, Sumatif, Remedial, Pengayaan, Konversi, dan e-Rapor PDF.",
-        "581 topik Kurikulum Merdeka SD (CP/TP/ATP) & 554 NPSN sekolah Kabupaten Kudus."
+        "Halaman masuk 1 kotak terpusat + navigasi mobile sesuai kaidah sentuh 44px dan safe-area.",
+        "Isolasi data multi-sekolah per NPSN + cakupan otomatis Pengawas per kecamatan & daftar sekolah binaan.",
+        "Generator Kartu Siswa QR ukuran KTP (CR80) depan-belakang, foto siswa, logo sekolah, dan cetak PDF A4 8 kartu/halaman.",
+        "Absensi Kios Pintu Kelas mendukung pindai QR kartu & pengenalan wajah asli langsung di HP/browser tanpa server.",
+        "Scanner LJK mendukung cetak LJK resmi EduMuria (QR + penanda sudut) maupun kalibrasi LJK pabrikan, simpan nilai langsung ke Penilaian.",
+        "Generator RPM BYOK dengan model Gemini Free Tier terbaru, pemilih model dinamis, dan tombol uji kunci.",
+        "Notifikasi HP (FCM Web Push) melalui Cloudflare Pages Function untuk pengumuman Super Admin, pendaftar baru, persetujuan akun, dan pengingat harian guru."
       ],
       "status": "rilis"
     }
-  ],
-  "edunexaUpdates": []
+  ]
 }

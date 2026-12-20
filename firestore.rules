@@ -1,7 +1,47 @@
 rules_version = '2';
 
+// ===============================================================
+// Assumed Data Model (EduMuria Cloud Firestore)
+// ===============================================================
+//
+// Core Auth & Config:
+//   - system_config/bootstrap: { superAdminUid: string (immutable), superAdminEmail: string, initializedAt: timestamp }
+//   - users/{userId}: { nama, nip, role ('Guru Kelas'|'Guru Mapel'|'Kepala Sekolah'|'Pengawas'|'Super Admin'),
+//       requestedRole, approvalStatus ('pending'|'approved'|'rejected'), npsn, namaSekolah, bentukSekolah,
+//       kecamatan, desa, kodePos, alamatSekolah, binaanNpsn[], excludedBinaanNpsn[], email, createdAt, updatedAt }
+//
+// Existing Core Academic & Operational Collections:
+//   - students/{studentId}: { nis (2..30), nama (2..120), kelas (1..40), jenisKelamin ('L'|'P'),
+//       status ('Aktif'|'Cuti'|'Lulus'|'Pindah'), npsn?, namaSekolah?, tanggalLahir?, namaWali?, telepon?, alamat?, photoUrl? }
+//   - student_faces/{faceId}, ljk_templates/{templateId}, attendance/{recordId}, journals/{journalId},
+//     class_schedules/{scheduleId}, class_books/{bookEntryId}, rpm_modules/{moduleId},
+//     question_bank/{questionId}, grades/{gradeId}, formative_grades/{gradeId},
+//     announcements/{announcementId}, kaldik_events/{eventId}
+//   - fcm_tokens/{tokenId}: { uid: string, token: string, ... }
+//   - notifications_log/{logId}, changelog_entries/{entryId}
+//
+// Imported EduMuria Collections:
+//   - institutions/{institutionId}: { npsn, institutionId?, nama/name/namaSekolah?, bentuk?, status?,
+//       kabupaten?, kecamatan?, desa?, kode_pos/kodePos?, alamat?, classes?, schoolProfile?, updatedAt? }
+//   - School-scoped collections (approved users; school-isolated by npsn when present, full access for Super Admin & Pengawas):
+//       principal_records/{docId}, institution_notulen/{docId}, school_assets/{docId},
+//       school_cocurricular_plans/{docId}, supervision_programs/{docId}, supervision_assessments/{docId},
+//       pengesahan_dokumen/{docId}, daily_activity/{docId}, kelas_admin_archives/{docId}, modul_konten_index/{docId}
+//   - transfer_requests/{docId}: { type?, status ('pending'|'approved'|'rejected'), npsn?, institutionId?,
+//       requestedBy?, requestedByUid?, uid?, ownerUid?, dari?, ke?, note/catatan?, createdAt?, resolvedAt?, resolvedBy? }
+//   - admin_messages/{docId}: { guru?, senderName?, judul/subject?, pesan/message?, balasan/reply?,
+//       status?, npsn?, institutionId?, uid?, senderUid?, ownerUid?, createdBy?, createdAt?, timestamp? }
+//   - academic_curriculum_versions/{docId}, academic_reference_versions/{docId}:
+//       { versionId?, label?, subject?, classLevel?, scopeKey?, status?, source?, note?, prota?, promes?, mappings?, ... }
+//
+// ===============================================================
+
 service cloud.firestore {
   match /databases/{database}/documents {
+    // ===============================================================
+    // Auth & Role Helper Functions
+    // ===============================================================
+
     function isSignedIn() {
       return request.auth != null;
     }
@@ -39,6 +79,24 @@ service cloud.firestore {
       );
     }
 
+    function isPengawas() {
+      return isSignedIn()
+        && userDocExists(request.auth.uid)
+        && currentUserData().role == 'Pengawas'
+        && currentUserData().approvalStatus == 'approved';
+    }
+
+    function isSuperAdminOrPengawas() {
+      return isSuperAdmin() || isPengawas();
+    }
+
+    function isApprovedPrincipal() {
+      return isSignedIn()
+        && userDocExists(request.auth.uid)
+        && currentUserData().role == 'Kepala Sekolah'
+        && currentUserData().approvalStatus == 'approved';
+    }
+
     function isApprovedUser() {
       return isSignedIn() && (
         isSuperAdmin()
@@ -49,20 +107,276 @@ service cloud.firestore {
       );
     }
 
+    function hasCurrentUserNpsn() {
+      return isSignedIn()
+        && userDocExists(request.auth.uid)
+        && ('npsn' in currentUserData())
+        && currentUserData().npsn is string
+        && currentUserData().npsn.size() > 0;
+    }
+
+    function isApprovedPrincipalOfNpsn(npsn) {
+      return isApprovedPrincipal()
+        && hasCurrentUserNpsn()
+        && npsn is string
+        && npsn.size() > 0
+        && npsn == currentUserData().npsn;
+    }
+
+    function hasNonEmptyNpsn(data) {
+      return ('npsn' in data) && data.npsn is string && data.npsn.size() > 0;
+    }
+
+    // Allows Super Admin and Pengawas across schools, school users for their own NPSN,
+    // and direct reads of legacy/unscoped documents without a populated npsn.
+    function canAccessSchoolScopedDoc(data) {
+      return isSuperAdminOrPengawas()
+        || (
+          hasCurrentUserNpsn()
+          && ('npsn' in data)
+          && data.npsn == currentUserData().npsn
+        )
+        || !('npsn' in data)
+        || (('npsn' in data) && (data.npsn == null || data.npsn == ''));
+    }
+
+    function schoolNpsnUnchangedOnUpdate() {
+      return isSuperAdmin()
+        || !hasNonEmptyNpsn(resource.data)
+        || (
+          ('npsn' in request.resource.data)
+          && request.resource.data.npsn == resource.data.npsn
+        );
+    }
+
+    function validOwnerUidOnCreate(data) {
+      return isSuperAdmin()
+        || isApprovedPrincipal()
+        || !('ownerUid' in data)
+        || data.ownerUid == null
+        || data.ownerUid == ''
+        || data.ownerUid == request.auth.uid;
+    }
+
+    function ownerUidUnchangedOnUpdate() {
+      return isSuperAdmin()
+        || !('ownerUid' in resource.data)
+        || resource.data.ownerUid == null
+        || resource.data.ownerUid == ''
+        || (
+          ('ownerUid' in request.resource.data)
+          && request.resource.data.ownerUid == resource.data.ownerUid
+        );
+    }
+
+    function uidUnchanged() {
+      return !('uid' in request.resource.data)
+        || request.resource.data.uid == null
+        || request.resource.data.uid == ''
+        || request.resource.data.uid == request.auth.uid;
+    }
+
+    function uidNotModified() {
+      return !('uid' in resource.data)
+        || resource.data.uid == null
+        || resource.data.uid == ''
+        || (
+          ('uid' in request.resource.data)
+          && request.resource.data.uid == resource.data.uid
+        );
+    }
+
+    function isOptionalString(data, field, maxLen) {
+      return !(field in data)
+        || data[field] == null
+        || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isOptionalList(data, field, maxSize) {
+      return !(field in data)
+        || data[field] == null
+        || (data[field] is list && data[field].size() <= maxSize);
+    }
+
+    function isOwnOrSchoolRequest(data) {
+      return isSuperAdmin()
+        || (('requestedByUid' in data) && data.requestedByUid == request.auth.uid)
+        || (('uid' in data) && data.uid == request.auth.uid)
+        || (('ownerUid' in data) && data.ownerUid == request.auth.uid)
+        || (
+          hasCurrentUserNpsn()
+          && ('npsn' in data)
+          && data.npsn == currentUserData().npsn
+        );
+    }
+
+    function isOwnOrSchoolMessage(data) {
+      return isSuperAdmin()
+        || (('uid' in data) && data.uid == request.auth.uid)
+        || (('senderUid' in data) && data.senderUid == request.auth.uid)
+        || (('ownerUid' in data) && data.ownerUid == request.auth.uid)
+        || (('createdBy' in data) && data.createdBy == request.auth.uid)
+        || (
+          hasCurrentUserNpsn()
+          && ('npsn' in data)
+          && data.npsn == currentUserData().npsn
+        );
+    }
+
+    // ===============================================================
+    // Domain Validators (invoked on BOTH create and update)
+    // ===============================================================
+
     function isValidStudent(data) {
       return data.keys().hasAll(['nis', 'nama', 'kelas', 'jenisKelamin', 'status'])
         && data.nis is string && data.nis.size() >= 2 && data.nis.size() <= 30
         && data.nama is string && data.nama.size() >= 2 && data.nama.size() <= 120
         && data.kelas is string && data.kelas.size() >= 1 && data.kelas.size() <= 40
         && data.jenisKelamin in ['L', 'P']
-        && data.status in ['Aktif', 'Cuti', 'Lulus', 'Pindah'];
+        && data.status in ['Aktif', 'Cuti', 'Lulus', 'Pindah']
+        && isOptionalString(data, 'npsn', 80)
+        && isOptionalString(data, 'namaSekolah', 200)
+        && isOptionalString(data, 'tanggalLahir', 40)
+        && isOptionalString(data, 'namaWali', 120)
+        && isOptionalString(data, 'telepon', 40)
+        && isOptionalString(data, 'alamat', 500);
     }
+
+    function isValidInstitution(data) {
+      return data.keys().size() > 0 && data.keys().size() <= 50
+        && isOptionalString(data, 'npsn', 80)
+        && isOptionalString(data, 'institutionId', 120)
+        && isOptionalString(data, 'sourceId', 120)
+        && isOptionalString(data, 'nama', 200)
+        && isOptionalString(data, 'name', 200)
+        && isOptionalString(data, 'namaSekolah', 200)
+        && isOptionalString(data, 'bentuk', 40)
+        && isOptionalString(data, 'status', 40)
+        && isOptionalString(data, 'kabupaten', 120)
+        && isOptionalString(data, 'kecamatan', 120)
+        && isOptionalString(data, 'desa', 120)
+        && isOptionalString(data, 'kode_pos', 20)
+        && isOptionalString(data, 'kodePos', 20)
+        && isOptionalString(data, 'alamat', 500)
+        && isOptionalString(data, 'matchedBy', 80);
+    }
+
+    function isValidSchoolScopedDoc(data) {
+      return data.keys().size() > 0 && data.keys().size() <= 80
+        && isOptionalString(data, 'npsn', 80)
+        && isOptionalString(data, 'institutionId', 120)
+        && isOptionalString(data, 'institution', 200)
+        && isOptionalString(data, 'sekolah', 200)
+        && isOptionalString(data, 'namaSekolah', 200)
+        && isOptionalString(data, 'academicYear', 30)
+        && isOptionalString(data, 'tahunAjaran', 30)
+        && isOptionalString(data, 'createdBy', 128)
+        && isOptionalString(data, 'updatedBy', 128)
+        && isOptionalString(data, 'ownerUid', 128)
+        && isOptionalString(data, 'judul', 300)
+        && isOptionalString(data, 'title', 300)
+        && isOptionalString(data, 'status', 60)
+        && isOptionalString(data, 'entity', 120)
+        && isOptionalString(data, 'kind', 60)
+        && isOptionalString(data, 'storagePath', 500)
+        && isOptionalList(data, 'items', 500);
+    }
+
+    function isValidTransferRequest(data) {
+      return data.keys().size() > 0 && data.keys().size() <= 40
+        && isOptionalString(data, 'type', 40)
+        && (!('status' in data) || data.status == null || data.status in ['pending', 'approved', 'rejected'])
+        && isOptionalString(data, 'fullName', 150)
+        && isOptionalString(data, 'nama', 150)
+        && isOptionalString(data, 'institution', 200)
+        && isOptionalString(data, 'institutionId', 120)
+        && isOptionalString(data, 'npsn', 80)
+        && isOptionalString(data, 'requestedBy', 120)
+        && isOptionalString(data, 'requestedByUid', 128)
+        && isOptionalString(data, 'uid', 128)
+        && isOptionalString(data, 'ownerUid', 128)
+        && isOptionalString(data, 'resolvedBy', 120)
+        && isOptionalString(data, 'note', 1000)
+        && isOptionalString(data, 'catatan', 1000);
+    }
+
+    function isValidTransferRequestCreate(data) {
+      return isValidTransferRequest(data)
+        && (
+          isSuperAdmin()
+          || (
+            isOwnOrSchoolRequest(data)
+            && (!('status' in data) || data.status == 'pending')
+            && (!('requestedByUid' in data) || data.requestedByUid == null || data.requestedByUid == '' || data.requestedByUid == request.auth.uid)
+            && uidUnchanged()
+            && (!('ownerUid' in data) || data.ownerUid == null || data.ownerUid == '' || data.ownerUid == request.auth.uid)
+            && (!hasNonEmptyNpsn(data) || (hasCurrentUserNpsn() && data.npsn == currentUserData().npsn))
+          )
+        );
+    }
+
+    function isValidAdminMessage(data) {
+      return data.keys().size() > 0 && data.keys().size() <= 30
+        && isOptionalString(data, 'guru', 150)
+        && isOptionalString(data, 'senderName', 150)
+        && isOptionalString(data, 'judul', 200)
+        && isOptionalString(data, 'subject', 200)
+        && isOptionalString(data, 'pesan', 5000)
+        && isOptionalString(data, 'message', 5000)
+        && isOptionalString(data, 'balasan', 5000)
+        && isOptionalString(data, 'reply', 5000)
+        && isOptionalString(data, 'status', 40)
+        && isOptionalString(data, 'npsn', 80)
+        && isOptionalString(data, 'institutionId', 120)
+        && isOptionalString(data, 'institution', 200)
+        && isOptionalString(data, 'uid', 128)
+        && isOptionalString(data, 'senderUid', 128)
+        && isOptionalString(data, 'ownerUid', 128)
+        && isOptionalString(data, 'createdBy', 128);
+    }
+
+    function isValidAdminMessageCreate(data) {
+      return isValidAdminMessage(data)
+        && (
+          isSuperAdmin()
+          || (
+            isOwnOrSchoolMessage(data)
+            && (!('balasan' in data) || data.balasan == null || data.balasan == '')
+            && (!('reply' in data) || data.reply == null || data.reply == '')
+            && uidUnchanged()
+            && (!('senderUid' in data) || data.senderUid == null || data.senderUid == '' || data.senderUid == request.auth.uid)
+            && (!('ownerUid' in data) || data.ownerUid == null || data.ownerUid == '' || data.ownerUid == request.auth.uid)
+            && (!hasNonEmptyNpsn(data) || (hasCurrentUserNpsn() && data.npsn == currentUserData().npsn))
+          )
+        );
+    }
+
+    function isValidAcademicVersion(data) {
+      return data.keys().size() > 0 && data.keys().size() <= 50
+        && isOptionalString(data, 'versionId', 120)
+        && isOptionalString(data, 'label', 200)
+        && isOptionalString(data, 'subject', 120)
+        && isOptionalString(data, 'scopeKey', 120)
+        && isOptionalString(data, 'status', 40)
+        && isOptionalString(data, 'source', 120)
+        && isOptionalString(data, 'sourceType', 80)
+        && isOptionalString(data, 'note', 2000)
+        && isOptionalString(data, 'publishedBy', 128)
+        && isOptionalString(data, 'createdBy', 128)
+        && isOptionalString(data, 'archivedBy', 128)
+        && (!('classLevel' in data) || data.classLevel == null || data.classLevel is int || (data.classLevel is string && data.classLevel.size() <= 40));
+    }
+
+    // ===============================================================
+    // Core Auth & User Profile Collections (Preserved)
+    // ===============================================================
 
     match /system_config/bootstrap {
       allow read: if isSignedIn();
       allow create: if isSignedIn()
         && !hasBootstrap()
-        && request.resource.data.superAdminUid == request.auth.uid;
+        && request.resource.data.superAdminUid == request.auth.uid
+        && isOptionalString(request.resource.data, 'superAdminEmail', 200);
       allow update, delete: if false;
     }
 
@@ -96,6 +410,10 @@ service cloud.firestore {
 
       allow delete: if isSuperAdmin() && request.auth.uid != userId;
     }
+
+    // ===============================================================
+    // Existing Academic & Operational Collections (Preserved)
+    // ===============================================================
 
     match /students/{studentId} {
       allow read: if isApprovedUser();
@@ -153,7 +471,11 @@ service cloud.firestore {
 
     match /fcm_tokens/{tokenId} {
       allow read: if isSuperAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid);
-      allow create, update: if isSignedIn() && request.resource.data.uid == request.auth.uid;
+      allow create: if isSignedIn() && request.resource.data.uid == request.auth.uid;
+      allow update: if isSignedIn()
+        && resource.data.uid == request.auth.uid
+        && request.resource.data.uid == request.auth.uid
+        && uidNotModified();
       allow delete: if isSuperAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid);
     }
 
@@ -167,6 +489,216 @@ service cloud.firestore {
       allow write: if isSuperAdmin();
     }
 
+    // ===============================================================
+    // Imported EduMuria Collections
+    // ===============================================================
+
+    // School directory: readable by any signed-in user for registration/selection;
+    // writable by Super Admin or approved Kepala Sekolah for their own school NPSN.
+    match /institutions/{institutionId} {
+      allow read: if isSignedIn();
+      allow create: if isValidInstitution(request.resource.data) && (
+        isSuperAdmin()
+        || (
+          ('npsn' in request.resource.data)
+          && isApprovedPrincipalOfNpsn(request.resource.data.npsn)
+        )
+      );
+      allow update: if isValidInstitution(request.resource.data) && (
+        isSuperAdmin()
+        || (
+          ('npsn' in resource.data)
+          && ('npsn' in request.resource.data)
+          && isApprovedPrincipalOfNpsn(resource.data.npsn)
+          && request.resource.data.npsn == resource.data.npsn
+        )
+      );
+      allow delete: if isSuperAdmin();
+    }
+
+    // School-scoped EduMuria collections: approved users with NPSN isolation
+    // (where('npsn', '==', ...)) and cross-school access for Super Admin & Pengawas.
+    match /principal_records/{docId} {
+      allow read: if isApprovedUser() && canAccessSchoolScopedDoc(resource.data);
+      allow create: if isApprovedUser()
+        && canAccessSchoolScopedDoc(request.resource.data)
+        && validOwnerUidOnCreate(request.resource.data)
+        && isValidSchoolScopedDoc(request.resource.data);
+      allow update: if isApprovedUser()
+        && canAccessSchoolScopedDoc(resource.data)
+        && canAccessSchoolScopedDoc(request.resource.data)
+        && schoolNpsnUnchangedOnUpdate()
+        && ownerUidUnchangedOnUpdate()
+        && isValidSchoolScopedDoc(request.resource.data);
+      allow delete: if isApprovedUser() && canAccessSchoolScopedDoc(resource.data);
+    }
+
+    match /institution_notulen/{docId} {
+      allow read: if isApprovedUser() && canAccessSchoolScopedDoc(resource.data);
+      allow create: if isApprovedUser()
+        && canAccessSchoolScopedDoc(request.resource.data)
+        && validOwnerUidOnCreate(request.resource.data)
+        && isValidSchoolScopedDoc(request.resource.data);
+      allow update: if isApprovedUser()
+        && canAccessSchoolScopedDoc(resource.data)
+        && canAccessSchoolScopedDoc(request.resource.data)
+        && schoolNpsnUnchangedOnUpdate()
+        && ownerUidUnchangedOnUpdate()
+        && isValidSchoolScopedDoc(request.resource.data);
+      allow delete: if isApprovedUser() && canAccessSchoolScopedDoc(resource.data);
+    }
+
+    match /school_assets/{docId} {
+      allow read: if isApprovedUser() && canAccessSchoolScopedDoc(resource.data);
+      allow create: if isApprovedUser()
+        && canAccessSchoolScopedDoc(request.resource.data)
+        && validOwnerUidOnCreate(request.resource.data)
+        && isValidSchoolScopedDoc(request.resource.data);
+      allow update: if isApprovedUser()
+        && canAccessSchoolScopedDoc(resource.data)
+        && canAccessSchoolScopedDoc(request.resource.data)
+        && schoolNpsnUnchangedOnUpdate()
+        && ownerUidUnchangedOnUpdate()
+        && isValidSchoolScopedDoc(request.resource.data);
+      allow delete: if isApprovedUser() && canAccessSchoolScopedDoc(resource.data);
+    }
+
+    match /school_cocurricular_plans/{docId} {
+      allow read: if isApprovedUser() && canAccessSchoolScopedDoc(resource.data);
+      allow create: if isApprovedUser()
+        && canAccessSchoolScopedDoc(request.resource.data)
+        && validOwnerUidOnCreate(request.resource.data)
+        && isValidSchoolScopedDoc(request.resource.data);
+      allow update: if isApprovedUser()
+        && canAccessSchoolScopedDoc(resource.data)
+        && canAccessSchoolScopedDoc(request.resource.data)
+        && schoolNpsnUnchangedOnUpdate()
+        && ownerUidUnchangedOnUpdate()
+        && isValidSchoolScopedDoc(request.resource.data);
+      allow delete: if isApprovedUser() && canAccessSchoolScopedDoc(resource.data);
+    }
+
+    match /supervision_programs/{docId} {
+      allow read: if isApprovedUser() && canAccessSchoolScopedDoc(resource.data);
+      allow create: if isApprovedUser()
+        && canAccessSchoolScopedDoc(request.resource.data)
+        && validOwnerUidOnCreate(request.resource.data)
+        && isValidSchoolScopedDoc(request.resource.data);
+      allow update: if isApprovedUser()
+        && canAccessSchoolScopedDoc(resource.data)
+        && canAccessSchoolScopedDoc(request.resource.data)
+        && schoolNpsnUnchangedOnUpdate()
+        && ownerUidUnchangedOnUpdate()
+        && isValidSchoolScopedDoc(request.resource.data);
+      allow delete: if isApprovedUser() && canAccessSchoolScopedDoc(resource.data);
+    }
+
+    match /supervision_assessments/{docId} {
+      allow read: if isApprovedUser() && canAccessSchoolScopedDoc(resource.data);
+      allow create: if isApprovedUser()
+        && canAccessSchoolScopedDoc(request.resource.data)
+        && validOwnerUidOnCreate(request.resource.data)
+        && isValidSchoolScopedDoc(request.resource.data);
+      allow update: if isApprovedUser()
+        && canAccessSchoolScopedDoc(resource.data)
+        && canAccessSchoolScopedDoc(request.resource.data)
+        && schoolNpsnUnchangedOnUpdate()
+        && ownerUidUnchangedOnUpdate()
+        && isValidSchoolScopedDoc(request.resource.data);
+      allow delete: if isApprovedUser() && canAccessSchoolScopedDoc(resource.data);
+    }
+
+    match /pengesahan_dokumen/{docId} {
+      allow read: if isApprovedUser() && canAccessSchoolScopedDoc(resource.data);
+      allow create: if isApprovedUser()
+        && canAccessSchoolScopedDoc(request.resource.data)
+        && validOwnerUidOnCreate(request.resource.data)
+        && isValidSchoolScopedDoc(request.resource.data);
+      allow update: if isApprovedUser()
+        && canAccessSchoolScopedDoc(resource.data)
+        && canAccessSchoolScopedDoc(request.resource.data)
+        && schoolNpsnUnchangedOnUpdate()
+        && ownerUidUnchangedOnUpdate()
+        && isValidSchoolScopedDoc(request.resource.data);
+      allow delete: if isApprovedUser() && canAccessSchoolScopedDoc(resource.data);
+    }
+
+    match /daily_activity/{docId} {
+      allow read: if isApprovedUser() && canAccessSchoolScopedDoc(resource.data);
+      allow create: if isApprovedUser()
+        && canAccessSchoolScopedDoc(request.resource.data)
+        && validOwnerUidOnCreate(request.resource.data)
+        && isValidSchoolScopedDoc(request.resource.data);
+      allow update: if isApprovedUser()
+        && canAccessSchoolScopedDoc(resource.data)
+        && canAccessSchoolScopedDoc(request.resource.data)
+        && schoolNpsnUnchangedOnUpdate()
+        && ownerUidUnchangedOnUpdate()
+        && isValidSchoolScopedDoc(request.resource.data);
+      allow delete: if isApprovedUser() && canAccessSchoolScopedDoc(resource.data);
+    }
+
+    match /kelas_admin_archives/{docId} {
+      allow read: if isApprovedUser() && canAccessSchoolScopedDoc(resource.data);
+      allow create: if isApprovedUser()
+        && canAccessSchoolScopedDoc(request.resource.data)
+        && validOwnerUidOnCreate(request.resource.data)
+        && isValidSchoolScopedDoc(request.resource.data);
+      allow update: if isApprovedUser()
+        && canAccessSchoolScopedDoc(resource.data)
+        && canAccessSchoolScopedDoc(request.resource.data)
+        && schoolNpsnUnchangedOnUpdate()
+        && ownerUidUnchangedOnUpdate()
+        && isValidSchoolScopedDoc(request.resource.data);
+      allow delete: if isApprovedUser() && canAccessSchoolScopedDoc(resource.data);
+    }
+
+    match /modul_konten_index/{docId} {
+      allow read: if isApprovedUser() && canAccessSchoolScopedDoc(resource.data);
+      allow create: if isApprovedUser()
+        && canAccessSchoolScopedDoc(request.resource.data)
+        && validOwnerUidOnCreate(request.resource.data)
+        && isValidSchoolScopedDoc(request.resource.data);
+      allow update: if isApprovedUser()
+        && canAccessSchoolScopedDoc(resource.data)
+        && canAccessSchoolScopedDoc(request.resource.data)
+        && schoolNpsnUnchangedOnUpdate()
+        && ownerUidUnchangedOnUpdate()
+        && isValidSchoolScopedDoc(request.resource.data);
+      allow delete: if isApprovedUser() && canAccessSchoolScopedDoc(resource.data);
+    }
+
+    // Transfer requests & Admin inbox messages:
+    // readable/creatable by approved users for their own/school items or Super Admin;
+    // updatable/deletable strictly by Super Admin.
+    match /transfer_requests/{docId} {
+      allow read: if isApprovedUser() && isOwnOrSchoolRequest(resource.data);
+      allow create: if isApprovedUser() && isValidTransferRequestCreate(request.resource.data);
+      allow update: if isSuperAdmin() && isValidTransferRequest(request.resource.data);
+      allow delete: if isSuperAdmin();
+    }
+
+    match /admin_messages/{docId} {
+      allow read: if isApprovedUser() && isOwnOrSchoolMessage(resource.data);
+      allow create: if isApprovedUser() && isValidAdminMessageCreate(request.resource.data);
+      allow update: if isSuperAdmin() && isValidAdminMessage(request.resource.data);
+      allow delete: if isSuperAdmin();
+    }
+
+    // Master curriculum & reference versions: readable by approved users, writable only by Super Admin.
+    match /academic_curriculum_versions/{docId} {
+      allow read: if isApprovedUser();
+      allow create, update: if isSuperAdmin() && isValidAcademicVersion(request.resource.data);
+      allow delete: if isSuperAdmin();
+    }
+
+    match /academic_reference_versions/{docId} {
+      allow read: if isApprovedUser();
+      allow create, update: if isSuperAdmin() && isValidAcademicVersion(request.resource.data);
+      allow delete: if isSuperAdmin();
+    }
+
+    // Default deny-all fallback
     match /{document=**} {
       allow read, write: if false;
     }
