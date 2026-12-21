@@ -24,13 +24,24 @@ for (const [file, prefix, n] of [['portal', 'A', 63], ['kelas', 'K', 66], ['pemb
     audits.set(id, { status, row })
   }
 }
-const linkId = label => label.match(/^\[(S\d+)\]\(sesi\/\1\.md\)$/)?.[1]
-const sessions = numbered('S', 38)
+const linkId = label => label === '[S00](bukti/S00.md)' ? 'S00'
+  : label.match(/^\[((?:S|PRE-)\d+)\]\(sesi\/\1\.md\)$/)?.[1]
+const prep = numbered('PRE-', 3)
+const sessions = [...prep, 'S00', ...numbered('S', 38)]
+const cardPath = id => (id === 'S00' ? 'bukti/' : 'sesi/') + id + '.md'
 const table = rows('README.md').filter(r => linkId(r[0]))
 const state = rows('status.md').filter(r => linkId(r[0]))
 unique(table.map(r => linkId(r[0])), sessions, 'Daftar sesi')
 unique(state.map(r => linkId(r[0])), sessions, 'Status')
-unique(readdirSync(resolve(root, 'sesi')).filter(f => f.endsWith('.md')), sessions.map(id => id + '.md'), 'Kartu')
+const cards = sessions.filter(id => id !== 'S00')
+unique(readdirSync(resolve(root, 'sesi')).filter(f => f.endsWith('.md')), cards.map(id => id + '.md'), 'Kartu')
+const statusOf = k => state.find(r => linkId(r[0]) === k)[2]
+const prerequisites = new Map()
+const features = rows('sesi/PRE-01.md').filter(r => /^F\d\d /.test(r[0]))
+unique(features.map(r => r[0].slice(0, 3)), numbered('F', 18), 'Temuan tambahan')
+for (const [id, owner, test] of features) {
+  check(owner?.match(/^\[(S\d\d)\]\(\1\.md\)/) && test, 'Pemilik dan uji ' + id)
+}
 const owners = new Map()
 const technical = new Set()
 const expand = spec => spec.split(' · ').flatMap(part => {
@@ -44,21 +55,37 @@ for (const [label, name, deps, spec] of table) {
   const report = state.find(r => r[0] === label)
   check(report?.[1] === name && ['Siap','Menunggu','Berjalan','Lanjut','Terblokir','Lulus'].includes(report[2]), 'Status ' + key)
   if (report[2] === 'Lulus') check(existsSync(resolve(root, 'bukti', key + '.md')), 'Bukti ' + key)
-  const body = read('sesi/' + key + '.md')
-  check(body.startsWith('# ' + key + ' · ' + name), 'Judul ' + key)
-  const req = deps === 'Awal' ? ['S00'] : deps.split(', ')
-  check(req.every(d => (sessions.includes(d) || (key === 'S01' && d === 'S00')) && d < key) && (key === 'S01' || req.length), 'Prasyarat ' + key)
-  unique(body.split('\n').find(l => l.startsWith('**Prasyarat**')).match(/S\d{2}/g) ?? [], req, 'Dependensi ' + key)
-  const ids = body.match(/\*\*Cakupan\*\* ([A-Z0-9 ]+)\./)[1].split(' ')
-  unique(ids, expand(spec), 'Cakupan ' + key)
-  const auditIds = ids.filter(id => !id.startsWith('T'))
-  if (auditIds.length) check(body.includes('node docs/rencana-agen/periksa.mjs ' + key), 'Perintah ' + key)
-  for (const id of ids) {
-    if (id.startsWith('T')) { technical.add(id); continue }
-    check(audits.has(id) && !owners.has(id), 'Penanggung jawab ' + id)
-    owners.set(id, key)
+  const body = read(cardPath(key))
+  const req = deps === 'Awal' ? [] : deps.split(', ')
+  prerequisites.set(key, req)
+  const pos = sessions.indexOf(key)
+  if (pos <= sessions.indexOf('S01')) {
+    unique(req, pos ? [sessions[pos - 1]] : [], 'Urutan ' + key)
+  } else {
+    check(req.length && req.every(d => /^S\d\d$/.test(d) && sessions.includes(d) && d < key), 'Prasyarat ' + key)
   }
-  unique([...body.matchAll(/^### (S\d+-[ABC])\r?$/gm)].map(m => m[1]), ['A','B','C'].map(a => key + '-' + a), 'Subagen ' + key)
+  if (['Siap','Berjalan','Lanjut','Lulus'].includes(report[2])) {
+    check(req.every(d => statusOf(d) === 'Lulus'), 'Prasyarat belum lulus untuk ' + key)
+  }
+  if (key === 'S00') continue
+  check(body.startsWith('# ' + key + ' · ' + name), 'Judul ' + key)
+  const depLine = body.split('\n').find(l => l.startsWith('**Prasyarat**'))
+  unique(depLine.match(/(?:PRE-|S)\d{2}/g) ?? [], req, 'Dependensi ' + key)
+  if (prep.includes(key)) {
+    check(body.includes('LOKAL') && body.includes('CLOUD'), 'Lokasi ' + key)
+    check(body.includes('node docs/rencana-agen/periksa.mjs ' + key), 'Perintah ' + key)
+  } else {
+    const ids = body.match(/\*\*Cakupan\*\* ([A-Z0-9 ]+)\./)[1].split(' ')
+    unique(ids, expand(spec), 'Cakupan ' + key)
+    const auditIds = ids.filter(id => !id.startsWith('T'))
+    if (auditIds.length) check(body.includes('node docs/rencana-agen/periksa.mjs ' + key), 'Perintah ' + key)
+    for (const id of ids) {
+      if (id.startsWith('T')) { technical.add(id); continue }
+      check(audits.has(id) && !owners.has(id), 'Penanggung jawab ' + id)
+      owners.set(id, key)
+    }
+  }
+  unique([...body.matchAll(/^### ((?:PRE-|S)\d+-[ABC])\r?$/gm)].map(m => m[1]), ['A','B','C'].map(a => key + '-' + a), 'Subagen ' + key)
   const lanes = body.split('\n').filter(l => l.startsWith('- **Hak edit**')).map(l =>
     [...l.matchAll(/\x60([^\x60]+)\x60/g)].map(m => m[1].toLowerCase().replace(/\/$/, '')))
   check(lanes.length === 3 && lanes.every(l => l.length >= 2), 'Hak edit ' + key)
@@ -87,14 +114,15 @@ for (const file of readdirSync(root, {recursive: true}).filter(f => f.endsWith('
 }
 const key = process.argv[2]?.toUpperCase()
 if (!key) {
-  console.log('OK', {butir: audits.size, ...statuses, sesi: sessions.length, subagen: sessions.length * 3, teknis: technical.size, tautanLokal: links})
+  console.log('OK', {butir: audits.size, ...statuses, rincianPRE: features.length, kartu: cards.length, subagenKartu: cards.length * 3, teknis: technical.size, tautanLokal: links})
 } else {
-  check(sessions.includes(key), 'Pilih satu kartu S01 sampai S38')
-  const statusOf = k => state.find(r => linkId(r[0]) === k)[2]
-  const deps = table.find(r => linkId(r[0]) === key)[2]
-  const pending = deps === 'Awal' ? (statusOf(key) === 'Menunggu' ? ['S00'] : []) : deps.split(', ').filter(d => statusOf(d) !== 'Lulus')
+  check(sessions.includes(key), 'Pilih PRE-01 sampai PRE-03 atau S00 sampai S38')
+  const pending = prerequisites.get(key).filter(d => statusOf(d) !== 'Lulus')
   console.log('Status', statusOf(key), '· Prasyarat tertunda', pending.join(', ') || 'tidak ada')
-  console.log(read('sesi/' + key + '.md'))
+  console.log(read(cardPath(key)))
+  for (const row of features) {
+    if (row[1].includes('[' + key + ']')) console.log(row.join(' | '))
+  }
   for (const [id, owner] of owners) {
     if (owner === key) {
       const [, source, status, evidence, acceptance] = audits.get(id).row

@@ -1,6 +1,23 @@
 # Rencana kerja EduMuria
 
-Baca [arsitektur dan persiapan cloud](cloud.md). **Mulai dari [S00 · Migrasi dijeda](bukti/S00.md).** Selesaikan S00 sebelum [S01](sesi/S01.md). Jalankan **satu kartu per percakapan**. Setiap kartu membagi pekerjaan kepada tiga subagen paralel dan satu integrator. Integrator membuat PR, menggabungkannya setelah semua tes lulus dan memeriksa rilis otomatis. Simpan bukti lalu berhenti.
+Buka [status](status.md), [temuan audit](temuan.md) dan [arsitektur cloud](cloud.md). Kerjakan satu sesi per percakapan dengan tiga subagen paralel dan satu integrator. Mulai dengan PRE-01. S00 dijeda sampai PRE-03 lulus.
+
+| Kartu | Pekerjaan | Prasyarat | Lokasi dan hasil |
+|---|---|---|---|
+| [PRE-01](sesi/PRE-01.md) | Kelengkapan spesifikasi | Awal | LOKAL untuk pembanding. CLOUD untuk spesifikasi dan uji di repo |
+| [PRE-02](sesi/PRE-02.md) | Rekonsiliasi data | PRE-01 | LOKAL untuk selisih sumber. CLOUD untuk pembuktian data tujuan dan pemulihan |
+| [PRE-03](sesi/PRE-03.md) | Kemandirian cloud | PRE-02 | CLOUD saja. Pastikan pekerjaan dapat dilanjutkan tanpa komputer asal |
+| [S00](bukti/S00.md) | Migrasi Workers dan Hono | PRE-03 | CLOUD. Selesaikan tes, CI, PR, penggabungan dan rilis sebelum S01 |
+
+Ketiga sesi PRE menambahkan sembilan tugas paralel. Kartu S01–S38 tetap memiliki 114 tugas. Periksa selisih pada cabang kerja sebelum push. Jangan membuka PR selama PRE karena alur lama bisa menerbitkan Pages.
+
+## Perintah pembuka untuk PRE
+
+Pilih cabang `codex/edumuria-cloud-ready`. Ganti ID sesuai status. Mulai PRE-01 dan PRE-02 di lingkungan yang memiliki sumber lokal. Mulai PRE-03 di Codex Cloud.
+
+```text
+Kerjakan EduMuria PRE-01 saja. Baca AGENTS.md, status, prosedur dan temuan di docs/rencana-agen. Jalankan npm run plan -- PRE-01. Pastikan prasyarat lulus. Sebagai integrator, bagi A, B, C ke tiga subagen paralel dengan konteks baru sesuai hak edit dan batas LOKAL atau CLOUD. Batasi total tim di bawah 400.000 token. Gunakan data rekaan untuk uji. Jangan memindahkan data nyata atas dasar kartu tugas. Catat bukti agregat, hambatan dan sisa ketergantungan lokal. Perbarui status, periksa dokumen dan simpan ke cabang kerja. Jangan membuka PR, menggabungkan, merilis atau menghapus sumber. Berhenti setelah satu sesi.
+```
 
 [Status sesi](status.md) · [Prosedur dan anggaran konteks](prosedur.md) · [Indeks per ID](indeks.md)
 
@@ -43,9 +60,9 @@ Ada **163 butir parsial atau belum ditemukan**. Satu butir mewakili perilaku ata
 
 ## Persiapan S00
 
-S00 menyiapkan migrasi ke Cloudflare Workers dan Hono sekarang. React menangani Firebase Auth dan notifikasi FCM. Data sekolah mengalir melalui `src/lib/schoolApi.ts` → `/api/data` → Firestore. Arsip R2 dan Gemini memakai rute Hono tersendiri. Guru memasukkan kunci Gemini untuk sesi tab aktif. Setelah verifikasi, hapus Pages lama. Workers Cron tetap mati sampai S35.
+Setelah PRE-03 lulus, lanjutkan migrasi ke Cloudflare Workers dan Hono pada S00. React menangani Firebase Auth dan notifikasi FCM. Data sekolah mengalir melalui `src/lib/schoolApi.ts` → `/api/data` → Firestore. Arsip R2 dan Gemini memakai rute Hono tersendiri. Guru memasukkan kunci Gemini untuk sesi tab aktif. Setelah verifikasi, hapus Pages lama. Workers Cron tetap mati sampai S35.
 
-S00 berada di luar 38 kartu. Periksa revisi, hasil CI dan rilis aktual sebelum meneruskan. Kartu S01–S04 memperluas uji dan memperkuat implementasi tersebut. Seluruh kebutuhan eksekusi tersedia dari repo dan lingkungan cloud. Jadikan [prosedur](prosedur.md) dan [kontrak cloud](cloud.md) sebagai acuan jika dokumen audit mencerminkan rancangan lama.
+S00 berada di luar 38 kartu. Periksa revisi, hasil CI dan rilis aktual sebelum meneruskan. Kartu S01–S04 memperluas uji dan memperkuat implementasi tersebut. PRE-03 harus membuktikan semua kebutuhan eksekusi tersedia dari repo dan lingkungan cloud. Jadikan [prosedur](prosedur.md) dan [kontrak cloud](cloud.md) sebagai acuan jika dokumen audit mencerminkan rancangan lama.
 
 ## Urutan prioritas
 
@@ -60,7 +77,7 @@ Urutan nomor adalah jalur bawaan. Kolom prasyarat menunjukkan ketergantungan lan
 
 | Kartu | Hasil yang dituju | Prasyarat | Butir |
 |---|---|---|---|
-| [S01](sesi/S01.md) | Uji cloud dan batas rilis | Awal | T03 · T04 |
+| [S01](sesi/S01.md) | Uji cloud dan batas rilis | S00 | T03 · T04 |
 | [S02](sesi/S02.md) | Akses sekolah dan profil privat | S01 | A03 · A05 · A12 · P48 · P50 · T01 |
 | [S03](sesi/S03.md) | Otorisasi R2 dan push | S02 | A24 · A25 · A62 · A63 · T02 · T06 |
 | [S04](sesi/S04.md) | Worker dan aset statis | S03 | T03 · T04 |

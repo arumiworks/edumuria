@@ -14,7 +14,7 @@ Jalankan seluruh pekerjaan dari satu salinan GitHub. Tiga audit di repo menyimpa
 | `scripts/migrate/build-and-upload-school-bundles.mjs`, `scripts/migrate/import-firestore.mjs` | Baca pemetaan dalam kode. Keberadaan skrip tidak membuktikan migrasi berhasil |
 | `wrangler.toml`, `firebase.json`, `.github/workflows/` | Bandingkan target runtime, alur rilis dan penjadwal |
 
-Tidak ada pemeriksaan isi dump individu, kredensial atau layanan aktif. Jangan memuat direktori data mentah ke konteks agen. Jangan memperlakukan salinan situs dan folder scrape sebagai dua produk. Alur yang hanya ada di server atau rute yang tidak tercakup memerlukan verifikasi tersendiri.
+Audit awal bersifat statis. Lihat [audit lanjutan](temuan.md) untuk perbandingan agregat dengan layanan aktif dan pengecualian lokal selama PRE. Jangan memuat direktori data mentah ke konteks agen. Jangan memperlakukan salinan situs dan folder scrape sebagai dua produk. Alur yang hanya ada di server atau rute yang tidak tercakup memerlukan verifikasi tersendiri.
 
 ## Tiga puluh koleksi sumber
 

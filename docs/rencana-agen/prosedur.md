@@ -2,6 +2,18 @@
 
 [Daftar sesi](README.md) · [Status](status.md) · [Laporan](bukti/README.md)
 
+## Aturan khusus PRE dan S00
+
+Ikuti [status](status.md) dan [temuan awal](temuan.md). Sebelum S00 digabung, gunakan `codex/edumuria-cloud-ready` untuk integrasi. Mulai tiap sesi dari revisi terbaru cabang ini. Perintah memulai dari main dan langkah PR rutin di bawah berlaku untuk S01–S38. Untuk rilis S00, ikuti [serah terima](bukti/S00.md).
+
+1. Jalankan `npm run plan -- PRE-01` dengan ID yang dipilih. Jika prasyarat belum lulus, kembali ke prasyarat paling awal yang terbuka. Jika perlu membuka kembali sesi, ubah status sesi yang bergantung padanya menjadi Terblokir. Pertahankan laporan terdahulu.
+2. Pisahkan jalur LOKAL dan CLOUD sesuai kartu. Untuk PRE-01, A dan B hanya membaca kode atau dokumentasi yang diizinkan. Untuk PRE-02, integrator menjalankan perbandingan privat yang diizinkan. Subagen menerima hasil agregat dan contoh rekaan. Berikan permintaan pengukuran ke integrator tanpa membuka rekaman individual. PRE-03 berjalan sepenuhnya di Codex Cloud.
+3. Gunakan pembagian dan anggaran di bawah. Saat memberi instruksi, sesuaikan akar kerja dan ID pada contoh. Jalankan tiga jalur bersamaan setelah menetapkan kontrak. Integrator sendiri memegang akses layanan nyata yang diizinkan. Jangan memberi kredensial produksi kepada subagen atau CI pengujian.
+4. Jalankan uji yang tercantum di kartu. Periksa bukti, tautan, ruang edit dan status dengan `npm run plan`, perintah kartu dan `git diff --check`. Jalankan juga pengujian baru dalam subfolder secara eksplisit. Perintah tes bawaan hanya memuat `tests/*.test.mjs`.
+5. Simpan laporan sesuai [templat](bukti/README.md). Tandai sesi berikutnya Siap hanya jika prasyarat lulus. Gunakan Lanjut untuk S00 yang telah dimulai. Tinjau daftar berkas sebelum commit. Dorong hanya perubahan yang diizinkan ke cabang kerja. Cocokkan revisi lokal dan jarak jauh. Berhenti sebelum sesi berikutnya.
+
+Selama PRE, jangan buka PR atau jalankan rilis. Jangan menghapus sumber, mengubah izin produksi atau menjalankan skrip migrasi lama. Untuk setiap perubahan data nyata, ikuti batas izin pada [PRE-02](sesi/PRE-02.md). Kartu PRE tidak memerlukan pengiriman notifikasi maupun pemakaian kunci guru.
+
 ## Sebelum membuka berkas
 
 1. Buka repo EduMuria di Codex Cloud. Mulai cabang sesi dari `main` terbaru. Baca [kontrak cloud](cloud.md) dari akar Git. Jalankan `git status --short --branch`, `git rev-parse --short HEAD` dan `node docs/rencana-agen/periksa.mjs`. Pertahankan perubahan pengguna.

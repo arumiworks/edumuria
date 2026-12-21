@@ -2,7 +2,7 @@
 
 Ruang kerja pendidikan terpadu untuk guru, kepala sekolah, pengawas, dan Super Admin di berbagai satuan pendidikan lintas kabupaten/kota.
 
-**[Lanjutkan migrasi S00 yang dijeda](docs/rencana-agen/bukti/S00.md)**
+[Mulai persiapan lokal dan cloud](docs/rencana-agen/README.md) · [Temuan audit](docs/rencana-agen/temuan.md) · [S00 menunggu PRE-03](docs/rencana-agen/bukti/S00.md)
 
 [Rencana kerja agen](docs/rencana-agen/README.md) · [Status sesi](docs/rencana-agen/status.md) · [Peta kesenjangan fitur](docs/rencana-agen/indeks.md)
 

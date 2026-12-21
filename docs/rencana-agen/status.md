@@ -2,9 +2,18 @@
 
 [Daftar sesi](README.md) · [Templat bukti](bukti/README.md)
 
-**S00 · Lanjut.** Pengguna menjeda migrasi sebelum pengujian terpadu dan rilis. Buka [serah terima S00](bukti/S00.md) dan [kontrak cloud](cloud.md). Semua sesi berikutnya menunggu.
+Baca [hasil audit](temuan.md). Pembuatan kartu belum membuktikan pelaksanaan. Mulai dari sesi pertama yang siap. Jika ada pekerjaan LOKAL yang belum tuntas, catat sumber dan penanggung jawab tanpa identitas.
 
-Simpan bukti tes dan nomor PR dalam laporan sesi. Setelah penggabungan, catat revisi, tautan alur GitHub Actions dan hasil pemeriksaan Worker pada PR. Jika rilis gagal, tahan kartu berikutnya dan lanjutkan perbaikan dalam sesi yang sama.
+| Sesi | Pekerjaan | Status | Bukti atau hambatan |
+|---|---|---|---|
+| [PRE-01](sesi/PRE-01.md) | Kelengkapan spesifikasi | Siap | LOKAL dan CLOUD. Lengkapi spesifikasi sebelum melepas sumber |
+| [PRE-02](sesi/PRE-02.md) | Rekonsiliasi data | Menunggu | LOKAL dan CLOUD. Tunggu bukti PRE-01 |
+| [PRE-03](sesi/PRE-03.md) | Kemandirian cloud | Menunggu | CLOUD saja. Tunggu bukti PRE-02 |
+| [S00](bukti/S00.md) | Migrasi Workers dan Hono | Terblokir | Pekerjaan tersimpan. Lanjutkan setelah PRE-03 lulus |
+
+Selama PRE, catat revisi cabang kerja tanpa PR. Saat PRE-03 lulus, ubah S00 menjadi Lanjut dan ikuti [kontrak cloud](cloud.md). Pindah penuh ke cloud tidak memberi izin menghapus folder lokal.
+
+Sejak S00, simpan bukti tes dan nomor PR dalam laporan sesi. Setelah penggabungan, catat revisi, tautan alur GitHub Actions dan hasil pemeriksaan Worker pada PR. Jika rilis gagal, tahan kartu berikutnya dan lanjutkan perbaikan dalam sesi yang sama.
 
 Implementasi S01 sampai S38 belum dimulai. Pilih sesi pertama yang siap. Integrator memperbarui tabel setelah memeriksa prasyarat dan bukti. Status yang tersedia meliputi Menunggu, Siap, Berjalan, Lanjut, Terblokir dan Lulus. Tautkan bukti hanya setelah berkas dibuat.
 

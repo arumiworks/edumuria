@@ -1,6 +1,6 @@
 # Keputusan arsitektur EduMuria
 
-**S00 masih dalam pengerjaan.** Baca [serah terima dan pekerjaan tersisa](bukti/S00.md) sebelum menjalankan perintah rilis. Keputusan wawancara berikut menggantikan arahan lama bila bertentangan.
+**S00 dijeda sampai [PRE-03](sesi/PRE-03.md) lulus.** Baca [serah terima dan pekerjaan tersisa](bukti/S00.md) sebelum menjalankan perintah rilis. Keputusan wawancara berikut menggantikan arahan lama bila bertentangan.
 
 ## Keputusan pemilik
 
@@ -12,6 +12,8 @@
 - Pengingat otomatis tetap nonaktif sampai S35. Jadwalkan melalui [Workers Cron Triggers](https://developers.cloudflare.com/workers/configuration/cron-triggers/) pada S35. Jangan membuat pengingat ganda.
 - Tanpa staging. Integrator membuat PR dan menggabungkannya setelah semua tes wajib hijau pada revisi terakhir. GitHub Actions merilis otomatis dari main. Periksa hasil, termasuk alamat produksi. Jangan menjalankan rilis dari PR.
 - Keputusan terakhir pemilik adalah **hapus Pages lama** setelah Worker lulus verifikasi. Batalkan rencana mempertahankan Pages sebagai cadangan. Jangan hapus R2, Firestore, Firebase Auth atau data sekolah. Gunakan versi Worker yang aman untuk pemulihan.
+
+Selama [persiapan](README.md), PRE-01 dan PRE-02 masih membutuhkan sebagian sumber lokal. PRE-03 harus membuktikan kemandirian dari salinan GitHub bersih. Rilis pertama mengikuti S00.
 
 ## Menyiapkan tugas cloud
 
