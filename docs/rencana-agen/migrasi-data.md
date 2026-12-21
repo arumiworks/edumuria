@@ -2,7 +2,7 @@
 
 [Kartu PRE-02](sesi/PRE-02.md) · [Status](status.md) · [Peta data](data.md) · [Varian sumber](spesifikasi/varian-data.md) · [Keputusan cloud](cloud.md)
 
-Dokumen ini menetapkan pekerjaan mendatang. Belum ada pelaksanaan atau izin menulis ke produksi melalui dokumen ini.
+Dokumen ini menetapkan syarat migrasi. Lihat [bukti PRE-02](bukti/PRE-02.md) untuk hasil inventaris, simulasi dan syarat yang masih terbuka.
 
 ## Sasaran kelengkapan
 

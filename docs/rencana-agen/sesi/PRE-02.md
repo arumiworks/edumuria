@@ -4,11 +4,11 @@
 
 **Prasyarat** PRE-01 harus lulus. Baca keputusan dan pengecualian dari laporan prasyarat.
 
-**Status perencanaan** Siap, belum dimulai. Angka di bawah berasal dari audit awal. Gunakan [status terbaru](../status.md).
+**Status pelaksanaan** Terblokir. Baca [bukti pelaksanaan](../bukti/PRE-02.md) dan [status terbaru](../status.md). Angka daftar tugas tetap memakai acuan audit awal.
 
 **Tujuan** Rekonsiliasi dan migrasi otomatis seluruh data aplikasi, termasuk data pribadi dan riwayat. Lengkapi data yang kurang setelah validasi dan izin khusus. Buktikan isi setiap rekaman di database baru.
 
-Gunakan [kontrak migrasi lengkap](../migrasi-data.md) untuk ketiga jalur. Seluruh langkah dan uji dalam kontrak itu merupakan syarat kartu ini. Rencana ini tidak menjalankan migrasi.
+Gunakan [kontrak migrasi lengkap](../migrasi-data.md) untuk ketiga jalur. Seluruh langkah dan uji dalam kontrak itu merupakan syarat kartu ini.
 
 ```sh
 node docs/rencana-agen/periksa.mjs PRE-02
