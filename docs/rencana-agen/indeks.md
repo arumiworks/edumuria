@@ -4,6 +4,8 @@
 
 Status mengacu ke kode awal. Gunakan ID untuk mencari baris bukti di audit. Sesi menunjukkan pemilik utama. [Status pengerjaan](status.md) dicatat terpisah.
 
+Buka [spesifikasi PRE-01](spesifikasi/README.md) untuk 18 rincian dan lima temuan tambahan. Gunakan [uji per tindakan](spesifikasi/uji-audit.md) bersama 179 butir audit awal.
+
 | ID | Hasil awal | Sesi | Pekerjaan |
 |---|---|---|---|
 | A01 | Tersedia | [S09](sesi/S09.md) | Siklus akun dan direktori |

@@ -2,7 +2,9 @@
 
 [Daftar sesi](../README.md) · [Temuan](../temuan.md) · [Prosedur](../prosedur.md) · [Status](../status.md)
 
-**Prasyarat** Awal. Siap saat perencanaan. Gunakan status terbaru di repo.
+**Prasyarat** Awal.
+
+Gunakan [peta spesifikasi](../spesifikasi/README.md) dan [bukti integrasi](../bukti/PRE-01.md).
 
 Tujuan sesi ini ialah menulis spesifikasi yang dapat digunakan agen tanpa salinan situs asal. Tunda implementasi fitur sampai sesi pemilik. Serahkan pemeriksaan rekaman privat kepada [PRE-02](PRE-02.md).
 
@@ -23,31 +25,31 @@ Untuk setiap butir, catat peran, sekolah, prasyarat, pemicu, masukan, keluaran, 
 ### PRE-01-A
 
 - **Hak edit** `docs/rencana-agen/spesifikasi/rute.md` dan `docs/rencana-agen/spesifikasi/interaksi.md`.
-- [ ] LOKAL. Baca kode tampilan di `edunexa-scrape` dan dokumentasi di `edunexa-clone-data`. Jangan jalankan situs, skrip pengumpulan atau pemeriksaan akun.
-- [ ] LOKAL. Petakan delapan halaman awal. Telusuri juga rute tujuan, dialog, menu tersembunyi, pintasan, cetak, ekspor, pemulihan dan penanganan kesalahan.
-- [ ] LOKAL. Mulai dari `index.html`, `administrasi.html`, `arsip-tahun-ajaran.html`, `bank-soal.html`, `rpm-generator.html`, `sandi.html`, `superadmin.html` dan `tutorial.html`. Hitung setiap halaman satu kali.
-- [ ] LOKAL. Telusuri pemanggil dan fungsi pendukung F03–F05, F09–F10, F12–F13, F15 dan F17. Cari juga tindakan tanpa tombol khusus.
-- [ ] CLOUD. Hubungkan setiap tindakan dengan rute React, layanan, izin Hono, ID audit, sesi pemilik dan batas bukti. Tandai fungsi yang hanya terlihat di antarmuka.
-- [ ] CLOUD. Catat halaman yang tidak ditemukan beserta bukti rujukan dan alternatif spesifikasi. Jangan menganggap halaman itu pernah tersedia di produksi.
+- [x] LOKAL. Baca kode tampilan di `edunexa-scrape` dan dokumentasi di `edunexa-clone-data`. Jangan jalankan situs, skrip pengumpulan atau pemeriksaan akun.
+- [x] LOKAL. Petakan delapan halaman awal. Telusuri juga rute tujuan, dialog, menu tersembunyi, pintasan, cetak, ekspor, pemulihan dan penanganan kesalahan.
+- [x] LOKAL. Mulai dari `index.html`, `administrasi.html`, `arsip-tahun-ajaran.html`, `bank-soal.html`, `rpm-generator.html`, `sandi.html`, `superadmin.html` dan `tutorial.html`. Hitung setiap halaman satu kali.
+- [x] LOKAL. Telusuri pemanggil dan fungsi pendukung F03–F05, F09–F10, F12–F13, F15 dan F17. Cari juga tindakan tanpa tombol khusus.
+- [x] CLOUD. Hubungkan setiap tindakan dengan rute React, layanan, izin Hono, ID audit, sesi pemilik dan batas bukti. Tandai fungsi yang hanya terlihat di antarmuka.
+- [x] CLOUD. Catat halaman yang tidak ditemukan beserta bukti rujukan dan alternatif spesifikasi. Jangan menganggap halaman itu pernah tersedia di produksi.
 
 ### PRE-01-B
 
 - **Hak edit** `docs/rencana-agen/spesifikasi/aturan.md` dan `docs/rencana-agen/spesifikasi/varian-data.md`.
-- [ ] LOKAL. Gunakan ringkasan skema, tutorial dan logika aplikasi. Jangan membuka dump akun, kata sandi atau baris siswa.
-- [ ] LOKAL. Cocokkan 30 koleksi sumber, sembilan kelompok RTDB dan variasi nama bidang dengan [peta data](../data.md). Tandai bahan kosong dan bagian yang tidak dapat dibaca.
-- [ ] LOKAL. Telusuri F01–F02, F06–F08, F11, F14, F16 dan F18. Catat aturan gabung, versi, perubahan status dan penyaringan yang dapat menghilangkan rincian.
-- [ ] CLOUD. Baca pemetaan dalam `scripts/migrate/import-firestore.mjs` dan `scripts/migrate/build-and-upload-school-bundles.mjs` tanpa menjalankannya. Bedakan sumber, hasil agregasi, arsip dan data aktif.
-- [ ] CLOUD. Untuk setiap selisih, tetapkan uji rekaan, risiko salah tafsir dan pertanyaan untuk PRE-02. Pisahkan sumber kosong dari nilai yang hilang saat pemindahan.
-- [ ] CLOUD. Tentukan tindakan ketika hak akses berubah, terjadi konflik versi atau arsip tidak tersedia. Jangan menganggap akses lama masih berlaku.
+- [x] LOKAL. Gunakan ringkasan skema, tutorial dan logika aplikasi. Jangan membuka dump akun, kata sandi atau baris siswa.
+- [x] LOKAL. Cocokkan 30 koleksi sumber, sembilan kelompok RTDB dan variasi nama bidang dengan [peta data](../data.md). Tandai bahan kosong dan bagian yang tidak dapat dibaca.
+- [x] LOKAL. Telusuri F01–F02, F06–F08, F11, F14, F16 dan F18. Catat aturan gabung, versi, perubahan status dan penyaringan yang dapat menghilangkan rincian.
+- [x] CLOUD. Baca pemetaan dalam `scripts/migrate/import-firestore.mjs` dan `scripts/migrate/build-and-upload-school-bundles.mjs` tanpa menjalankannya. Bedakan sumber, hasil agregasi, arsip dan data aktif.
+- [x] CLOUD. Untuk setiap selisih, tetapkan uji rekaan, risiko salah tafsir dan pertanyaan untuk PRE-02. Pisahkan sumber kosong dari nilai yang hilang saat pemindahan.
+- [x] CLOUD. Tentukan tindakan ketika hak akses berubah, terjadi konflik versi atau arsip tidak tersedia. Jangan menganggap akses lama masih berlaku.
 
 ### PRE-01-C
 
 - **Hak edit** `docs/rencana-agen/spesifikasi/skenario.md` dan `docs/rencana-agen/spesifikasi/contoh.md`.
-- [ ] CLOUD. Gunakan F01–F18 dan audit di repo sejak awal. Jangan menunggu hasil A atau B.
-- [ ] CLOUD. Tulis contoh rekaan dengan dua sekolah, dua tahun ajaran, beberapa peran dan dua versi dokumen. Pisahkan kondisi awal dari hasil yang diharapkan.
-- [ ] CLOUD. Tulis satu kasus berhasil dan satu kasus gagal per butir. Tambahkan penolakan lintas sekolah untuk operasi data. Pastikan operasi yang ditolak tidak mengubah data.
-- [ ] CLOUD. Untuk cetak, tetapkan ukuran, posisi, pemisahan halaman dan hasil ekspor. Untuk sinkronisasi, tetapkan bagian yang boleh berubah saat percobaan ulang.
-- [ ] CLOUD. Beri tanda pada uji yang memerlukan perangkat fisik atau keputusan produk. Jangan menyatakan pengujian aplikasi telah lulus hanya karena skenarionya tertulis.
+- [x] CLOUD. Gunakan F01–F18 dan audit di repo sejak awal. Jangan menunggu hasil A atau B.
+- [x] CLOUD. Tulis contoh rekaan dengan dua sekolah, dua tahun ajaran, beberapa peran dan dua versi dokumen. Pisahkan kondisi awal dari hasil yang diharapkan.
+- [x] CLOUD. Tulis satu kasus berhasil dan satu kasus gagal per butir. Tambahkan penolakan lintas sekolah untuk operasi data. Pastikan operasi yang ditolak tidak mengubah data.
+- [x] CLOUD. Untuk cetak, tetapkan ukuran, posisi, pemisahan halaman dan hasil ekspor. Untuk sinkronisasi, tetapkan bagian yang boleh berubah saat percobaan ulang.
+- [x] CLOUD. Beri tanda pada uji yang memerlukan perangkat fisik atau keputusan produk. Jangan menyatakan pengujian aplikasi telah lulus hanya karena skenarionya tertulis.
 
 ## Daftar minimum untuk tiga jalur
 
@@ -76,14 +78,14 @@ Lokasi berkas lama mengacu pada audit sebelumnya. Nomor baris membantu penelusur
 
 ## Integrasi dan syarat selesai
 
-- [ ] LOKAL. Pastikan sumber yang masih diperlukan telah ditelaah. Jika ada sumber yang masih dapat ditelusuri hanya di komputer asal, pertahankan status Lanjut.
-- [ ] LOKAL. Catat lingkup penelusuran dan batas bukti. Jangan menyimpulkan 69 dokumen hilang dari nama varian saja. Hasil awal menunjukkan 276 daftar notulen kelas dan 18 bidang saldo awal kosong. Bedakan keduanya dari 59 notulen sekolah.
-- [ ] CLOUD. Gabungkan enam keluaran. Pasangkan setiap tindakan dengan aturan, contoh dan uji. Catat jumlah tindakan terpetakan, ganda, di luar cakupan dan belum terbukti.
-- [ ] CLOUD. Jika sumber tidak tersedia, tulis batas bukti, keputusan yang diperlukan, alternatif dan pemilik. Jangan mengarang perilaku. Simpan keputusan yang masih menghambat spesifikasi dengan status Terblokir.
-- [ ] CLOUD. Integrator memperbarui kartu S terkait. Tambahkan tautan ke rincian, prasyarat, kasus uji dan pemilik. Pertahankan satu pemilik untuk setiap ID audit.
-- [ ] CLOUD. Jika perlu ID audit baru, selaraskan tabel, indeks, jumlah, kartu dan pemeriksa. Bedakan hitungan awal dari hasil terbaru.
-- [ ] CLOUD. Minta agen C menjelaskan ulang alur dari repo saja setelah integrasi. Pastikan seluruh F01–F18 dan temuan tambahan memiliki hasil yang dapat diuji.
-- [ ] CLOUD. Jalankan `node docs/rencana-agen/periksa.mjs`, perintah kartu ini dan `git diff --check`. Tinjau pula berkas baru.
-- [ ] CLOUD. Simpan revisi, cakupan, pengecualian, uji dan sisa pekerjaan di `docs/rencana-agen/bukti/PRE-01.md`. Perbarui [status](../status.md). Jangan menyertakan bahan privat.
+- [x] LOKAL. Pastikan sumber yang masih diperlukan telah ditelaah. Jika ada sumber yang masih dapat ditelusuri hanya di komputer asal, pertahankan status Lanjut.
+- [x] LOKAL. Catat lingkup penelusuran dan batas bukti. Jangan menyimpulkan 69 dokumen hilang dari nama varian saja. Hasil awal menunjukkan 276 daftar notulen kelas dan 18 bidang saldo awal kosong. Bedakan keduanya dari 59 notulen sekolah.
+- [x] CLOUD. Gabungkan enam keluaran. Pasangkan setiap tindakan dengan aturan, contoh dan uji. Catat jumlah tindakan terpetakan, ganda, di luar cakupan dan belum terbukti.
+- [x] CLOUD. Jika sumber tidak tersedia, tulis batas bukti, keputusan yang diperlukan, alternatif dan pemilik. Jangan mengarang perilaku. Simpan keputusan yang masih menghambat spesifikasi dengan status Terblokir.
+- [x] CLOUD. Integrator memperbarui kartu S terkait. Tambahkan tautan ke rincian, prasyarat, kasus uji dan pemilik. Pertahankan satu pemilik untuk setiap ID audit.
+- [x] CLOUD. Jika perlu ID audit baru, selaraskan tabel, indeks, jumlah, kartu dan pemeriksa. Bedakan hitungan awal dari hasil terbaru.
+- [x] CLOUD. Minta agen C menjelaskan ulang alur dari repo saja setelah integrasi. Pastikan seluruh F01–F18 dan temuan tambahan memiliki hasil yang dapat diuji.
+- [x] CLOUD. Jalankan `node docs/rencana-agen/periksa.mjs`, perintah kartu ini dan `git diff --check`. Tinjau pula berkas baru.
+- [x] CLOUD. Simpan revisi, cakupan, pengecualian, uji dan sisa pekerjaan di `docs/rencana-agen/bukti/PRE-01.md`. Perbarui [status](../status.md). Jangan menyertakan bahan privat.
 
 PRE-01 lulus jika semua kebutuhan yang masih memerlukan sumber spesifikasi lokal sudah ditangani. Pastikan agen dapat menulis uji dari repo saja. Cantumkan kebutuhan data lokal yang masih terbuka untuk PRE-02. Hentikan sesi setelah serah terima. Jangan hapus sumber atau lanjutkan migrasi.

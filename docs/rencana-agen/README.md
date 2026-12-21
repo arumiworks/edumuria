@@ -1,6 +1,6 @@
 # Rencana kerja EduMuria
 
-Buka [status](status.md), [temuan audit](temuan.md) dan [arsitektur cloud](cloud.md). Kerjakan satu sesi per percakapan dengan tiga subagen paralel dan satu integrator. Mulai dengan PRE-01. S00 dijeda sampai PRE-03 lulus.
+Buka [status](status.md), [temuan audit](temuan.md) dan [arsitektur cloud](cloud.md). Kerjakan satu sesi per percakapan dengan tiga subagen paralel dan satu integrator. Ikuti sesi yang siap di status. S00 dijeda sampai PRE-03 lulus.
 
 | Kartu | Pekerjaan | Prasyarat | Lokasi dan hasil |
 |---|---|---|---|
@@ -10,6 +10,8 @@ Buka [status](status.md), [temuan audit](temuan.md) dan [arsitektur cloud](cloud
 | [S00](bukti/S00.md) | Migrasi Workers dan Hono | PRE-03 | CLOUD. Selesaikan tes, CI, PR, penggabungan dan rilis sebelum S01 |
 
 Ketiga sesi PRE menambahkan sembilan tugas paralel. Kartu S01–S38 tetap memiliki 114 tugas. Periksa selisih pada cabang kerja sebelum push. Jangan membuka PR selama PRE karena alur lama bisa menerbitkan Pages.
+
+Buka [spesifikasi PRE-01](spesifikasi/README.md) untuk 18 rincian dan lima temuan tambahan. Gunakan [uji per tindakan](spesifikasi/uji-audit.md) bersama 179 butir audit awal.
 
 ## Perintah pembuka untuk PRE
 

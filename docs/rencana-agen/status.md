@@ -6,8 +6,8 @@ Baca [hasil audit](temuan.md). Pembuatan kartu belum membuktikan pelaksanaan. Mu
 
 | Sesi | Pekerjaan | Status | Bukti atau hambatan |
 |---|---|---|---|
-| [PRE-01](sesi/PRE-01.md) | Kelengkapan spesifikasi | Siap | LOKAL dan CLOUD. Lengkapi spesifikasi sebelum melepas sumber |
-| [PRE-02](sesi/PRE-02.md) | Rekonsiliasi data | Menunggu | LOKAL dan CLOUD. Tunggu bukti PRE-01 |
+| [PRE-01](sesi/PRE-01.md) | Kelengkapan spesifikasi | Lulus | [Bukti PRE-01](bukti/PRE-01.md) dan [spesifikasi cloud](spesifikasi/README.md). 179 butir dan 23 rincian |
+| [PRE-02](sesi/PRE-02.md) | Rekonsiliasi data | Siap | Belum dimulai. LOKAL dan CLOUD. Lihat [sisa data privat](bukti/PRE-01.md) |
 | [PRE-03](sesi/PRE-03.md) | Kemandirian cloud | Menunggu | CLOUD saja. Tunggu bukti PRE-02 |
 | [S00](bukti/S00.md) | Migrasi Workers dan Hono | Terblokir | Pekerjaan tersimpan. Lanjutkan setelah PRE-03 lulus |
 

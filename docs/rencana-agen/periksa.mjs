@@ -104,17 +104,91 @@ for (const [id,status,link] of index) {
 }
 const totals = rows('README.md').find(r => r[0].includes('Total butir'))
 check([...Object.values(statuses),audits.size].every((n,i) => Number(totals[i+1].replaceAll('*','')) === n), 'Jumlah di README')
+// PRE-01. Cocokkan seluruh tindakan, pemilik dan skenario dengan sumber di repo.
+const routes = rows('spesifikasi/rute.md')
+const pages = routes.filter(([label]) => label.endsWith('.html`'))
+check(pages.length === 8 && new Set(pages.map(r => r[0])).size === 8, 'Halaman awal PRE-01')
+const actions = routes.filter(([label]) => /^[AKP]\d/.test(label))
+unique(actions.flatMap(r => r[0].split(' ')), [...owners.keys()], 'Rute audit')
+for (const row of actions) {
+  check(row.length === 4 && row.every(Boolean) &&
+    row[0].split(' ').every(id => owners.get(id) === row[1]), 'Rute atau pemilik ' + row[0])
+}
+const cases = []
+for (const block of read('spesifikasi/uji-audit.md').split(/^## /m)) {
+  const owner = block.match(/^(S\d\d)\r?\n/)?.[1]
+  if (!owner) continue
+  check(read(cardPath(owner)).includes('uji-audit.md#' + owner.toLowerCase()), 'Tautan uji ' + owner)
+  for (const line of block.split(/\r?\n/).filter(l => /^\| [AKP]\d/.test(l))) {
+    const cells = line.split('|').slice(1, -1).map(c => c.trim())
+    check(cells.length === 5 && cells.every(Boolean) && owners.get(cells[0]) === owner, 'Uji ' + cells[0])
+    cases.push(cells[0])
+  }
+}
+unique(cases, [...owners.keys()], 'Uji audit')
+const extraOwners = { 'A-01': 'S09', 'A-02': 'S25', 'A-03': 'S28', 'A-04': 'S29', 'B-01': 'S37' }
+const detailIds = [...numbered('F', 18), ...Object.keys(extraOwners)]
+const details = rows('spesifikasi/README.md').filter(([label]) => /^\[(F\d|[AB]-)/.test(label))
+const codeOf = row => row[0].slice(1, row[0].indexOf(']'))
+unique(details.map(codeOf), detailIds, 'Peta rincian')
+const sections = file => read('spesifikasi/' + file + '.md').split(/^## /m)
+  .filter(s => /^(F\d\d|[AB]-\d\d)\r?\n/.test(s))
+const heading = s => s.split(/\r?\n/)[0]
+const scenarios = sections('skenario')
+unique(sections('contoh').map(heading), detailIds, 'Contoh PRE-01')
+unique(scenarios.map(heading), detailIds, 'Skenario PRE-01')
+unique([...sections('interaksi'), ...sections('aturan')].map(heading), detailIds, 'Aturan PRE-01')
+for (const s of scenarios) {
+  for (const label of ['Berhasil', 'Gagal', 'Lintas sekolah']) {
+    check(s.includes('- ' + label + '. '), heading(s) + ' perlu kasus ' + label)
+  }
+}
+for (const row of details) {
+  const id = codeOf(row)
+  const slug = id.toLowerCase()
+  const responsible = row[1].match(/S\d\d(?=\])/g) ?? []
+  const feature = features.find(([label]) => label.startsWith(id + ' '))
+  const expected = feature ? feature[1].slice(1, 4) : extraOwners[id]
+  check(row.length === 6 && row.every(Boolean) && responsible[0] === expected &&
+    row[2].split(' ').every(k => audits.has(k)), 'Rincian atau pemilik ' + id)
+  check(row[0].endsWith('#' + slug + ')') && row[4].includes('contoh.md#' + slug) &&
+    row[5].includes('skenario.md#' + slug), 'Pasangan contoh dan uji ' + id)
+  for (const key of responsible) {
+    const body = read(cardPath(key))
+    for (const ref of [row[0].split('(')[1].slice(0, -1), 'contoh.md#' + slug, 'skenario.md#' + slug]) {
+      check(body.includes('spesifikasi/' + ref), 'Tautan ' + key + ' ke ' + ref)
+    }
+  }
+}
+const sources = rows('data.md').flatMap(([label]) =>
+  [...label.matchAll(/`([a-z_]+)`/g)].map(m => m[1]))
+const variants = rows('spesifikasi/varian-data.md')
+const collections = variants.map(([label]) => label.match(/^`([a-z_]+)` ([\d.]+)$/)).filter(Boolean)
+unique(collections.map(m => m[1]), sources, 'Koleksi sumber PRE-01')
+check(collections.length === 30 && collections.reduce((n, m) =>
+  n + Number(m[2].replaceAll('.', '')), 0) === 47114, 'Jumlah audit sumber PRE-01')
+const groups = variants.map(([label]) => label.match(/^`([a-z_]+)`$/)?.[1]).filter(Boolean)
+unique(groups.filter(k => k !== 'daily_activity_by_teacher'), ['users', 'institutions', 'institution_members',
+  'settings', 'system_stats', 'admin_messages', 'transfer_requests', 'daily_activity', 'aktivasi_guru'], 'RTDB awal')
 let links = 0
 for (const file of readdirSync(root, {recursive: true}).filter(f => f.endsWith('.md'))) {
   for (const [,ref] of read(file).matchAll(/\]\(([^)\n]+)\)/g)) {
     if (/^https?:|^#/.test(ref)) continue
     check(existsSync(resolve(root, dirname(file), ref.split('#')[0])), 'Tautan ' + file + ' ke ' + ref)
+    const [path, anchor] = ref.split('#')
+    if (anchor && (path.includes('spesifikasi/') || file.startsWith('spesifikasi'))) {
+      const headings = read(resolve(root, dirname(file), path)).split(/\r?\n/)
+        .filter(l => /^#+ /.test(l)).map(l => l.replace(/^#+ /, '').toLowerCase().replaceAll(' ', '-'))
+      check(headings.includes(anchor), 'Judul tujuan ' + file + ' ke ' + ref)
+    }
     links++
   }
 }
 const key = process.argv[2]?.toUpperCase()
 if (!key) {
-  console.log('OK', {butir: audits.size, ...statuses, rincianPRE: features.length, kartu: cards.length, subagenKartu: cards.length * 3, teknis: technical.size, tautanLokal: links})
+  console.log('OK', {butir: audits.size, ...statuses, rincianPRE: features.length, halaman: pages.length,
+    kelompokRute: actions.length, ujiAudit: cases.length, skenarioPRE: scenarios.length,
+    kartu: cards.length, subagenKartu: cards.length * 3, teknis: technical.size, tautanLokal: links})
 } else {
   check(sessions.includes(key), 'Pilih PRE-01 sampai PRE-03 atau S00 sampai S38')
   const pending = prerequisites.get(key).filter(d => statusOf(d) !== 'Lulus')
