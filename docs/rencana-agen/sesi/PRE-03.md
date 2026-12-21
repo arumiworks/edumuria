@@ -15,7 +15,7 @@ node docs/rencana-agen/periksa.mjs PRE-03
 ## Kontrak awal integrator
 
 1. Pilih cabang `codex/edumuria-cloud-ready` di `sigrak/edumuria`. Catat SHA, yaitu penanda revisi Git. Jangan memeriksa visibilitas repo.
-2. Pastikan PRE-01 dan PRE-02 lulus. Baca kedua laporan di `docs/rencana-agen/bukti/`. Pastikan semua pengecualian punya keputusan, alasan dan bukti.
+2. Pastikan PRE-01 dan PRE-02 lulus. Baca kedua laporan di `docs/rencana-agen/bukti/`. Pastikan [syarat migrasi](../migrasi-data.md#uji-dan-syarat-kelulusan) terpenuhi. Jangan menerima kehilangan data sebagai pengecualian.
 3. Siapkan daftar pembanding dari PRE-02. Sertakan waktu pengukuran, versi skema, jumlah, metode pembandingan dan perubahan sah sejak audit awal.
 4. Berikan SHA yang sama kepada tiga subagen dengan konteks baru. Jalankan A, B dan C bersamaan. Gunakan anggaran tim 310.000 token.
 5. Berikan data rekaan dan hasil agregat saja. Integrator menangani akses nyata dengan izin baca minimum melalui layanan cloud yang diizinkan. Jangan berikan kredensial produksi kepada subagen.
@@ -26,6 +26,7 @@ node docs/rencana-agen/periksa.mjs PRE-03
 - **Hak edit** `docs/rencana-agen/bukti/PRE-03-A.md` dan `tests/PRE-03/a/`.
 - **CLOUD** Susun pemeriksaan baca-saja Firestore dan R2. Uji logika pembandingan dengan data rekaan. Integrator menjalankan pemeriksaan nyata secara terpisah.
 - [ ] Pastikan sasaran Firestore proyek `edumuriaapp`, basis data bernama `default`, edisi Enterprise. Bedakan dari `(default)`. Gunakan daftar koleksi dan pembacaan kolom minimum.
+- [ ] Cocokkan bukti agregat seluruh kolom, hubungan, dokumen riwayat dan rujukan berkas terhadap daftar hasil PRE-02. Gunakan pemeriksaan privat di layanan tepercaya. Pastikan data pribadi tetap terlindungi dan dapat dibaca oleh peran yang sah.
 - [ ] Bandingkan setiap koleksi terhadap bukti PRE-02. Bedakan ID hilang, tambahan sah, duplikat, dan perubahan isi. Pisahkan `system_config` dari target impor.
 - [ ] Gunakan 18.510 ID sasaran awal pada 17 koleksi sebagai acuan sejarah. Jelaskan satu pengguna tambahan dan perubahan terbaru. Jangan menghapus selisih.
 - [ ] Telusuri seluruh halaman daftar objek `edumuria-assets`. Pastikan kursor bergerak sampai tuntas. Pisahkan kegagalan akses, hasil sebagian, objek kosong dan objek hilang.
@@ -34,7 +35,7 @@ node docs/rencana-agen/periksa.mjs PRE-03
 - [ ] Gunakan 168 pasang paket, 113 indeks, 24.479 modul, 55 logo dan satu ringkasan global sebagai acuan awal. Jelaskan selisih dari 24.984 objek.
 - [ ] Cocokkan ID siswa, pengesahan, alamat modul dan jumlah per jenis. Pastikan perbedaan presensi, jadwal dan buku antarsumber mengikuti aturan penggabungan.
 - [ ] Telusuri keputusan PRE-02 untuk 95 baris siswa, 375 entri indeks, satu modul tanpa sumber dan profil historis. Cari bukti penyelesaian setiap kelompok.
-- [ ] Pastikan ada bukti pemulihan atau keputusan retensi untuk 60.970 rincian aktivitas, koreksi presensi, riwayat penghapusan, Promes dan perubahan kurikulum.
+- [ ] Pastikan ada bukti pemulihan untuk 60.970 rincian aktivitas, koreksi presensi, riwayat penghapusan, Promes dan perubahan kurikulum.
 - [ ] Uji paket rekaan yang benar, indeks yatim, berkas rusak, ID tertukar antarsekolah dan daftar terpotong. Hasil sebagian harus memblokir kesimpulan lengkap.
 - [ ] Laporkan per kelompok jumlah acuan, teramati, cocok, selisih terjelaskan dan selisih terbuka. Bedakan bukti ID, isi dan kemampuan pemulihan.
 
@@ -83,10 +84,10 @@ git status --short
 | Kondisi | Tindakan |
 |---|---|
 | Spesifikasi perlu bukti yang hanya ada di komputer asal | Tandai PRE-03 Terblokir. Buka kembali PRE-01 **LOKAL** untuk bagian itu. Tinjau dampaknya pada PRE-02 |
-| Bahan pemulihan atau rincian wajib hanya ada di sumber asal | Tandai PRE-03 Terblokir. Kembalikan ke PRE-02 **LOKAL**. Jangan mengirim sumber privat ke GitHub |
+| Bahan pemulihan atau data aplikasi hanya ada di sumber asal | Tandai PRE-03 Terblokir. Kembalikan ke PRE-02 **LOKAL**. Jangan mengirim sumber privat ke GitHub |
 | Akses baca cloud gagal, daftar terpotong, dependensi wajib hilang atau selisih belum dijelaskan | Pertahankan PRE-03 **CLOUD** sebagai Lanjut atau Terblokir. Ulangi pemeriksaan terdampak setelah perbaikan |
 | Tes produk S00 gagal tanpa ketergantungan lokal | Catat kegagalan dan pemilik S00. Jangan menyatakan tes lulus. Tahan rilis sampai S00 menyelesaikannya |
-| Semua kebutuhan tersedia dari cloud, bukti lengkap dan tidak ada selisih tanpa keputusan | Tandai PRE-03 Lulus. Serahkan ke S00 **CLOUD** dalam percakapan baru |
+| Semua data aplikasi tersedia dari cloud, bukti isi dan pemulihan lengkap, nol data belum selesai | Tandai PRE-03 Lulus. Serahkan ke S00 **CLOUD** dalam percakapan baru |
 
 - [ ] Cocokkan ketiga laporan pada revisi yang sama. Pastikan agen baru dapat mengulangi pemeriksaan tanpa bantuan komputer asal.
 - [ ] Isi `docs/rencana-agen/bukti/PRE-03.md` sesuai [templat](../bukti/README.md). Sertakan keputusan, hasil tiap tes, hambatan, pemilik, revisi dan waktu pengamatan.

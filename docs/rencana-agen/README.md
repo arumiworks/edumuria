@@ -5,9 +5,11 @@ Buka [status](status.md), [temuan audit](temuan.md) dan [arsitektur cloud](cloud
 | Kartu | Pekerjaan | Prasyarat | Lokasi dan hasil |
 |---|---|---|---|
 | [PRE-01](sesi/PRE-01.md) | Kelengkapan spesifikasi | Awal | LOKAL untuk pembanding. CLOUD untuk spesifikasi dan uji di repo |
-| [PRE-02](sesi/PRE-02.md) | Rekonsiliasi data | PRE-01 | LOKAL untuk selisih sumber. CLOUD untuk pembuktian data tujuan dan pemulihan |
+| [PRE-02](sesi/PRE-02.md) | Rekonsiliasi data | PRE-01 | [Migrasi otomatis semua data](migrasi-data.md), termasuk data pribadi. Validasi, izin khusus, baca ulang dan pemulihan |
 | [PRE-03](sesi/PRE-03.md) | Kemandirian cloud | PRE-02 | CLOUD saja. Pastikan pekerjaan dapat dilanjutkan tanpa komputer asal |
 | [S00](bukti/S00.md) | Migrasi Workers dan Hono | PRE-03 | CLOUD. Selesaikan tes, CI, PR, penggabungan dan rilis sebelum S01 |
+
+PRE-02 mencakup seluruh data aplikasi, termasuk sumber di luar audit awal. [Kontrak migrasi](migrasi-data.md) menetapkan bukti kelengkapan sampai tingkat bidang dan hubungan. PRE-03 menunggu hasil lengkap.
 
 Ketiga sesi PRE menambahkan sembilan tugas paralel. Kartu S01–S38 tetap memiliki 114 tugas. Periksa selisih pada cabang kerja sebelum push. Jangan membuka PR selama PRE karena alur lama bisa menerbitkan Pages.
 

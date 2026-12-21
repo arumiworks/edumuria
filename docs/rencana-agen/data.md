@@ -49,10 +49,12 @@ Nama di kiri adalah nama historis. Kolom tengah menjelaskan pemetaan dalam kode 
 
 - **RTDB lama.** Petakan users, institutions dan institution_members ke identitas, direktori serta penugasan S02 dan S09–S10. Aktivasi guru dan transfer_requests masuk S10. Settings dan system_stats masuk S32 serta S36. Daily_activity menjadi masukan ringkasan S32–S34. Admin_messages masuk S35. Jangan menambah RTDB sebagai basis data operasional.
 - **Kurikulum.** Cocokkan data CP dan struktur alokasi dengan `public/data_kurikulum_dengan_cp.json` serta `public/struktur_alokasi_sd.json`. Jumlah entri saja tidak membuktikan kesamaan versi dan isi.
-- **Konten.** Ringkasan sumber mencatat 24.480 metadata, 24.474 berkas, lima isi langsung dan satu berkas sumber hilang. Angka tersebut hanya acuan rekonsiliasi. Catat berkas hilang sebagai pengecualian. Jangan membuat konten pengganti diam-diam.
+- **Konten.** Ringkasan sumber mencatat 24.480 metadata, 24.474 berkas, lima isi langsung dan satu berkas sumber hilang. Angka tersebut hanya acuan rekonsiliasi. Berkas hilang menghalangi kelulusan PRE-02. Jangan membuat konten pengganti diam-diam.
 - **Batas sumber.** Ringkasan mencatat delapan koleksi tanpa bukti isi yang memadai. Kelompok penugasan, paket dan administrasi lama meliputi `edx_teaching_assignments`, `paket`, `kelas_admin_legacy`. Kelompok sekolah meliputi `school_inventory`, `school_profile_organization`, `school_profile_vision_mission`, `school_programs`, `student_data_completion`. Uji perilaku yang terlihat melalui S10, S11, S26–S28 dan S33. Jangan menebak skema atau meminta akses sumber tambahan dari skrip lama.
 
-## Bentuk penyimpanan yang disarankan
+## Tujuan migrasi PRE-02
+
+[Kontrak migrasi](migrasi-data.md) berlaku untuk seluruh sumber. Simpan seluruh rincian terstruktur di Firestore, termasuk riwayat yang kini hanya ada dalam paket. Simpan isi berkas di R2 privat dengan rujukan dan bukti isi di Firestore. Buktikan hubungan keduanya dari aplikasi baru.
 
 Gunakan Firebase Auth untuk identitas, Firestore untuk data aktif, riwayat dan metadata. Gunakan R2 privat untuk berkas dan arsip. Hono memeriksa seluruh akses data sekolah, termasuk berkas dan notifikasi. Setelah migrasi, tolak akses langsung klien ke Firestore dan Storage. Lihat [kontrak cloud](cloud.md).
 
@@ -61,4 +63,4 @@ Gunakan Firebase Auth untuk identitas, Firestore untuk data aktif, riwayat dan m
 3. Simpan revisi, waktu server, peran pelaku, sumber dan kunci operasi. Hindari menaruh riwayat tanpa batas di satu dokumen. Jangan menyimpan kunci pribadi di data bersama.
 4. Untuk operasi Firestore dan R2, buat status menunggu, unggah objek berversi, validasi, lalu terbitkan rujukan aktif. Jika satu tahap gagal, lanjutkan dari status terakhir. Jangan menganggap kedua layanan memiliki satu transaksi bersama.
 5. Uji dua sekolah rekaan, dua tahun, objek hilang, baris ganda, data tanpa sekolah dan koreksi dari perangkat lain. Bandingkan jumlah sumber, diterima, ditolak, ganda dan tertunda secara terpisah.
-6. Pertahankan arsip asli hanya baca. Uji pemulihan ke ruang demo kosong, bandingkan hasil dan dokumentasikan cara kembali. Validasi produksi, impor, penghapusan dan perubahan retensi berada di luar pengujian agen.
+6. Pertahankan arsip asli hanya baca. Uji pemulihan ke ruang demo kosong, bandingkan hasil dan dokumentasikan cara kembali. Uji agen memakai data rekaan. Hanya integrator dengan izin khusus boleh menerapkan migrasi nyata setelah validasi. Pisahkan penghapusan sumber dan perubahan retensi dari migrasi.

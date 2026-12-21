@@ -24,3 +24,13 @@ ID yang dilanjutkan dan perintah singkat untuk percakapan baru.
 ```
 
 Gunakan ID rekaan. Jangan sertakan log mentah, token, isi akun, wajah, identitas siswa atau tangkapan layar produksi. Kembali ke [status sesi](../status.md).
+
+## Bukti wajib PRE-02
+
+Ikuti [kontrak migrasi](../migrasi-data.md). Catat hasil nyata per sumber dan kelompok. Pisahkan simulasi, penulisan berizin, pembacaan ulang dan uji pemulihan. Selama perencanaan, jangan membuat laporan kelulusan.
+
+| Kelompok dan satuan | Jumlah asal | Cocok utuh | Ditambahkan | Dilengkapi | Riwayat | Duplikat tertaut | Belum selesai | Tujuan unik |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Gunakan satu baris per satuan | | | | | | | | |
+
+Sertakan cakupan bidang, rekaman, hubungan, versi, objek, kecocokan isi dan hasil pengulangan. Catat sumber yang tidak terbaca secara terpisah. Sumber tak terbaca tidak boleh dihitung sebagai kosong. Simpan angka agregat yang aman saja. Catat keputusan lanjut atau blokir PRE-03 beserta alasannya.

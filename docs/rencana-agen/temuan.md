@@ -9,7 +9,7 @@ Audit baca saja ini memakai revisi `692af301c1ad0a519813d1e101d67297e52f0c84`. A
 | Tahap | LOKAL | CLOUD | Bukti untuk lanjut |
 |---|---|---|---|
 | PRE-01 | Baca dokumentasi dan kode antarmuka pembanding. Pastikan perilaku, variasi dan batas bukti | Tulis spesifikasi, kriteria penerimaan dan contoh rekaan | Agen lain dapat menjelaskan dan menguji setiap kebutuhan hanya dengan repo |
-| PRE-02 | Hitung selisih dari sumber mentah serta periksa bahan pemulihan. Selesaikan kebutuhan data yang hanya ada di lokal | Cocokkan tujuan privat dan buktikan hasil pemulihan | Setiap kelompok memiliki bukti kecocokan, pemulihan atau pengecualian yang disetujui. Tidak ada kebutuhan terbuka yang bergantung pada lokal |
+| PRE-02 | Inventarisasi seluruh sumber dan bidang sebelum penyaringan | [Migrasikan seluruh data](migrasi-data.md) setelah validasi dan izin khusus. Buktikan isi dan pemulihan | Setiap kelompok lengkap. Nol data belum selesai dan tanpa ketergantungan lokal |
 | PRE-03 | Tidak ada. Kembalikan kekurangan ke sesi asal | Ulangi pemeriksaan dari GitHub, Firestore dan R2 tanpa folder asal | Ketiga jalur memberi bukti pada revisi yang sama. Integrator mencatat keputusan pindah |
 | S00 dan S01–S38 | Tidak ada | Codex Cloud, GitHub Actions, Hono, Workers, Firebase Auth, Firestore dan R2 | S00 membuktikan rilis dan izin produksi. S01–S38 mengikuti status masing-masing |
 
