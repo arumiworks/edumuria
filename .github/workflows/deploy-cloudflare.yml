@@ -127,9 +127,10 @@ jobs:
           fi
           npx wrangler deploy --name="$WORKER_NAME"
 
-      - name: Sync production Worker secrets
-        if: steps.cf-check.outputs.ready == 'true' && github.event_name != 'pull_request'
+      - name: Sync Worker secrets
+        if: steps.cf-check.outputs.ready == 'true'
         env:
+          PREVIEW_PR: ${{ github.event.pull_request.number }}
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           VITE_FIREBASE_PROJECT_ID: ${{ secrets.VITE_FIREBASE_PROJECT_ID }}
           VITE_FIREBASE_DATABASE_ID: ${{ vars.VITE_FIREBASE_DATABASE_ID }}
@@ -137,11 +138,16 @@ jobs:
         run: |
           export CLOUDFLARE_API_TOKEN="$(cat "$RUNNER_TEMP/cf_api_token")"
           export CLOUDFLARE_ACCOUNT_ID="$(cat "$RUNNER_TEMP/cf_account_id")"
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            WORKER_NAME="${CLOUDFLARE_WORKER_NAME}-pr-${PREVIEW_PR}"
+          else
+            WORKER_NAME="${CLOUDFLARE_WORKER_NAME}"
+          fi
           put_secret() {
             local name="$1"
             local value="$2"
             if [ -n "$value" ]; then
-              printf '%s' "$value" | npx wrangler secret put "$name" --name="$CLOUDFLARE_WORKER_NAME"
+              printf '%s' "$value" | npx wrangler secret put "$name" --name="$WORKER_NAME"
             else
               echo "Melewati secret $name karena nilainya kosong."
             fi
