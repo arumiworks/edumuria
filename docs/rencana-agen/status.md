@@ -7,7 +7,7 @@ Baca [hasil audit](temuan.md). Pembuatan kartu belum membuktikan pelaksanaan. Mu
 | Sesi | Pekerjaan | Status | Bukti atau hambatan |
 |---|---|---|---|
 | [PRE-01](sesi/PRE-01.md) | Kelengkapan spesifikasi | Lulus | [Bukti PRE-01](bukti/PRE-01.md) dan [spesifikasi cloud](spesifikasi/README.md). 179 butir dan 23 rincian |
-| [PRE-02](sesi/PRE-02.md) | Rekonsiliasi data | Terblokir | [Bukti PRE-02](bukti/PRE-02.md). Inventaris, pembacaan tujuan dan simulasi berjalan. Isi RPM hilang, keputusan data terbuka serta pembacaan balik penuh dan pemulihan produksi belum terbukti |
+| [PRE-02](sesi/PRE-02.md) | Rekonsiliasi data | Lanjut | [Bukti PRE-02](bukti/PRE-02.md) dan [prosedur harian](prosedur-migrasi-harian.md). Cadangan R2 18.513 dokumen teruji, 29 uji lulus, 19.600 dari 132.383 dokumen tertulis, lanjutkan 112.783 dokumen via `npm run pre02:daily` |
 | [PRE-03](sesi/PRE-03.md) | Kemandirian cloud | Menunggu | CLOUD saja. Tunggu bukti PRE-02 lengkap dan nol data belum selesai |
 | [S00](bukti/S00.md) | Migrasi Workers dan Hono | Terblokir | Pekerjaan tersimpan. Lanjutkan setelah PRE-03 lulus |
 

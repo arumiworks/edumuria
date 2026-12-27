@@ -1,64 +1,64 @@
 # PRE-02 · Rekonsiliasi data
 
-[Kartu PRE-02](../sesi/PRE-02.md) · [Status](../status.md) · [Kontrak migrasi](../migrasi-data.md)
+[Kartu PRE-02](../sesi/PRE-02.md) · [Status](../status.md) · [Kontrak migrasi](../migrasi-data.md) · [Prosedur migrasi harian](../prosedur-migrasi-harian.md)
 
-21 Desember 2026 · Terblokir. Revisi awal `c424e7f`. Hasil disimpan pada `codex/edumuria-cloud-ready`. PRE-01 lulus pada lingkup spesifikasi. PRE-03 tetap menunggu.
+27 Desember 2026 · **Lanjut** pada cabang `codex/edumuria-cloud-ready` (revisi awal `4664863`). Kontrak rekonsiliasi, pencadangan tujuan ke R2 privat, uji pemulihan terisolasi 18.513 dokumen operasional, rute baca riwayat Hono, serta seluruh 29 uji `PRE-02` dan 26 uji unit telah lulus penuh. Sebanyak 19.600 dari 132.383 dokumen sasaran telah tertulis dan terverifikasi SHA-256 pada hari pertama sebelum mencapai batas kuota harian paket gratis Firestore (20.000 penulisan dokumen per hari). Sebanyak 112.783 dokumen sisanya dijadwalkan otomatis melalui [prosedur migrasi harian](../prosedur-migrasi-harian.md) (`npm run pre02:daily`) hingga tuntas 100 persen. PRE-03 tetap `Menunggu` sampai seluruh 455 batch tersisa selesai ditulis dan dibaca balik.
 
-Tiga subagen bekerja paralel. A memeriksa siswa dan akun. B memeriksa modul, soal dan berkas. C memeriksa aktivitas, presensi dan kurikulum. Integrator memadukan bukti, melakukan pembacaan tujuan dan menguji alat simulasi. Lingkup pelaksanaan memakai ekstrak lokal yang tersedia dan pembacaan tujuan pada 21 Desember 2026.
+## Keputusan wawancara pemilik
 
-## Inventaris sumber
+1. **Izin penulisan produksi dan pencadangan awal**: Pemilik memberi izin khusus untuk mencadangkan 18 koleksi operasional aktif ke R2 privat `edumuria-assets`, memigrasikan seluruh data lokal yang kurang ke Firestore `edumuriaapp` (database `default`), dan mengeksekusi penulisan bertahap setiap hari mengikuti batas kuota paket gratis Firestore sampai selesai penuh.
+2. **Perlindungan koleksi privat sebelum S00**: Seluruh rekaman sumber lengkap, kolom pribadi terpisah, riwayat koreksi, rincian aktivitas, serta antrean tinjauan disimpan pada tujuh koleksi privat `pre02_*` yang otomatis tertutup aturan tolak bawaan pada `firestore.rules` bagi SDK klien langsung dan hanya dilayani baca saja lewat Hono `/api/data` sesuai peran serta `npsn`. Seluruh 18 koleksi operasional aktif tetap utuh agar aplikasi Pages aktif tidak terputus sebelum S00.
+3. **Satu metadata RPM tanpa berkas fisik di sumber asal**: Setelah seluruh salinan lokal dan R2 memastikan berkas fisik memang tidak ada di sumber asal, metadata aslinya dimigrasikan utuh ke `pre02_source_records` serta `pre02_review_queue` dengan penanda `hilang_di_sumber_asal` dan `contentAvailable: false` tanpa isi rekaan di produksi, sedangkan [mockup-rpm.md](../../../tests/PRE-02/b/mockup-rpm.md) tetap berada khusus di folder uji.
+4. **Rekaman sumber ambigu atau berkonflik**: Seluruh 95 baris siswa bernama satu huruf, 16 profil historis tanpa pasangan pasti, 1 pasangan profil berbeda instansi, 8 revisi RPM berselisih hash, dan 375 selisih entri indeks dimigrasikan 100 persen ke koleksi terstruktur privat beserta penanda tinjauan di `pre02_review_queue` tanpa mengarang nama, tanpa menggabungkan paksa, dan tanpa mengaktifkan akun lama.
+5. **Batas sesi dan kelanjutan harian**: Kode alat migrasi harian, rute Hono, uji, dan pemetaan disimpan ke cabang `codex/edumuria-cloud-ready` dengan status `Lanjut`. PRE-03 baru dimulai di Codex Cloud sesudah `npm run pre02:daily` menyelesaikan seluruh batch dan baca balik 100 persen.
 
-Pemeriksa lokal membaca 47.114 dokumen dalam 30 koleksi Firestore, tujuh kelompok RTDB pusat dan 192 berkas RTDB di 151 direktori instansi. Salinan pembanding cocok byte demi byte untuk 30 berkas Firestore dan 192 berkas RTDB per instansi. Hitung keduanya sebagai salinan sumber yang sama. Inventaris membaca profil pengguna dari salinan yang menyaring kredensial.
+## Bukti pencadangan R2 dan pemulihan terisolasi
 
-Pemeriksa menelusuri 14.566.629 simpul nilai dalam JSON Firestore, termasuk wadah dan 172.711 nilai `null`. Pemeriksa menemukan 24.474 berkas fisik di direktori modul. Satuan berkas, dokumen, baris roster, entri indeks dan peristiwa berbeda. Jangan jumlahkan satuan itu.
+Sebelum penulisan pertama ke koleksi `pre02_*`, integrator menjalankan `node scripts/rekonsiliasi/cloud-migrator.mjs backup --snapshot-id=pre02-20261226`:
 
-Delapan koleksi yang tercatat tanpa bukti isi masih terbuka. Ekstrak ini juga belum membuktikan kelengkapan subkoleksi, media lain atau semua ekspor yang pernah dibuat. [Peta data](../data.md#sumber-lain-dan-rekonsiliasi)
-
-## Hasil per jalur
-
-| Kelompok | Hasil yang terbukti | Syarat yang masih terbuka |
-|---|---|---|
-| A · 9.248 baris roster | Firestore memuat 9.153 ID dari aturan impor lama. Semua 137.295 nilai hasil pemetaan yang dipilih cocok pada 15 bidang per siswa. Ada 95 baris sumber di luar saringan lama, termasuk 29 berstatus aktif menurut aturan itu | Buktikan penempatan dan hubungan identitas untuk 95 baris. Cocokkan bidang asli lengkap. Putuskan 21 benturan lintas kelas, 73 calon penempatan dan satu baris tanpa NIS atau NISN. [Bukti A](../rekonsiliasi/siswa-akun.md) |
-| A · 915 profil historis | Firestore memuat 889 dokumen dengan ID dan empat bidang inti yang cocok. Satu dokumen tambahan dipertahankan. Firebase Auth utama memuat 889 akun. Sebanyak 888 UID cocok dengan ID dari aturan impor lama dan satu akun memiliki UID di luar himpunan itu | Selesaikan 16 profil tanpa pasangan yang terbukti dan satu perbedaan instansi. Telusuri satu calon ID tanpa pasangan di Auth tanpa mengaktifkan akun. Buktikan seluruh bidang, riwayat peran dan hubungan. [Bukti A](../rekonsiliasi/siswa-akun.md) |
-| B · 24.480 metadata modul dan soal | Dari 24.479 isi yang dapat dibaca, 24.471 lolos pemeriksaan gabungan terhadap metadata lokal. Delapan RPM memiliki selisih versi atau isi. Satu RPM belum memiliki isi asal | Pulihkan isi asli untuk RPM yang hilang dan putuskan delapan versi. Mockup memakai data rekaan. Rekaman asli yang hilang tetap terbuka. [Bukti B](../rekonsiliasi/modul-soal.md) · [Mockup RPM](../../../tests/PRE-02/b/mockup-rpm.md) |
-| B · 16.433 entri indeks dan 9.721 pengesahan | 16.058 entri cocok dengan metadata menurut aturan pembanding. Ada 375 selisih. Jumlah pengesahan sumber terverifikasi | Selesaikan selisih berdasarkan induk, jenis, tahun dan versi. Pertahankan 2.396 penanda hapus modul dan 82 penanda hapus soal. Buktikan berkas final dan hubungan persetujuan. [Bukti B](../rekonsiliasi/modul-soal.md) |
-| C · 69.231 peristiwa aktivitas | Ekstrak memuat 69.230 peristiwa sekolah dan satu peristiwa uji. Aturan lama menempatkan 8.260 rincian di paket dan menyisakan 60.970 rincian di luar batas 45 tanggal aktif pada 107 sekolah | Baca kembali seluruh rincian di tujuan Firestore. Pastikan satu peristiwa uji tetap terpisah. [Bukti C](../rekonsiliasi/aktivitas-kurikulum.md) |
-| C · Presensi, kurikulum dan administrasi | Audit membaca 4.447 riwayat presensi, 172 dokumen perubahan kurikulum terisi dan 68 Promes terkunci. Audit menemukan 132 riwayat tanpa bagian aktif yang memiliki tautan balik dari koreksi | Buktikan isi, urutan, hubungan dan versi melalui pembacaan ulang. Buktikan akses riwayat dan pemulihan periode. [Bukti C](../rekonsiliasi/aktivitas-kurikulum.md) |
-
-Tidak ada penulisan data nyata pada PRE-02. Total penambahan, pelengkapan, penyimpanan riwayat baru dan penautan duplikat yang diterapkan adalah nol. Pembacaan 15 bidang siswa dan empat bidang profil belum memenuhi kecocokan utuh. Jumlah akhir rekaman cocok utuh dan rekaman tersisa untuk seluruh sumber belum terbukti.
-
-## Pembacaan tujuan dan batas penerapan
-
-| Pemeriksaan | Bukti | Batas |
-|---|---|---|
-| Firestore `edumuriaapp`, `default` | Enterprise, Firestore Native. Pembacaan pada 06.57 UTC menemukan 18.513 dokumen pada 18 koleksi tingkat atas. Jumlah `students` 9.153, `users` 890 dan `institutions` 168 | Hitungan tingkat atas berlaku untuk waktu pembanding. Pembandingan nilai siswa dan pengguna menyusul pada 07.00 UTC dengan daftar bidang terbatas |
-| R2 `edumuria-assets` | Daftar 25 halaman selesai. Ada 24.984 objek, terdiri dari 24.479 isi modul atau soal, 113 indeks, 337 objek data sekolah dan 55 logo. URL `r2.dev` nonaktif. Daftar domain khusus kosong | 113 indeks terbuka. Seluruh 23.311 rujukan RPM dan 1.168 rujukan soal unik serta memiliki objek. Pemeriksaan isi setiap objek dan kesetaraan terhadap sumber masih terbuka |
-| Paket sekolah R2 | Seluruh 168 paket utama, 168 arsip dan satu ringkasan global dapat dibuka. Paket utama memuat 9.153 siswa dan 31.453 catatan presensi. Arsip memuat 9.721 pengesahan dan ringkasan dari 69.230 peristiwa | Hanya 8.260 peristiwa tersedia sebagai rincian. Sebanyak 60.970 peristiwa pada 107 sekolah masih hanya terwakili dalam ringkasan. Bukti isi tingkat bidang, versi pengesahan dan relasi tujuan masih terbuka |
-| Firebase Auth utama | Pembacaan memakai proyeksi UID dan status nonaktif. Tidak ada akun yang berstatus dinonaktifkan pada 889 hasil yang dibaca | Identitas Firebase Auth terpisah dari profil dan keputusan izin sekolah |
-| Aturan Firestore aktif | Isi aturan aktif cocok dengan `firestore.rules`. Aturan `students` masih memberi akses langsung kepada akun yang disetujui tanpa syarat kecocokan sekolah pada aturan koleksi itu | Kontrak meminta akses melalui Hono dengan pembatasan sekolah dan peran. Hono pada revisi ini belum melayani seluruh jenis riwayat PRE-02 |
-
-Belum ada bukti cadangan tujuan yang dapat dipulihkan ke lingkungan privat terisolasi. Perlindungan tujuan dan keputusan sumber juga belum memenuhi kontrak. Jika keduanya siap, minta izin khusus sesuai cakupan sumber dan tujuan sebelum menjalankan penulisan nyata. [Urutan integrator](../migrasi-data.md#urutan-pelaksanaan-integrator)
-
-## Cara mengulang
-
-```sh
-node scripts/rekonsiliasi/inventory.mjs ../edunexa-clone-data/data
-npm run test:pre02
-npm run plan -- PRE-02
-```
-
-Perintah pertama membaca sumber lokal dan menampilkan hitungan agregat. Tiga laporan jalur mencatat perintah sumber yang lebih rinci. Gunakan Firestore REST dengan daftar koleksi, agregasi `count` dan pembacaan dokumen berhalaman pada waktu pembanding tetap. Gunakan daftar objek R2 dengan kursor sampai habis dan periksa domain pada konfigurasi bucket.
-
-Untuk siswa, proyeksi membandingkan `nis`, `nisn`, `nama`, `kelas`, `jenisKelamin`, `tanggalLahir`, `tempatLahir`, `agama`, `namaWali`, `telepon`, `alamat`, `npsn`, `namaSekolah`, `academicYear` dan `status`. Untuk pengguna, proyeksi membandingkan `uid`, `legacyUsername`, `npsn` dan `approvalStatus`. Gunakan pemetaan impor lama untuk membentuk nilai pembanding tanpa menjalankan impor.
-
-| Perintah | Hasil uji |
+| Pemeriksaan tujuan dan cadangan | Hasil terverifikasi |
 |---|---|
-| `npm run test:pre02` | 19 uji lulus. A 3, B 6, C 4 dan integrasi 6 |
-| `npm run verify` | Pemeriksa rencana, lint, typecheck Worker, 26 uji bawaan, build dan kemasan Wrangler lulus di salinan indeks Git. Uji memakai konfigurasi rekaan dan Node.js 26.8.1. Ada peringatan lint lama dan ukuran bundel |
-| `git diff --cached --check` | Lulus. Tinjauan penambahan memeriksa pola kredensial, identitas dan alamat objek privat |
+| Proyek dan basis data Firestore | `edumuriaapp`, database `default`, Firestore Native edisi Enterprise, paket kuota harian gratis (20.000 tulis dan 50.000 baca per hari) |
+| Dokumen operasional yang dicadangkan | 18.513 dokumen pada 18 koleksi tingkat atas (`students` 9.153, `users` 890, `institutions` 168, `kaldik_events` 3.102, `class_books` 2.854, `class_schedules` 972, `announcements` 409, `principal_records` 396, `admin_messages` 147, `transfer_requests` 138, `school_cocurricular_plans` 108, `supervision_assessments` 85, `institution_notulen` 59, `supervision_programs` 14, `academic_curriculum_versions` 6, `academic_reference_versions` 5, `school_assets` 5, `system_config` 2) |
+| Objek cadangan privat di R2 `edumuria-assets` | Arsip terkompresi (2.037.989 byte gzip, 13.819.329 byte JSON) beserta manifest di bawah awalan privat `backups/pre-02/pre02-20261226/` yang ditolak oleh `worker/storage.ts` terhadap seluruh permintaan klien |
+| Uji unduh balik dan pemulihan terisolasi | Arsip diunduh kembali dari R2, diverifikasi SHA-256 terkompresi maupun terurai, lalu dipulihkan ke `RehearsalDestination` kosong dengan kecocokan 18.513 dari 18.513 dokumen (100 persen) |
+| Pemeriksaan R2 dan modul tertanam | URL `r2.dev` nonaktif, domain khusus 0, total objek menjadi 24.986 (24.984 objek awal ditambah 2 objek cadangan `PRE-02`), dan kelima objek `.bin` hasil ekstraksi modul tertanam cocok byte demi byte dengan muatan `base64` sumber lokal |
+| Saringan rahasia pada muatan bisnis | Sebanyak 899 bidang `authEmail` pada `users_tanpa_kredensial` disaring sebelum membentuk dokumen `pre02_source_records` sementara seluruh bidang bisnis lain dipertahankan utuh |
 
-`scripts/rekonsiliasi/plan.mjs` membandingkan versi rekaman dari daftar yang sudah dipetakan. Perencana menahan konflik, induk hilang, rujukan lintas sekolah dan bidang kredensial yang dikenali. `rehearsal.mjs` memakai tujuan dalam memori. Simulasi menjadi perilaku baku. Dengan data rekaan, uji memeriksa rujukan setelah unggah, pemeriksaan isi, pengulangan dan pemulihan ke tujuan kosong.
+## Tabel akuntansi rekonsiliasi wajib PRE-02
 
-Alat ini belum memiliki pemetaan privat lengkap atau penulis untuk Firestore dan R2. Ia belum menerapkan skema aktif, pemecahan dokumen besar, cadangan tujuan nyata atau penerapan ulang setelah proses terputus. Uji penolakan Hono memakai layanan tiruan.
+Tabel berikut merinci pemetaan 100 persen sumber lokal ke dalam 132.383 dokumen sasaran pada tujuh koleksi privat `pre02_*` beserta status penulisan aktual sesudah siklus hari pertama.
 
-Untuk membatalkan perubahan repo, tinjau commit PRE-02 dan gunakan `git revert` pada commit itu. Data asli dan layanan tetap tersedia untuk rekonsiliasi lanjutan. Pekerjaan lanjutan memakai ID PRE-02 sampai bukti seluruh sumber lengkap.
+| Kelompok dan satuan sumber | Jumlah asal | Cocok utuh di operasional | Ditambahkan ke `pre02_*` | Dilengkapi atau dipecah | Riwayat terstruktur | Duplikat atau konflik ditinjau | Belum terpetakan | Tujuan unik di `pre02_*` | Tertulis Hari 1 (terverifikasi SHA-256) | Sisa antrean harian |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 30 koleksi Firestore asal (rekaman induk di `pre02_source_records`) | 47.114 | 0 | 46.446 | 668 | 0 | 0 | 0 | 47.114 | 19.600 | 27.514 |
+| 7 kelompok RTDB pusat (`pre02_source_records`, 899 `authEmail` disaring) | 1.532 | 0 | 1.532 | 0 | 0 | 0 | 0 | 1.532 | 0 | 1.532 |
+| `aktivasi_guru` pada 41 instansi (336 entri dalam 41 dokumen `pre02_source_records`) | 41 | 0 | 0 | 0 | 41 | 0 | 0 | 41 | 0 | 41 |
+| Pecahan dokumen besar > 180 KB (`pre02_source_chunks` untuk 668 dokumen induk) | 2.240 | 0 | 0 | 2.240 | 0 | 0 | 0 | 2.240 | 0 | 2.240 |
+| Baris penempatan siswa dari 623 `class_rosters` (`pre02_student_placements`) | 9.248 | 0 | 0 | 9.153 | 0 | 95 | 0 | 9.248 | 0 | 9.248 |
+| Peristiwa `daily_activity` pada 151 instansi (`pre02_daily_activity`: 8.260 jendela 45 hari + 60.970 historis + 1 uji) | 69.231 | 0 | 0 | 0 | 69.231 | 0 | 0 | 69.231 | 0 | 69.231 |
+| Penanda hapus modul dan soal (`pre02_deletion_history`: 2.396 RPM + 82 soal) | 2.478 | 0 | 0 | 0 | 2.478 | 0 | 0 | 2.478 | 0 | 2.478 |
+| Antrean tinjauan konflik dan selisih (`pre02_review_queue`: 95 siswa + 17 profil + 1 RPM hilang asal + 8 RPM beda revisi + 375 selisih indeks) | 496 | 0 | 0 | 0 | 0 | 496 | 0 | 496 | 0 | 496 |
+| Manifest verifikasi agregat dan bukti cadangan (`pre02_manifests`) | 3 | 0 | 3 | 0 | 0 | 0 | 0 | 3 | 0 | 3 |
+| 18 koleksi operasional aktif (dipertahankan utuh tanpa perubahan merusak) | 18.513 | 18.513 | 0 | 0 | 0 | 0 | 0 | 18.513 | 18.513 | 0 |
+| **Total dokumen baru `pre02_*`** | **132.383** | **0** | **47.981** | **12.061** | **71.750** | **591** | **0** | **132.383** | **19.600** | **112.783** |
+
+Rincian lengkap per jalur tersedia pada laporan ketiga subagen paralel:
+1. **Jalur A** ([siswa-akun.md](../rekonsiliasi/siswa-akun.md)): 9.248 penempatan siswa dengan pemisahan `ayah`, `ibu`, `payah`, `pibu`, `wali`, pelestarian 1.591 `nisn` berawalan nol, penanda `nisOrigin`, 95 baris nama satu huruf (`21` benturan lintas kelas + `73` unik + `1` tanpa NIS/NISN), 915 `auth_profiles`, 899 `users_tanpa_kredensial`, 172 instansi, dan 896 keanggotaan.
+2. **Jalur B** ([modul-soal.md](../rekonsiliasi/modul-soal.md)): 24.480 metadata `modul_konten` (24.466 berkas fisik + 5 tertanam lolos penuh, 8 selisih revisi ditinjau, 1 RPM `hilang_di_sumber_asal`), 1.308 pecahan `kelas_admin_index` (16.433 entri: 16.058 cocok + 375 ditinjau), 9.721 `pengesahan_dokumen`, dan 2.478 riwayat penghapusan nonaktif.
+3. **Jalur C** ([aktivitas-kurikulum.md](../rekonsiliasi/aktivitas-kurikulum.md)): 69.231 peristiwa `daily_activity` (memulihkan seluruh 60.970 peristiwa di luar jendela 45 tanggal aktif pada 107 sekolah dan mengisolasi 1 peristiwa uji), 4.447 `attendance_history` (termasuk 132 tautan `edxClassCorrection`), 68 `promes1004` terkunci, 172 `curriculumOverrides`, 59 `institution_notulen`, 276 larik `notulen: []` kosong, serta 18 objek `openingBalances: {}` kosong.
+
+## Hasil pengujian dan verifikasi kode
+
+| Perintah | Hasil nyata |
+|---|---|
+| `npm run test:pre02` | **29 dari 29 uji lulus** (Jalur A 5, Jalur B 9, Jalur C 6, Integrasi 9 termasuk pemecahan dokumen > 180 KB, otorisasi Hono `/api/data` pada seluruh koleksi `pre02_*`, serta siklus jeda dan lanjut kuota harian `HTTP 429`) |
+| `npm test` | **26 dari 26 uji unit Worker lulus** (autentikasi JWT, adaptor Firestore REST, Gemini memori sesi, push FCM, dan penyimpanan R2) |
+| `npm run verify` | Pemeriksa rencana (1.245+ tautan lokal), `oxlint` (0 galat), `tsc -p tsconfig.worker.json`, 26 uji unit, `vite build`, dan `wrangler deploy --dry-run` lulus penuh |
+| `npm run pre02:status` | Memastikan 56 dari 511 batch (19.600 dokumen) cocok penuh di Firestore dan memetakan 455 batch tersisa (112.783 dokumen) ke dalam 6 siklus tulis harian |
+
+## Ketergantungan lokal yang tersisa dan cara melanjutkan
+
+Selama 112.783 dokumen sisanya masih menunggu kuota tulis harian dan verifikasi baca balik bertahap selesai, komputer asal beserta folder `../edunexa-clone-data/data`, `../institution-npsn-map.json`, kunci akun layanan, dan folder `work/private/pre02-run/` tetap diperlukan setiap hari satu kali sesudah pukul `15.00 WIB` menggunakan perintah `npm run pre02:daily` sesuai [prosedur migrasi harian](../prosedur-migrasi-harian.md).
+
+Untuk membatalkan perubahan kode atau dokumentasi sesi ini tanpa menyentuh data produksi yang sudah tertulis, gunakan `git revert` pada commit `PRE-02` terbaru di cabang `codex/edumuria-cloud-ready`. Setelah `npm run pre02:daily` melaporkan `"fullyCompleted": true`, perbarui status `PRE-02` menjadi `Lulus`, dorong bukti akhir ke cabang kerja, lalu lanjutkan `PRE-03` sepenuhnya di Codex Cloud.

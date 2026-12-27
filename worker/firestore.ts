@@ -7,7 +7,16 @@ export type Change = {
   data?: RecordData
   version?: string
 }
-type Query = { npsn?: string; dummy?: boolean; order?: string; dir?: 'asc' | 'desc'; limit: number }
+type Query = {
+  npsn?: string
+  dummy?: boolean
+  sourceGroup?: string
+  parentId?: string
+  actorKey?: string
+  order?: string
+  dir?: 'asc' | 'desc'
+  limit: number
+}
 type Fields = Record<string, Value>
 type Value = {
   stringValue?: string
@@ -170,6 +179,15 @@ export function firestore(project: string, database: string, token: string) {
       } })
       if (query.dummy !== undefined) filters.push({ fieldFilter: {
         field: { fieldPath: 'isDummy' }, op: 'EQUAL', value: { booleanValue: query.dummy },
+      } })
+      if (query.sourceGroup !== undefined) filters.push({ fieldFilter: {
+        field: { fieldPath: 'sourceGroup' }, op: 'EQUAL', value: { stringValue: query.sourceGroup },
+      } })
+      if (query.parentId !== undefined) filters.push({ fieldFilter: {
+        field: { fieldPath: 'parentId' }, op: 'EQUAL', value: { stringValue: query.parentId },
+      } })
+      if (query.actorKey !== undefined) filters.push({ fieldFilter: {
+        field: { fieldPath: 'actorKey' }, op: 'EQUAL', value: { stringValue: query.actorKey },
       } })
       const structuredQuery = {
         from: [{ collectionId: segment(collection) }], limit: query.limit,

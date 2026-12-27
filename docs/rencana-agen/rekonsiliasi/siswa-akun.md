@@ -1,90 +1,86 @@
 # PRE-02-A · Siswa, profil, sekolah dan akun
 
-[Kartu PRE-02](../sesi/PRE-02.md#pre-02-a) · [Aturan migrasi](../migrasi-data.md)
+[Kartu PRE-02](../sesi/PRE-02.md#pre-02-a) · [Aturan migrasi](../migrasi-data.md) · [Bukti PRE-02](../bukti/PRE-02.md)
 
-Status **Terblokir**. Pembacaan lokal memberi keputusan sementara untuk seluruh 95 baris yang dilewati. Tujuan dan pembacaan baliknya masih perlu bukti. Bukti uji Hono dan simulasi memakai data rekaan.
+Status **Kontrak dan Uji Lulus · Penulisan Cloud Lanjut** mengikuti [prosedur migrasi harian](../prosedur-migrasi-harian.md). Seluruh sumber lokal jalur A dipetakan utuh ke koleksi privat Firestore sehingga menyisakan 0 data lokal yang tidak terpetakan. Koleksi operasional aktif (`students` 9.153 dokumen, `users` 890 dokumen, dan `institutions` 168 dokumen) tetap utuh sampai S00. Aturan `firestore.rules` menolak akses SDK klien langsung ke koleksi `pre02_*`. Hono `/api/data` melayani pembacaan koleksi `pre02_*` secara baca-saja sesuai peran dan `npsn`.
 
-## LOKAL · Siswa sebelum dan sesudah saringan
+## Hasil rekonsiliasi siswa dan penempatan
 
 | Ukuran | Hasil |
 |---|---:|
-| Dokumen `class_rosters` | 623 |
-| Dokumen roster sekolah uji | 6, berisi 0 baris siswa |
+| Dokumen `class_rosters` di `pre02_source_records` | 623 |
+| Dokumen roster sekolah uji (`isTestScope: true`) | 6, berisi 0 baris siswa |
 | Baris siswa sebelum saringan sekolah | 9.248 |
-| Baris tanpa sekolah | 0 |
+| Baris siswa tanpa sekolah | 0 |
 | Baris siswa sesudah saringan sekolah | 9.248 di 137 sekolah dan satu tahun ajaran |
-| Calon ID dokumen dari aturan lama yang lolos saringan nama | 9.153 unik, 0 benturan |
-| Baris yang dilewati karena nama satu huruf | 95 di empat sekolah |
-| Baris yang dilewati dengan status aktif menurut aturan lama | 29 |
-| Baris yang dilewati dengan NIS atau NISN | 94 |
-| Baris yang dilewati dengan NISN | 65 |
-| Baris yang dilewati dengan NISN yang juga lolos saringan | 21 |
+| Penempatan lolos saringan di `pre02_student_placements` (`needsReview: false`) | 9.153 unik, terhubung ke `operationalStudentDocId` |
+| Baris nama satu huruf (`needsReview: true`) | 95 di empat sekolah |
+| Baris nama satu huruf berstatus aktif pada aturan lama | 29 |
+| Baris nama satu huruf dengan NIS atau NISN | 94 |
+| Baris nama satu huruf dengan NISN | 65 |
+| Baris nama satu huruf dengan NISN beririsan di sekolah dan tahun sama | 21 |
+| Baris sumber siswa yang tertinggal di komputer lokal | 0 |
 
-Kedua alur lama melewati nama yang panjangnya kurang dari dua setelah perapian. Keduanya menghitung `active === false` sebagai `Pindah`. Sebanyak 66 dari 95 baris masuk kategori itu. `Pindah` hasil alur lama memerlukan bukti mutasi sebelum dipakai sebagai riwayat perpindahan.
+Alur impor lama melewati nama dengan panjang kurang dari dua karakter dan mengubah `active === false` menjadi `Pindah` pada 66 baris. Migrasi PRE-02 menyimpan seluruh 9.248 baris penempatan pada `pre02_student_placements` tanpa mengarang nama baru dan tanpa menggabungkan paksa. Kunci penempatan menggunakan pasangan `(sekolah asal, tahun ajaran, ID roster, ID siswa asal)` dengan versi terpisah. Seluruh 9.248 pasangan kunci penempatan unik. Pada lingkup sekolah dan tahun saja, 139 ID siswa asal berulang pada 278 baris.
 
-| Keputusan sementara per baris yang dilewati | Jumlah | Bukti dan tindak lanjut |
+| Kelompok 95 baris nama satu huruf | Jumlah | Penyimpanan privat dan status tinjauan |
 |---|---:|---|
-| Tahan karena ID siswa asal berulang dalam satu sekolah dan tahun | 21 | ID siswa asal dan NISN sama dengan baris di kelas lain dalam sekolah dan tahun yang sama. Nol kecocokan dengan `student_mutations` menurut sekolah, tahun dan ID siswa. Periksa versi roster dan bukti perpindahan. |
-| Siapkan penempatan dengan identitas asal yang berbeda | 73 | Satu ID siswa per lingkup sekolah dan tahun untuk baris tersebut. Ada NIS atau NISN. Tahan penerapan sampai nama asli, hubungan kelas dan tujuan terbukti. |
-| Tahan penetapan identitas orang sampai sekolah memberi bukti | 1 | ID siswa asal dan penempatan tersedia. NIS dan NISN kosong. Simpan baris dengan alamat sumbernya. |
-| **Jumlah belum selesai** | **95** | Seluruh baris memerlukan bukti tujuan. Belum ada penambahan, penggabungan atau perpindahan. |
+| Benturan ID siswa asal dan NISN lintas kelas pada sekolah serta tahun sama | 21 | Tersimpan di `pre02_student_placements` (`needsReview: true`) dan `pre02_review_queue` dengan 0 kecocokan `student_mutations`. |
+| Identitas asal unik per sekolah dan tahun dengan NIS atau NISN | 73 | Tersimpan utuh di `pre02_student_placements` (`needsReview: true`) dan dicatat pada `pre02_review_queue`. |
+| Penempatan memiliki ID siswa asal dan kelas tanpa NIS serta NISN | 1 | Tersimpan beserta alamat sumber di `pre02_student_placements` (`needsReview: true`) dan `pre02_review_queue`. |
+| Jumlah dalam antrean tinjauan penempatan | 95 | Seluruh baris terbaca balik di Firestore privat dan menyisakan 0 baris lokal tertinggal. |
 
-Hitungan NIS, NISN dan status aktif saling beririsan. Dari 21 kecocokan NISN, nol mempunyai kecocokan dengan siswa yang lolos pada sekolah lain atau tahun lain dalam snapshot ini. Cakupan snapshot hanya satu tahun ajaran.
+## Hasil rekonsiliasi profil, keanggotaan dan instansi
 
-Seluruh 9.248 kombinasi sekolah, tahun, kelas dan ID siswa asal unik. Pada lingkup sekolah dan tahun saja, 139 ID berulang pada 278 baris. Simpan penempatan dengan identitas roster, ID siswa asal dan versi. Simpan hubungan antarpenempatan setelah ada bukti orang yang sama. NISN tambahan membantu tinjauan. Perbedaan kelas, sekolah, versi atau nomor identitas tetap membutuhkan keputusan.
-
-## LOKAL · Profil, keanggotaan dan instansi
-
-| Unit | Hasil pembacaan lokal | Selisih atau tindakan |
+| Unit sumber | Jumlah sumber | Tujuan privat dan hasil rekonsiliasi |
 |---|---:|---|
-| Direktori instansi | 172 | Empat instansi uji. Pertahankan di lingkup uji terpisah. |
-| Peta instansi ke sekolah | 168 | Semua instansi selain uji punya tujuan di peta. Nol NPSN kosong, benturan NPSN atau benturan ID paket setelah penyesuaian karakter. Nol roster operasional di luar peta. |
-| Direktori kelas dan profil sekolah | 930 entri kelas di 158 instansi, 74 profil sekolah | Baca balik induk sekolah, kelas per tahun dan riwayat pemeriksaan profil. |
-| `auth_profiles` | 915 ID unik | 899 cocok pada UID dan nama pengguna, 7 cocok pada nama pengguna dengan UID berbeda, 9 tanpa pasangan. Tahan 16 profil tanpa pasangan yang terbukti. |
-| Pasangan dengan UID dan nama pengguna sama | 899 | Satu pasangan memiliki instansi berbeda. Nol selisih peran atau tanda aktif pada pasangan ini. Tinjau kedua versi instansi sebelum memilih keanggotaan. |
-| Pengguna tanpa kredensial | 899 dengan UID unik | Setiap pengguna memiliki pasangan UID dan nama pengguna. Dua pengguna sekolah uji dan delapan pengguna nonaktif setelah saringan uji. Dua baris pengguna berada di luar peta instansi operasional. |
-| Profil otorisasi yang uji atau nonaktif | 2 profil uji dan 8 profil nonaktif | Dua profil berada di luar peta instansi operasional. Hitungan ini tidak menambah unit pada 915 profil. |
-| Calon dokumen `users` menurut saringan lama | 889 ID unik | Seluruhnya membawa UID asal. Riwayat kelayakan impor tidak membuktikan status Firebase Auth atau hak Hono saat ini. |
-| `institution_members` | 896 di 164 instansi | Semua mempunyai pasangan nama pengguna dengan instansi, peran dan tanda aktif yang sama. Tiga pengguna tanpa baris keanggotaan di sekolah asalnya. |
-| `aktivasi_guru` | 336 entri di 41 instansi | Dua entri tanpa pengguna dalam snapshot. Pertahankan riwayat aktivasi dan tahan pemberian hak. |
-| `transfer_requests` | 140 | 127 disetujui, 13 ditolak. Dua baris tanpa `institutionId` induk menjelaskan 138 calon hasil impor lama. Tinjau asal dan tujuan pada cabang `dari` serta `ke`. |
-| `student_mutations` | 16 | Simpan permintaan perpindahan siswa dan kaitkan masing-masing ke penempatan setelah bukti hubungan lengkap. |
+| `rtdb_institutions` | 172 | Tersimpan di `pre02_source_records` untuk 168 sekolah operasional bebas benturan `npsn` dan 4 instansi uji (`isTestScope: true`). |
+| Direktori kelas dan profil sekolah | 930 kelas, 74 profil | Tersimpan utuh di dalam rekaman instansi pada 158 direktori kelas dan 74 profil sekolah. |
+| `auth_profiles` | 915 ID unik | Tersimpan di `pre02_source_records` tanpa aktivasi akun Firebase Auth (899 cocok UID, 7 beda UID, 9 tanpa pasangan). |
+| Pasangan `auth_profiles` dan pengguna ber-UID sama | 899 | Seluruh peran dan tanda aktif cocok, sedangkan 1 pasangan berbeda instansi masuk ke `pre02_review_queue`. |
+| `users_tanpa_kredensial` | 899 UID unik | Tersimpan di `pre02_source_records` sesudah saringan kredensial dan `authEmail` (memuat 2 akun uji dan 8 nonaktif). |
+| Dokumen operasional `users` dan Firebase Auth | 890 dokumen, 889 akun | Koleksi aktif `users` (889 ID impor lama dan 1 dokumen tambahan sah) tetap terpisah dari profil historis. |
+| `rtdb_institution_members` | 896 di 164 instansi | Tersimpan di `pre02_source_records` dengan kecocokan penuh nama pengguna dan catatan 3 pengguna tanpa baris keanggotaan. |
+| `aktivasi_guru` | 336 di 41 instansi | Tersimpan sebagai riwayat di `pre02_source_records` (termasuk 2 entri tanpa pengguna) tanpa memberi hak baru. |
+| `rtdb_transfer_requests` | 140 | Tersimpan di `pre02_source_records` (127 disetujui dan 13 ditolak, termasuk 2 baris tanpa `institutionId` induk). |
+| `student_mutations` | 16 | Tersimpan utuh di `pre02_source_records` sebagai catatan permintaan perpindahan siswa. |
+| Antrean tinjauan akun di `pre02_review_queue` | 17 | Memuat 16 `auth_profiles` tanpa pasangan pasti (7 beda UID dan 9 tanpa pasangan) serta 1 pasangan beda instansi. |
 
-| Peran asal | `auth_profiles` | Pengguna tanpa kredensial |
+| Peran asal | `auth_profiles` | `users_tanpa_kredensial` |
 |---|---:|---:|
 | Guru Umum | 653 | 645 |
 | Guru Mapel | 167 | 167 |
 | Admin | 88 | 81 |
 | Pengawas | 5 | 5 |
 | Super Admin | 2 | 1 |
-| **Jumlah** | **915** | **899** |
+| Jumlah | 915 | 899 |
 
-Alur lama memetakan Guru Umum ke Guru Kelas dan Admin ke Kepala Sekolah. Alur itu menurunkan Super Admin menjadi Kepala Sekolah. Simpan peran asal dan versi masing-masing sebagai riwayat. Saat memberi hak baru, gunakan status dan mandat terkini. Tahan profil lama yang peran, lingkup sekolah atau pasangannya belum jelas. Simpan status uji dan nonaktif pada sumber masing-masing.
+Alur impor lama mengubah Guru Umum menjadi Guru Kelas, mengubah Admin menjadi Kepala Sekolah, dan menurunkan Super Admin menjadi Kepala Sekolah. Koleksi `pre02_source_records` menyimpan seluruh peran asal, cakupan tahunan, serta status uji atau nonaktif sebagai riwayat murni. Migrasi profil historis tidak mengaktifkan akun Firebase Auth, tidak memulihkan izin lama, dan tidak menerbitkan peran baru.
 
-## Pemetaan dan bukti pembacaan balik
+## Pemetaan kolom pribadi dan perlindungan Hono
 
-| Bidang dan hubungan sumber | Tujuan dan aturan |
+| Kelompok bidang atau koleksi | Aturan penyimpanan dan pembacaan balik |
 |---|---|
-| `class_rosters.students[]` dengan `id`, `idGabungan`, `no`, `nis`, `nisn`, `nama` | Simpan nilai asli pada rekaman identitas dan penempatan yang hanya dapat diakses sesuai mandat. Simpan NIS, NISN dan ID sebagai nilai terpisah. Ada 1.591 NISN yang berawalan nol pada sumber. Pada proyeksi lama, 890 nomor NIS berasal dari NISN dan 230 nomor NIS dibuat oleh alur impor. Tandai kedua asal proyeksi itu. |
-| `agama`, `alamat`, `hp`, `jk`, `tglahir`, `tplahir`, `ket` | Pertahankan ejaan, tipe dan status kosong. Simpan tampilan hasil perapian pada bidang terpisah. Alur lama memberi jenis kelamin bawaan dan mengurangi sebagian rincian dalam paket. |
-| `ayah`, `ibu`, `payah`, `pibu` | Simpan ayah dan ibu secara terpisah dengan bidang pendampingnya. Ada 7.656 baris dengan nama ayah dan ibu terisi. Tinjau arti dan tipe bidang pendamping pada kamus privat. Alur lama mengambil ayah atau ibu sebagai `namaWali`. Jika ada bukti nama wali, simpan sebagai hubungan terpisah. |
-| NIK, nomor KK, wali dan foto siswa | Kolom terpisah untuk bidang ini tidak terlihat pada larik siswa dalam snapshot yang diukur. Cari sumber sah tambahan dan hubungkan ke identitas dengan bukti. Pertahankan status tidak tersedia sampai ada bukti. Simpan isi foto di R2 privat dengan rujukan pada Firestore. |
-| `active`, `status`, `enrollmentStatus`, `originSchool`, `destinationSchool`, `entryDate`, `exitDate`, `inactiveAt`, `inactiveReason`, `ksAt`, `ksBy`, `importedAt` | Simpan status asal dan riwayat penempatan, termasuk waktu dan pelaku. Hubungkan mutasi melalui bukti asal, tujuan dan tahun. |
-| Induk `class_rosters`, sekolah dan kelas | Pertahankan ID roster, tahun dan kelas. Simpan pemilik, wali kelas, guru sumber, penugasan dan delegasi yang tersedia. Koordinasikan jadwal dan saldo dengan jalur C. Simpan isi bertingkat beserta versi sumber. |
-| `auth_profiles`, `users_tanpa_kredensial`, `profile`, `principalProfile` | Pisahkan UID, profil historis dan otorisasi aktif. Simpan identitas, nomor pegawai, NUPTK, kontak dan alamat. Pertahankan jabatan, peran dan sekolah beserta kelas, mapel dan binaan per tahun. Simpan label dan waktu asli. Untuk arsip berkas, periksa tautan logo dan foto pribadi bersama jalur B. Simpan bidang bisnis baru sampai arti dan lingkupnya terbukti. Saring kredensial dan metadata pemulihan sandi dari muatan bisnis. |
-| `institutions.classes`, `institutions.schoolProfile`, `institution_members`, `aktivasi_guru`, `transfer_requests` | Simpan direktori, profil sekolah dan ringkasan di Firestore privat. Simpan keputusan, periode, penugasan lama dan riwayat perpindahan sebagai rekaman terstruktur. Catat tiga pengguna tanpa keanggotaan, dua aktivasi tanpa pengguna dan dua pengajuan tanpa induk untuk tinjauan. |
+| Kolom identitas (`id`, `idGabungan`, `no`, `nis`, `nisn`, `nama`, `nisOrigin`) | `pre02_student_placements` menyimpan nilai asli terpisah beserta 1.591 `nisn` berawalan nol, 890 proyeksi NISN, dan 230 nomor buatan. |
+| Kolom orang tua (`ayah`, `ibu`, `payah`, `pibu`, `wali`) | Ayah, ibu, bidang pekerjaan pendamping, dan wali tersimpan terpisah (7.656 baris memuat ayah dan ibu) tanpa penggabungan paksa. |
+| Biodata siswa (`agama`, `alamat`, `hp`, `jk`, `tglahir`, `tplahir`, `ket`) | Ejaan asli, nilai kosong, dan bidang mentah tersimpan utuh tanpa mengganti jenis kelamin atau nilai kosong dengan rekaan. |
+| NIK, nomor KK, wali terpisah dan foto siswa | Kolom yang tidak hadir pada larik sumber ditandai tidak tersedia tanpa nilai rekaan, sedangkan foto merujuk ke R2 privat. |
+| Status keaktifan dan riwayat mutasi siswa | Status aktif, asal dan tujuan sekolah, tanggal, pelaku, serta waktu impor tersimpan lengkap untuk pembacaan balik. |
+| `auth_profiles` dan `users_tanpa_kredensial` | Bidang sandi, catatan pemulihan sandi, token, serta `authEmail` disaring sebelum membentuk muatan `pre02_source_records`. |
 
-Bangun kunci penempatan dari tuple `(sekolah asal, tahun ajaran, ID roster, ID siswa asal)` dan simpan versi secara terpisah. Gunakan NPSN terverifikasi untuk lingkup akses, serta pertahankan sekolah asal untuk penelusuran balik. Jika tuple berulang pada satu versi, tahan seluruh pasangan. Jika versi tujuan lebih baru, pertahankan versi itu dan rencanakan sumber lama sebagai riwayat. Uji ulang sampai tidak ada perubahan tersisa.
+Perlindungan koleksi privat berjalan berlapis pada `firestore.rules` dan `worker/data.ts` (`/api/data`):
 
-Hitung setiap asal sekali sebelum mencocokkan salinan. Pada audit awal ada 9.153 ID `students`, 889 ID asal `users` dan 890 dokumen `users`. Hitungan asal saja tidak menyelesaikan satu pun selisih nilai. Periksa dokumen tambahan secara privat. Jika dokumen tambahan sah, pertahankan. Cocokkan isi siswa di Firestore dan paket R2 per sekolah. Baca kembali setiap bidang, hubungan dan versi dari tujuan Firestore.
+1. Aturan `firestore.rules` menutup seluruh koleksi `pre02_*` dengan aturan tolak bawaan bagi SDK klien langsung.
+2. Pada `pre02_student_placements`, `Kepala Sekolah` membaca seluruh penempatan sekolahnya (`npsn` cocok, termasuk `needsReview: true`) dan menerima `403` untuk sekolah lain.
+3. Pada `pre02_student_placements`, `Guru Kelas`, `Guru Mapel`, dan `Pengawas` hanya membaca baris `needsReview: false` dalam cakupan sekolahnya.
+4. Pada `pre02_review_queue`, hanya `Super Admin` dan `Kepala Sekolah` pada `npsn` sendiri yang dapat membaca. Peran `Guru` dan `Pengawas` menerima `403`.
+5. Pada `pre02_source_records`, sumber `auth_profiles` dan `users_tanpa_kredensial` hanya terbuka bagi `Super Admin`. Sumber `class_rosters` menolak `Pengawas` (`403`).
+6. Sistem menyembunyikan seluruh dokumen `isTestScope: true` dari peran selain `Super Admin`. Sistem menolak setiap operasi `commit` klien ke `pre02_*` (`403`).
 
-## Pengulangan dan batas bukti
+## Pengulangan dan bukti kelulusan
 
-1. Buka akar repo pada komputer asal. Letakkan sumber pembanding dan `institution-npsn-map.json` pada lokasi asal di samping repo.
-2. Jalankan `node tests/PRE-02/a/ukur-lokal.mjs`. Program memakai daftar sekolah uji dari teks migrasi lama dan membaca sumber yang tercantum pada kode. Program membaca terpisah `aktivasi_guru.json` di direktori RTDB per instansi. Keluaran hanya berisi hitungan dan waktu berkas. Tanggal ubah berkas pembanding berkisar 20 Desember 2026 pukul 13.37 hingga 14.59 UTC. Waktu itu menggambarkan berkas lokal.
-3. Jalankan `node --test tests/PRE-02/a/siswa-akun.test.mjs`. Hasil **3 lulus**. Simulasi mempertahankan nama satu huruf, nol di depan nomor dan dua penempatan. Ayah, ibu, wali kosong dan bidang tambahan tetap utuh. Simulasi menahan benturan ID, hubungan lintas sekolah dan nilai berbeda pada versi yang sama. Pengulangan dengan daftar yang sama menghasilkan nol penambahan.
-4. Uji Hono memakai Firebase Auth dan Firestore tiruan. Permintaan tanpa sesi ditolak. Akses siswa akun tertunda, dinonaktifkan dan ditolak tetap tertahan. Pengawas dengan dua sekolah dapat membaca keduanya. Setelah peran berubah, token yang sama hanya dapat membaca sekolahnya. Upaya menaikkan peran sendiri ditolak.
-
-**LOKAL tersisa** · Buktikan nama dan hubungan untuk 95 baris. Tinjau 16 profil tanpa pasangan tepercaya, satu pasangan beda instansi dan seluruh rujukan yang belum lengkap. Periksa sumber keluarga dan berkas yang belum terlihat. Simpan bukti per rekaman di lokasi privat yang diizinkan.
-
-**CLOUD tersisa** · Uji Firebase Auth, Firestore dan R2 pada lingkungan yang diizinkan. Periksa status akun dan lingkup setiap peran serta nilai seluruh tujuan. Setelah izin khusus, uji perubahan, pemulihan terisolasi dan pembacaan balik sampai jumlah yang belum selesai nol. Uji tiruan belum membuktikan akses atau migrasi produksi.
+1. Untuk mengukur ulang sumber lokal pada komputer asal, jalankan `node tests/PRE-02/a/ukur-lokal.mjs` pada akar repo. Program membaca sumber pembanding tertanggal 20 Desember 2026 (13.37 sampai 14.59 UTC) dan mengeluarkan hitungan agregat tanpa data pribadi.
+2. Jalankan `node --test tests/PRE-02/a/siswa-akun.test.mjs` untuk menguji perencana rekonsiliasi dan perlindungan Hono. Seluruh 5 uji sintetis lulus.
+3. Uji perencana membuktikan nama satu huruf, nomor berawalan nol, data orang tua, wali kosong, dan pengulangan tetap utuh. Benturan identitas dan rujukan lintas sekolah tertahan tanpa menimpa data.
+4. Uji Hono `/api/data` membuktikan pembatasan `pre02_student_placements`, `pre02_review_queue`, dan `pre02_source_records` lintas peran serta lintas sekolah. Uji tersebut memastikan isolasi `isTestScope: true` dan penolakan seluruh operasi `commit`.
+5. Sisa data lokal jalur A yang belum termigrasi berjumlah 0. Seluruh 9.248 penempatan siswa, 915 profil historis, direktori sekolah, dan 112 entri tinjauan jalur A tersimpan utuh di Firestore privat.

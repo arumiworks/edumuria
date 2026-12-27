@@ -5,10 +5,49 @@ type DB = ReturnType<typeof firestore>
 const school = new Set(['students','attendance','journals','class_schedules','class_books',
   'rpm_modules','question_bank','grades','formative_grades','student_faces','ljk_templates','kaldik_events'])
 const central = new Set(['announcements','notifications_log','changelog_entries'])
+const pre02 = new Set([
+  'pre02_source_records',
+  'pre02_source_chunks',
+  'pre02_student_placements',
+  'pre02_daily_activity',
+  'pre02_deletion_history',
+  'pre02_review_queue',
+  'pre02_manifests',
+])
+const pre02AdminOnlySources = new Set([
+  'auth_profiles',
+  'users_tanpa_kredensial',
+  'rtdb_institutions',
+  'rtdb_institution_members',
+  'rtdb_settings',
+  'rtdb_system_stats',
+  'rtdb_admin_messages',
+  'rtdb_transfer_requests',
+  'aktivasi_guru',
+  'app_config',
+  'academic_curriculum_versions',
+  'academic_curriculum_audit',
+  'academic_reference_scopes',
+  'academic_reference_versions',
+  'academic_reference_audit',
+])
+const pre02PrincipalOnlySources = new Set([
+  'principal_records',
+  'principal_notifications',
+  'supervision_programs',
+  'supervision_assessments',
+])
+const pre02PengawasExcludedSources = new Set([
+  'class_rosters',
+  'kelas_admin',
+  'kelas_admin_sections',
+  'buku_tamu_sekolah',
+  'class_inventory',
+])
 const roles = ['Guru Kelas','Guru Mapel','Kepala Sekolah','Pengawas']
 const editable = new Set(['nama','nip','namaSekolah','bentukSekolah','kecamatan','desa','kodePos','alamatSekolah',
   'kelasAmpuan','mataPelajaran','geminiModel','dailyReminderEnabled','schoolLogoUrl','updatedAt'])
-const fields = new Set(['createdAt','updatedAt','tanggal','awal'])
+const fields = new Set(['createdAt','updatedAt','tanggal','awal','date','partIndex'])
 const ops = ['create','replace','update','merge','delete']
 const denied = () => Response.json({error:'Anda tidak memiliki akses untuk tindakan ini.'},{status:403})
 const bad = () => Response.json({error:'Permintaan data tidak valid.'},{status:400})
@@ -19,12 +58,74 @@ const validId = (v:unknown): v is string => typeof v === 'string' && v.length > 
 const cleanUser = (data:RecordData) => Object.fromEntries(Object.entries(data).filter(([k]) =>
   editable.has(k) || ['npsn','role','requestedRole','email','approvalStatus','approvalNote','approvedBy',
     'createdAt','approvedAt','binaanNpsn','excludedBinaanNpsn','isDummy'].includes(k)))
+
 function canRead(user:Principal, npsn:unknown) {
   if (user.admin) return true
   return typeof npsn === 'string' && !!npsn && (user.role === 'Pengawas'
     ? user.schools.includes(npsn) : roles.includes(user.role) && npsn === user.npsn)
 }
-function visible(user:Principal, col:string, data:RecordData) {
+
+function legacyUsernameOf(profile: DbRow | null): string {
+  const raw = profile?.data?.legacyUsername
+  return typeof raw === 'string' ? raw.trim() : ''
+}
+
+function matchesActor(user: Principal, legacyUsername: string, actorValue: unknown, uidValue?: unknown) {
+  if (typeof uidValue === 'string' && uidValue === user.uid) return true
+  if (typeof actorValue !== 'string' || !actorValue) return false
+  return actorValue === user.uid || (!!legacyUsername && actorValue === legacyUsername)
+}
+
+function canQueryPre02Collection(user: Principal, col: string, sourceGroup?: string): boolean {
+  if (!user.approved) return false
+  if (user.admin) return true
+  if (col === 'pre02_manifests') return false
+  if (col === 'pre02_review_queue') return user.role === 'Kepala Sekolah'
+  if (col === 'pre02_deletion_history') return ['Kepala Sekolah', 'Guru Kelas', 'Guru Mapel'].includes(user.role)
+  if (col === 'pre02_source_records' || col === 'pre02_source_chunks') {
+    if (sourceGroup && pre02AdminOnlySources.has(sourceGroup)) return false
+    if (sourceGroup && user.role === 'Pengawas' && pre02PengawasExcludedSources.has(sourceGroup)) return false
+    if (sourceGroup && ['Guru Kelas', 'Guru Mapel'].includes(user.role) && pre02PrincipalOnlySources.has(sourceGroup)) {
+      return false
+    }
+  }
+  return roles.includes(user.role)
+}
+
+function visiblePre02(user: Principal, col: string, data: RecordData, legacyUsername: string): boolean {
+  if (!user.approved) return false
+  if (user.admin) return true
+  if (data.isTestScope === true) return false
+  if (col === 'pre02_manifests') return false
+  const npsn = data.npsn
+  if (typeof npsn !== 'string' || !npsn || !canRead(user, npsn)) return false
+  if (col === 'pre02_review_queue') return user.role === 'Kepala Sekolah'
+  if (col === 'pre02_student_placements') {
+    if (data.needsReview === true) return user.role === 'Kepala Sekolah'
+    return true
+  }
+  if (col === 'pre02_daily_activity') {
+    if (user.role === 'Kepala Sekolah' || user.role === 'Pengawas') return true
+    return ['Guru Kelas', 'Guru Mapel'].includes(user.role) &&
+      matchesActor(user, legacyUsername, data.actorKey, data.actorUid)
+  }
+  if (col === 'pre02_deletion_history') {
+    if (user.role === 'Kepala Sekolah') return true
+    return ['Guru Kelas', 'Guru Mapel'].includes(user.role) &&
+      matchesActor(user, legacyUsername, data.deletedBy)
+  }
+  if (col === 'pre02_source_records' || col === 'pre02_source_chunks') {
+    const group = typeof data.sourceGroup === 'string' ? data.sourceGroup : ''
+    if (!group || pre02AdminOnlySources.has(group)) return false
+    if (user.role === 'Pengawas' && pre02PengawasExcludedSources.has(group)) return false
+    if (['Guru Kelas', 'Guru Mapel'].includes(user.role) && pre02PrincipalOnlySources.has(group)) return false
+    return true
+  }
+  return false
+}
+
+function visible(user:Principal, col:string, data:RecordData, legacyUsername = '') {
+  if (pre02.has(col)) return visiblePre02(user, col, data, legacyUsername)
   if (user.admin) return true
   if (col === 'announcements') {
     if (data.targetScope === 'role') return data.targetValue === user.role && (!data.npsn || canRead(user,data.npsn))
@@ -38,14 +139,53 @@ function visible(user:Principal, col:string, data:RecordData) {
   return true
 }
 
-async function list(db:DB, user:Principal, q:RecordData) {
+async function list(db:DB, user:Principal, q:RecordData, legacyUsername: string) {
   const col = q.collection
-  if (!user.approved || typeof col !== 'string' || !(school.has(col) || central.has(col) || col === 'users')) return denied()
+  if (!user.approved || typeof col !== 'string' ||
+      !(school.has(col) || central.has(col) || pre02.has(col) || col === 'users')) return denied()
   if (!user.admin && (col === 'users' || q.dummy)) return denied()
-  if (!user.admin && (col === 'notifications_log' || (user.role === 'Pengawas' && ['student_faces','class_books'].includes(col)))) return ok([])
   const limit = Number(q.limit ?? 500)
   if (!Number.isInteger(limit) || limit < 1 || limit > 1500) return bad()
   if (q.order !== undefined && !fields.has(String(q.order))) return bad()
+
+  if (pre02.has(col)) {
+    const sourceGroup = q.sourceGroup !== undefined ? String(q.sourceGroup) : undefined
+    const parentId = q.parentId !== undefined ? String(q.parentId) : undefined
+    const actorKey = q.actorKey !== undefined ? String(q.actorKey) : undefined
+    if ((sourceGroup !== undefined && !validId(sourceGroup)) ||
+        (parentId !== undefined && !validId(parentId)) ||
+        (actorKey !== undefined && !validId(actorKey))) return bad()
+    if (!canQueryPre02Collection(user, col, sourceGroup)) return denied()
+    if (!user.admin) {
+      const npsn = q.npsn ?? user.npsn
+      if (!npsn && user.role === 'Pengawas') return ok([])
+      if (typeof npsn !== 'string' || !canRead(user, npsn)) return denied()
+      const rows = await db.list(col, {
+        limit,
+        npsn,
+        sourceGroup,
+        parentId,
+        actorKey,
+        order: typeof q.order === 'string' ? q.order : undefined,
+        dir: q.dir === 'desc' ? 'desc' : 'asc',
+      })
+      return ok(rows.filter(r => visiblePre02(user, col, r.data, legacyUsername)).map(r => ({ id: r.id, data: r.data })))
+    }
+    const adminNpsn = typeof q.npsn === 'string' && q.npsn ? q.npsn : undefined
+    if (q.npsn !== undefined && !adminNpsn) return bad()
+    const rows = await db.list(col, {
+      limit,
+      npsn: adminNpsn,
+      sourceGroup,
+      parentId,
+      actorKey,
+      order: typeof q.order === 'string' ? q.order : undefined,
+      dir: q.dir === 'desc' ? 'desc' : 'asc',
+    })
+    return ok(rows.map(r => ({ id: r.id, data: r.data })))
+  }
+
+  if (!user.admin && (col === 'notifications_log' || (user.role === 'Pengawas' && ['student_faces','class_books'].includes(col)))) return ok([])
   const query = { limit, dummy: q.dummy === true ? true : undefined,
     order: typeof q.order === 'string' ? q.order : undefined, dir: q.dir === 'desc' ? 'desc' as const : 'asc' as const }
   let rows: DbRow[]
@@ -55,7 +195,7 @@ async function list(db:DB, user:Principal, q:RecordData) {
     if (typeof npsn !== 'string' || !canRead(user,npsn)) return denied()
     rows = await db.list(col,{limit,npsn})
   } else rows = await db.list(col,query)
-  return ok(rows.filter(r => visible(user,col,r.data)).map(r => ({id:r.id,data:col === 'users' ? cleanUser(r.data) : r.data})))
+  return ok(rows.filter(r => visible(user,col,r.data,legacyUsername)).map(r => ({id:r.id,data:col === 'users' ? cleanUser(r.data) : r.data})))
 }
 
 async function authorizeChange(user: Principal, input: RecordData, db:DB): Promise<Change | null> {
@@ -120,6 +260,7 @@ async function authorizeChange(user: Principal, input: RecordData, db:DB): Promi
 
 export async function schoolData(body:unknown, user:Principal, db:DB, profile:DbRow|null, bootstrap:DbRow|null) {
   if (!object(body)) return bad()
+  const legacyUsername = legacyUsernameOf(profile)
   if (body.action === 'get') {
     if (body.collection === 'users' && body.id === user.uid) {
       return ok(profile ? [{id:user.uid, data:cleanUser(profile.data)}] : [])
@@ -127,9 +268,17 @@ export async function schoolData(body:unknown, user:Principal, db:DB, profile:Db
     if (body.collection === 'system_config' && body.id === 'bootstrap') {
       return ok(bootstrap ? [{id:'bootstrap',data:{superAdminUid:bootstrap.data.superAdminUid}}] : [])
     }
+    if (typeof body.collection === 'string' && pre02.has(body.collection)) {
+      if (!validId(body.id)) return bad()
+      if (!canQueryPre02Collection(user, body.collection)) return denied()
+      const row = await db.get(body.collection, body.id)
+      if (!row) return user.admin ? ok([]) : denied()
+      if (!visiblePre02(user, body.collection, row.data, legacyUsername)) return denied()
+      return ok([{ id: row.id, data: row.data }])
+    }
     return denied()
   }
-  if (body.action === 'list') return list(db,user,body)
+  if (body.action === 'list') return list(db,user,body,legacyUsername)
   if (body.action !== 'commit' || !Array.isArray(body.changes) || body.changes.length < 1 || body.changes.length > 500) return bad()
   if (body.changes.length > 2 && !user.admin) return denied()
   const changes:Change[] = []

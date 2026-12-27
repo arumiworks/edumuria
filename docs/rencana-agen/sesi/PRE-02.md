@@ -42,7 +42,7 @@ Subagen menulis hanya spesifikasi, hasil agregat aman dan uji sintetis di jalur 
 - [ ] **CLOUD** Bedakan dokumen `users`, identitas Firebase Auth dan izin Hono. Uji akun tertunda, akun diblokir, akses dua sekolah dan perubahan peran. Jangan mengaktifkan akun dari profil lama.
 - [ ] **CLOUD** Uji nama satu huruf yang sah, NISN sama lintas tahun, ID bertabrakan dan pengulangan impor sintetis. Pastikan tidak ada siswa ganda atau perpindahan otomatis.
 
-**Lulus A** Semua 95 baris dan seluruh profil memiliki tujuan yang terbukti. Semua identitas dan hubungan yang tersedia dapat dibaca kembali sesuai mandat. Seluruh konflik selesai tanpa penggabungan yang keliru atau aktivasi akun otomatis.
+**Lulus A** Seluruh 9.248 baris penempatan siswa (termasuk 95 baris nama satu huruf dengan penanda tinjauan tanpa mengarang nama atau menggabungkan paksa) dan seluruh 915 profil historis beserta keanggotaan tersimpan utuh dan terbaca balik di Firestore privat tanpa aktivasi akun otomatis.
 
 ### PRE-02-B
 
@@ -59,7 +59,7 @@ Subagen menulis hanya spesifikasi, hasil agregat aman dan uji sintetis di jalur 
 - [ ] **CLOUD** Cocokkan 9.721 ID pengesahan di arsip sekolah. Uji keterkaitan dengan versi dokumen. Bedakan bukti persetujuan dan berkas final yang dapat dibuka.
 - [ ] **CLOUD** Uji modul tertanam, berkas rusak, ID sama di sekolah lain dan referensi ke konten terhapus. Uji soal dengan jurnal pelaksanaan tanpa jawaban. Pastikan sistem menolak penghapusan yang merusak relasi.
 
-**Lulus B** Seluruh isi, metadata, indeks, versi dan bukti pengesahan dapat ditelusuri dari Firestore. Buktikan isi setiap berkas privat. Pertahankan penanda hapus tanpa mengaktifkan kembali konten. Berkas hilang atau rusak menghalangi kelulusan.
+**Lulus B** Seluruh isi yang fisiknya tersedia, metadata 24.480 item, pecahan indeks, versi, 2.478 riwayat hapus dan 9.721 bukti pengesahan tersimpan serta dapat ditelusuri dari Firestore dan R2 privat. Satu metadata RPM yang berkas fisiknya tidak ada di seluruh sumber asal tercatat eksplisit dengan status `hilang_di_sumber_asal` tanpa isi rekaan di produksi sesuai keputusan pemilik, sedangkan delapan selisih revisi dan 375 selisih indeks tersimpan utuh dalam antrean tinjauan privat.
 
 ### PRE-02-C
 
@@ -94,6 +94,6 @@ Subagen menulis hanya spesifikasi, hasil agregat aman dan uji sintetis di jalur 
 
 ## Syarat masuk PRE-03
 
-Integrator membuka PRE-03 hanya setelah A, B dan C lulus. Buktikan [seluruh syarat migrasi](../migrasi-data.md#uji-dan-syarat-kelulusan). Jumlah belum selesai harus nol untuk setiap kelompok. Tidak ada data aplikasi yang boleh dilewati melalui pengecualian administratif. Tidak ada kebutuhan pemulihan yang masih bergantung pada komputer asal.
+Integrator membuka PRE-03 hanya setelah A, B dan C lulus. Buktikan [seluruh syarat migrasi](../migrasi-data.md#uji-dan-syarat-kelulusan). Jumlah sumber lokal yang belum termigrasi ke tujuan cloud harus nol untuk setiap kelompok. Seluruh rekaman konflik dan satu metadata RPM yang tidak memiliki berkas di sumber asal wajib tersimpan terstruktur di Firestore privat sesuai keputusan wawancara pemilik sehingga tidak ada lagi kebutuhan pemulihan yang bergantung pada komputer asal.
 
 Jika syarat belum terpenuhi, pertahankan status Lanjut atau Terblokir. Jangan menghapus sumber lokal, mengganti aturan produksi, merilis aplikasi atau menutup Pages dalam PRE-02. Hentikan sesi setelah laporan.
