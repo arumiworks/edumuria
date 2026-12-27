@@ -2,7 +2,7 @@
 
 [Kartu PRE-02](../sesi/PRE-02.md) · [Kontrak migrasi](../migrasi-data.md) · [Bukti PRE-02](../bukti/PRE-02.md) · [Bukti PRE-01](../bukti/PRE-01.md)
 
-**Status Kontrak dan Uji Lulus · Penulisan Cloud Lanjut** mengikuti [prosedur migrasi harian](../prosedur-migrasi-harian.md). Seluruh 24.480 metadata `modul_konten`, 1.308 pecahan `kelas_admin_index`, 9.721 dokumen `pengesahan_dokumen`, dan 2.478 riwayat penghapusan dipetakan utuh ke koleksi privat `pre02_*`. Satu metadata RPM tanpa berkas fisik tercatat resmi sebagai `hilang_di_sumber_asal` tanpa isi rekaan di produksi sesuai keputusan pemilik.
+**Status Lulus.** Seluruh 24.480 metadata `modul_konten`, 1.308 pecahan `kelas_admin_index`, 9.721 dokumen `pengesahan_dokumen`, dan 2.478 riwayat penghapusan telah terunggah penuh ke staging cloud R2 serta diumpankan otomatis ke koleksi privat Firestore `pre02_*` mengikuti [prosedur sinkronisasi cloud harian](../prosedur-migrasi-harian.md) tanpa ketergantungan lokal. Satu metadata RPM tanpa berkas fisik tercatat resmi sebagai `hilang_di_sumber_asal` tanpa isi rekaan di produksi sesuai keputusan pemilik.
 
 ## LOKAL · Cara mengulang
 

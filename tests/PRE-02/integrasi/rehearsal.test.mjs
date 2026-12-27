@@ -13,6 +13,9 @@ import {
   isDailyQuotaExhaustedError,
   nextFirestoreQuotaResetInfo,
 } from '../../../scripts/rekonsiliasi/cloud-migrator.mjs'
+import {
+  runCloudR2ToFirestoreCycle,
+} from '../../../scripts/rekonsiliasi/cloud-r2-to-firestore.mjs'
 import { planRecords } from '../../../scripts/rekonsiliasi/plan.mjs'
 import { rehearse, RehearsalDestination } from '../../../scripts/rekonsiliasi/rehearsal.mjs'
 
@@ -370,4 +373,122 @@ test('siklus migrasi harian mematuhi batas kuota harian, berhenti aman saat HTTP
   const reset = nextFirestoreQuotaResetInfo(new Date('2026-12-27T11:05:00Z'))
   assert.equal(reset.nextResetUtc, '2026-12-28T08:00:00.000Z')
   assert.equal(reset.nextResetWib, '2026-12-28 15:00:00 WIB')
+})
+
+test('pekerja cloud-ke-cloud mengumpankan paket R2 ke Firestore secara harian tanpa berkas lokal dan memverifikasi baca balik 100%', async () => {
+  const { gzipSync, gunzipSync } = await import('node:zlib')
+  const r2Objects = new Map()
+  const mockR2 = {
+    async getBytes(key) {
+      if (!r2Objects.has(key)) throw new Error('Objek R2 tidak ada: ' + key)
+      return Buffer.from(r2Objects.get(key))
+    },
+    async putBytes(key, buf) {
+      r2Objects.set(key, Buffer.from(buf))
+    },
+    async getJson(key) {
+      return JSON.parse((await this.getBytes(key)).toString('utf8'))
+    },
+    async getGzipJson(key) {
+      return JSON.parse(gunzipSync(await this.getBytes(key)).toString('utf8'))
+    },
+    async putJson(key, obj) {
+      await this.putBytes(key, Buffer.from(JSON.stringify(obj)))
+    },
+  }
+
+  // Siapkan 2 batch rekaan di R2 tanpa berkas lokal sama sekali
+  const doc1 = { id: 'm1', data: { total: 2, schemaVersion: 'pre02-v1' } }
+  const doc2 = { id: 'm2', data: { total: 2, schemaVersion: 'pre02-v1' } }
+  const d1 = canonicalDigest(doc1.data)
+  const d2 = canonicalDigest(doc2.data)
+  const emptyCols = Object.fromEntries([
+    'pre02_source_records', 'pre02_source_chunks', 'pre02_student_placements',
+    'pre02_daily_activity', 'pre02_deletion_history', 'pre02_review_queue',
+  ].map(c => [c, 0]))
+
+  await mockR2.putBytes('pre02_staging/v1/packs/pack-00.json.gz', gzipSync(Buffer.from(JSON.stringify({
+    packIndex: 0,
+    packId: 'pack-00',
+    batches: [
+      { col: 'pre02_manifests', batchKey: 'bk-1', docCount: 1, bytes: 100, docs: [{ ...doc1, digest: d1 }] },
+      { col: 'pre02_manifests', batchKey: 'bk-2', docCount: 1, bytes: 100, docs: [{ ...doc2, digest: d2 }] },
+    ],
+  }))))
+  await mockR2.putBytes('pre02_staging/v1/digests.json.gz', gzipSync(Buffer.from(JSON.stringify({
+    totalDocs: 2,
+    entries: [['pre02_manifests', 'm1', d1], ['pre02_manifests', 'm2', d2]],
+  }))))
+  await mockR2.putJson('pre02_staging/v1/manifest.json', {
+    totalTargetDocs: 2,
+    totalBatches: 2,
+    collectionTotals: { ...emptyCols, pre02_manifests: 2 },
+    digestsIndex: { r2Key: 'pre02_staging/v1/digests.json.gz' },
+    batches: [
+      { col: 'pre02_manifests', packId: 'pack-00', r2Key: 'pre02_staging/v1/packs/pack-00.json.gz', batchKey: 'bk-1', docCount: 1, bytes: 100 },
+      { col: 'pre02_manifests', packId: 'pack-00', r2Key: 'pre02_staging/v1/packs/pack-00.json.gz', batchKey: 'bk-2', docCount: 1, bytes: 100 },
+    ],
+    backupManifest: {
+      totalOperationalDocs: 0,
+      collectionCounts: Object.fromEntries([
+        'academic_curriculum_versions', 'academic_reference_versions', 'admin_messages', 'announcements',
+        'class_books', 'class_schedules', 'institution_notulen', 'institutions', 'kaldik_events',
+        'principal_records', 'school_assets', 'school_cocurricular_plans', 'students',
+        'supervision_assessments', 'supervision_programs', 'system_config', 'transfer_requests', 'users',
+      ].map(c => [c, 0])),
+      collectionDigests: Object.fromEntries([
+        'academic_curriculum_versions', 'academic_reference_versions', 'admin_messages', 'announcements',
+        'class_books', 'class_schedules', 'institution_notulen', 'institutions', 'kaldik_events',
+        'principal_records', 'school_assets', 'school_cocurricular_plans', 'students',
+        'supervision_assessments', 'supervision_programs', 'system_config', 'transfer_requests', 'users',
+      ].map(c => [c, canonicalDigest([])])),
+    },
+    ledger: { schemaVersion: 'pre02-v1' },
+  })
+  await mockR2.putJson('pre02_staging/v1/write-checkpoint.json', { completedBatchHashes: [] })
+  await mockR2.putJson('pre02_staging/v1/verify-checkpoint.json', {
+    collections: Object.fromEntries([
+      ...Object.keys(emptyCols), 'pre02_manifests',
+    ].map(c => [c, { completed: emptyCols[c] === 0, nextPageToken: '', verifiedIds: [] }])),
+    operationalVerified: false,
+    operationalSummary: null,
+    history: [],
+  })
+  await mockR2.putJson('pre02_staging/v1/status.json', { fullyCompleted: false })
+
+  const fsDocs = new Map()
+  const mockFs = {
+    docName: (col, id) => `projects/demo/databases/default/documents/${col}/${id}`,
+    async batchWrite(writes) {
+      for (const w of writes) {
+        const id = w.update.name.split('/').at(-1)
+        const col = w.update.name.split('/').at(-2)
+        if (!fsDocs.has(col)) fsDocs.set(col, new Map())
+        fsDocs.get(col).set(id, id === 'm1' ? doc1.data : doc2.data)
+      }
+      return { ok: writes.length }
+    },
+    async streamCollectionPages(col, _pageSize, onPage) {
+      const colMap = fsDocs.get(col) ?? new Map()
+      const rows = [...colMap.entries()].map(([id, data]) => ({ id, updateTime: '1', data }))
+      await onPage(rows, '')
+      return { completed: true, nextPageToken: '' }
+    },
+  }
+
+  // Siklus 1: anggaran harian hanya 1 dokumen
+  const day1 = await runCloudR2ToFirestoreCycle({ r2Store: mockR2, fsClient: mockFs, dailyWriteLimit: 1, dailyReadLimit: 50 })
+  assert.equal(day1.status.totalWrittenDocs, 1)
+  assert.equal(day1.status.fullyCompleted, false)
+
+  // Siklus 2: selesaikan batch ke-2 + baca balik penuh + pemeriksaan operasional -> fullyCompleted = true
+  const day2 = await runCloudR2ToFirestoreCycle({ r2Store: mockR2, fsClient: mockFs, dailyWriteLimit: 5, dailyReadLimit: 50 })
+  assert.equal(day2.status.totalWrittenDocs, 2)
+  assert.equal(day2.status.totalVerifiedDocs, 2)
+  assert.equal(day2.status.operationalVerified, true)
+  assert.equal(day2.status.fullyCompleted, true)
+
+  // Siklus 3: otomatis menjadi no-op dalam 1 panggilan baca status
+  const day3 = await runCloudR2ToFirestoreCycle({ r2Store: mockR2, fsClient: mockFs, dailyWriteLimit: 5, dailyReadLimit: 50 })
+  assert.equal(day3.mode, 'noop_already_completed')
 })

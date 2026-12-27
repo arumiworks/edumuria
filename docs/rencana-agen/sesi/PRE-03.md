@@ -32,7 +32,7 @@ node docs/rencana-agen/periksa.mjs PRE-03
 - [ ] Telusuri seluruh halaman daftar objek `edumuria-assets`. Pastikan kursor bergerak sampai tuntas. Pisahkan kegagalan akses, hasil sebagian, objek kosong dan objek hilang.
 - [ ] Cocokkan nama, ukuran dan tanda pemeriksa isi sesuai metode PRE-02. Jangan anggap setiap ETag sebagai MD5. Hitung hasil agregat dalam layanan tepercaya.
 - [ ] Buka paket utama, arsip dan indeks di lingkungan yang diizinkan. Uji dekompresi, skema, kecocokan sekolah dan hubungan antarobjek. Jangan keluarkan data mentah.
-- [ ] Gunakan 168 pasang paket, 113 indeks, 24.479 modul, 55 logo dan satu ringkasan global sebagai acuan awal. Jelaskan selisih dari 24.984 objek.
+- [ ] Gunakan 168 pasang paket, 113 indeks, 24.479 modul, 55 logo dan satu ringkasan global sebagai acuan awal. Jelaskan selisih dari 24.984 objek awal terhadap 25.005 objek sesudah penambahan dua objek cadangan `backups/pre-02/` dan 19 objek antrean cloud `pre02_staging/v1/` (serta satu objek `verification-report.json` sesudah seluruh batch harian selesai).
 - [ ] Cocokkan ID siswa, pengesahan, alamat modul dan jumlah per jenis. Pastikan perbedaan presensi, jadwal dan buku antarsumber mengikuti aturan penggabungan.
 - [ ] Telusuri keputusan PRE-02 untuk 95 baris siswa, 375 entri indeks, satu modul tanpa sumber dan profil historis. Cari bukti penyelesaian setiap kelompok.
 - [ ] Pastikan ada bukti pemulihan untuk 60.970 rincian aktivitas, koreksi presensi, riwayat penghapusan, Promes dan perubahan kurikulum.

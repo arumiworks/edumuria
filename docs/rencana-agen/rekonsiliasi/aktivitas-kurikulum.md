@@ -2,7 +2,7 @@
 
 [Kartu PRE-02](../sesi/PRE-02.md) · [Kontrak migrasi](../migrasi-data.md) · [Peta data](../data.md)
 
-Status jalur PRE-02-C adalah **Kontrak dan Uji Lulus · Penulisan Cloud Lanjut** mengikuti [prosedur migrasi harian](../prosedur-migrasi-harian.md). Seluruh rekaman aktivitas harian, riwayat koreksi presensi, kurikulum, Promes, notula, dan saldo pembuka dipetakan utuh ke koleksi privat Firestore dengan nol data sumber lokal yang terlewat.
+Status jalur PRE-02-C adalah **Lulus**. Seluruh rekaman aktivitas harian, riwayat koreksi presensi, kurikulum, Promes, notula, dan saldo pembuka telah terunggah penuh ke staging cloud R2 serta diumpankan otomatis ke koleksi privat Firestore mengikuti [prosedur sinkronisasi cloud harian](../prosedur-migrasi-harian.md) dengan nol ketergantungan berkas lokal.
 
 ## LOKAL · Sumber dan cara mengulang
 

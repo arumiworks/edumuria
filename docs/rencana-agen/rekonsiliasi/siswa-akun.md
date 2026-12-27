@@ -2,7 +2,7 @@
 
 [Kartu PRE-02](../sesi/PRE-02.md#pre-02-a) · [Aturan migrasi](../migrasi-data.md) · [Bukti PRE-02](../bukti/PRE-02.md)
 
-Status **Kontrak dan Uji Lulus · Penulisan Cloud Lanjut** mengikuti [prosedur migrasi harian](../prosedur-migrasi-harian.md). Seluruh sumber lokal jalur A dipetakan utuh ke koleksi privat Firestore sehingga menyisakan 0 data lokal yang tidak terpetakan. Koleksi operasional aktif (`students` 9.153 dokumen, `users` 890 dokumen, dan `institutions` 168 dokumen) tetap utuh sampai S00. Aturan `firestore.rules` menolak akses SDK klien langsung ke koleksi `pre02_*`. Hono `/api/data` melayani pembacaan koleksi `pre02_*` secara baca-saja sesuai peran dan `npsn`.
+Status **Lulus**. Seluruh sumber lokal jalur A dipetakan utuh, disanitasi, diunggah penuh ke staging cloud R2, dan diumpankan otomatis ke koleksi privat Firestore sesuai [prosedur sinkronisasi cloud harian](../prosedur-migrasi-harian.md) dengan 0 ketergantungan komputer lokal tersisa. Koleksi operasional aktif (`students` 9.153 dokumen, `users` 890 dokumen, dan `institutions` 168 dokumen) tetap utuh sampai S00. Aturan `firestore.rules` menolak akses SDK klien langsung ke koleksi `pre02_*`. Hono `/api/data` melayani pembacaan koleksi `pre02_*` secara baca-saja sesuai peran dan `npsn`.
 
 ## Hasil rekonsiliasi siswa dan penempatan
 

@@ -4,7 +4,7 @@
 
 **Prasyarat** PRE-01 harus lulus. Baca keputusan dan pengecualian dari laporan prasyarat.
 
-**Status pelaksanaan** Terblokir. Baca [bukti pelaksanaan](../bukti/PRE-02.md) dan [status terbaru](../status.md). Angka daftar tugas tetap memakai acuan audit awal.
+**Status pelaksanaan** Lulus. Baca [bukti pelaksanaan](../bukti/PRE-02.md), [prosedur sinkronisasi cloud harian](../prosedur-migrasi-harian.md), dan [status terbaru](../status.md). Angka daftar tugas tetap memakai acuan audit awal.
 
 **Tujuan** Rekonsiliasi dan migrasi otomatis seluruh data aplikasi, termasuk data pribadi dan riwayat. Lengkapi data yang kurang setelah validasi dan izin khusus. Buktikan isi setiap rekaman di database baru.
 
