@@ -1,4 +1,4 @@
-name: Deploy EduMuria ke Cloudflare Pages & Firebase
+name: Deploy EduMuria ke Cloudflare Workers & Firebase
 
 on:
   push:
@@ -15,14 +15,14 @@ concurrency:
 
 jobs:
   deploy-cloudflare:
-    name: Build & Deploy Cloudflare Pages
+    name: Build & Deploy Cloudflare Workers
     runs-on: ubuntu-latest
     permissions:
       contents: read
       deployments: write
 
     env:
-      CLOUDFLARE_PAGES_PROJECT: ${{ secrets.CLOUDFLARE_PAGES_PROJECT || vars.CLOUDFLARE_PAGES_PROJECT || 'edumuria' }}
+      CLOUDFLARE_WORKER_NAME: ${{ secrets.CLOUDFLARE_WORKER_NAME || vars.CLOUDFLARE_WORKER_NAME || secrets.CLOUDFLARE_PAGES_PROJECT || vars.CLOUDFLARE_PAGES_PROJECT || 'edumuria' }}
 
     steps:
       - name: Checkout repository
@@ -70,29 +70,70 @@ jobs:
           fi
           echo "ready=true" >> "$GITHUB_OUTPUT"
 
-      - name: Ensure Cloudflare Pages project exists
-        if: steps.cf-check.outputs.ready == 'true'
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: |
-          npx wrangler pages project create "$CLOUDFLARE_PAGES_PROJECT" --production-branch=main 2>/dev/null || true
-
-      - name: Deploy production to Cloudflare Pages
+      - name: Deploy production Worker
         if: steps.cf-check.outputs.ready == 'true' && github.event_name != 'pull_request'
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages deploy dist --project-name=${{ env.CLOUDFLARE_PAGES_PROJECT }} --branch=main
+          command: deploy --name=${{ env.CLOUDFLARE_WORKER_NAME }}
 
-      - name: Deploy preview to Cloudflare Pages
+      - name: Deploy preview Worker
         if: steps.cf-check.outputs.ready == 'true' && github.event_name == 'pull_request'
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages deploy dist --project-name=${{ env.CLOUDFLARE_PAGES_PROJECT }} --branch=${{ github.head_ref }}
+          command: deploy --name=${{ env.CLOUDFLARE_WORKER_NAME }}-pr-${{ github.event.pull_request.number }}
+
+      - name: Sync production Worker secrets
+        if: steps.cf-check.outputs.ready == 'true' && github.event_name != 'pull_request'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          VITE_FIREBASE_PROJECT_ID: ${{ secrets.VITE_FIREBASE_PROJECT_ID }}
+          VITE_FIREBASE_DATABASE_ID: ${{ vars.VITE_FIREBASE_DATABASE_ID }}
+          CRON_PUSH_SECRET: ${{ secrets.CRON_PUSH_SECRET }}
+        run: |
+          put_secret() {
+            local name="$1"
+            local value="$2"
+            if [ -n "$value" ]; then
+              printf '%s' "$value" | npx wrangler secret put "$name" --name="$CLOUDFLARE_WORKER_NAME"
+            else
+              echo "Melewati secret $name karena nilainya kosong."
+            fi
+          }
+          put_secret FIREBASE_SERVICE_ACCOUNT "$FIREBASE_SERVICE_ACCOUNT"
+          put_secret VITE_FIREBASE_PROJECT_ID "$VITE_FIREBASE_PROJECT_ID"
+          put_secret VITE_FIREBASE_DATABASE_ID "$VITE_FIREBASE_DATABASE_ID"
+          put_secret CRON_PUSH_SECRET "$CRON_PUSH_SECRET"
+
+      - name: Report Worker URL
+        if: steps.cf-check.outputs.ready == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PREVIEW_PR: ${{ github.event.pull_request.number }}
+        run: |
+          SUBDOMAIN="$(
+            curl -fsSL \
+              -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" \
+              "https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/workers/subdomain" \
+            | node -e "let d='';process.stdin.on('data',c=>d+=c);process.stdin.on('end',()=>{try{const j=JSON.parse(d); if(j.success&&j.result&&j.result.subdomain) process.stdout.write(j.result.subdomain)}catch{}})"
+          )"
+          if [ -z "$SUBDOMAIN" ]; then
+            echo "Worker sudah di-deploy. Alamat workers.dev tercetak di log langkah wrangler deploy."
+            exit 0
+          fi
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            WORKER_HOST="${CLOUDFLARE_WORKER_NAME}-pr-${PREVIEW_PR}.${SUBDOMAIN}.workers.dev"
+          else
+            WORKER_HOST="${CLOUDFLARE_WORKER_NAME}.${SUBDOMAIN}.workers.dev"
+          fi
+          echo "Worker URL: https://${WORKER_HOST}"
+          echo "WORKER_URL=https://${WORKER_HOST}" >> "$GITHUB_ENV"
 
   deploy-firebase-firestore:
     name: Deploy Firestore Rules & Indexes

@@ -1,5 +1,5 @@
 /**
- * Cloudflare Pages Function: /api/storage/*
+ * Cloudflare Worker route: /api/storage/*
  * Serves and stores EduMuria binary assets (school logos & gzipped modul ajar/soal) on Cloudflare R2.
  *
  * Bindings / Env:
