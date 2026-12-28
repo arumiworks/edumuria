@@ -291,6 +291,7 @@ export default function App() {
 
   const [bootstrap, setBootstrap] = useState<BootstrapConfig | null>(null)
   const [bootstrapReady, setBootstrapReady] = useState(false)
+  const [bootstrapFailed, setBootstrapFailed] = useState(false)
 
   const [profile, setProfile] = useState<UserProfile | null>(null)
   const [geminiSession, setGeminiSession] = useState<{ uid: string; key: string } | null>(null)
@@ -423,6 +424,7 @@ export default function App() {
       if (!currentUser) {
         setBootstrap(null)
         setBootstrapReady(false)
+        setBootstrapFailed(false)
         setProfile(null)
         setProfileExists(false)
         setProfileReady(false)
@@ -459,10 +461,13 @@ export default function App() {
     const unsubBootstrap = subscribeBootstrapConfig(
       (cfg) => {
         setBootstrap(cfg)
+        setBootstrapFailed(false)
         setBootstrapReady(true)
       },
-      () => {
+      (error) => {
+        setBootstrapFailed(true)
         setBootstrapReady(true)
+        showToast(getFriendlyErrorMessage(error), 'error')
       },
     )
 
@@ -1352,6 +1357,7 @@ export default function App() {
         profileExists={profileExists}
         bootstrap={bootstrap}
         bootstrapReady={bootstrapReady}
+        bootstrapFailed={bootstrapFailed}
         onClaimSuperAdmin={handleClaimSuperAdmin}
         onSubmitProfile={handleSubmitPendingProfile}
         onSignOut={handleSignOut}
