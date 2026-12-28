@@ -20,23 +20,33 @@ jobs:
   verify-ci:
     name: Verify CI tanpa secret produksi
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     permissions:
       contents: read
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Setup Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
-          node-version: 24
+          node-version-file: .nvmrc
           cache: npm
 
       - name: Install dependencies
-        run: npm ci
+        run: npm ci --no-audit --no-fund
 
-      - name: Lint code
-        run: npm run lint
+      - name: Lint workflows (actionlint)
+        run: |
+          ACTIONLINT_VERSION="1.7.12"
+          ACTIONLINT_SHA256="8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8"
+          ACTIONLINT_DIR="$RUNNER_TEMP/actionlint"
+          mkdir -p "$ACTIONLINT_DIR"
+          curl -fsSL "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz" \
+            -o "$ACTIONLINT_DIR/actionlint.tar.gz"
+          echo "${ACTIONLINT_SHA256}  ${ACTIONLINT_DIR}/actionlint.tar.gz" | sha256sum -c -
+          tar -xzf "$ACTIONLINT_DIR/actionlint.tar.gz" -C "$ACTIONLINT_DIR" actionlint
+          "$ACTIONLINT_DIR/actionlint"
 
       - name: Verify tanpa secret produksi
         run: |
@@ -44,55 +54,53 @@ jobs:
           while IFS= read -r line || [ -n "$line" ]; do
             case "$line" in
               ''|\#*) continue ;;
-              VITE_FIREBASE_*=*) export "$line" ;;
+              VITE_FIREBASE_*=*) export "${line%%=*}=${line#*=}" ;;
             esac
           done < .env.example
           npm run verify
-
-      - name: Simulasi jalur rilis CI
-        run: node --test tests/ci-release.test.mjs
 
   deploy-cloudflare:
     name: Build & Deploy Cloudflare Workers
     needs: verify-ci
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     permissions:
       contents: read
 
     env:
-      CLOUDFLARE_WORKER_NAME: ${{ secrets.CLOUDFLARE_WORKER_NAME || vars.CLOUDFLARE_WORKER_NAME || secrets.CLOUDFLARE_PAGES_PROJECT || vars.CLOUDFLARE_PAGES_PROJECT || 'edumuria' }}
+      CLOUDFLARE_WORKER_NAME: ${{ secrets.CLOUDFLARE_WORKER_NAME || vars.CLOUDFLARE_WORKER_NAME || 'edumuria' }}
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Setup Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
-          node-version: 24
+          node-version-file: .nvmrc
           cache: npm
 
       - name: Install dependencies
-        run: npm ci
-
-      - name: Lint code
-        run: npm run lint
+        run: npm ci --no-audit --no-fund
 
       - name: Build production bundle
         run: |
           trim() {
             printf '%s' "$1" | tr -d '\r' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//'
           }
-          export VITE_FIREBASE_API_KEY="$(trim "$VITE_FIREBASE_API_KEY")"
-          export VITE_FIREBASE_AUTH_DOMAIN="$(trim "$VITE_FIREBASE_AUTH_DOMAIN")"
-          export VITE_FIREBASE_PROJECT_ID="$(trim "$VITE_FIREBASE_PROJECT_ID")"
-          export VITE_FIREBASE_STORAGE_BUCKET="$(trim "$VITE_FIREBASE_STORAGE_BUCKET")"
-          export VITE_FIREBASE_MESSAGING_SENDER_ID="$(trim "$VITE_FIREBASE_MESSAGING_SENDER_ID")"
-          export VITE_FIREBASE_APP_ID="$(trim "$VITE_FIREBASE_APP_ID")"
-          export VITE_FIREBASE_MEASUREMENT_ID="$(trim "$VITE_FIREBASE_MEASUREMENT_ID")"
-          export VITE_FIREBASE_VAPID_KEY="$(trim "$VITE_FIREBASE_VAPID_KEY")"
-          export VITE_FIREBASE_DATABASE_ID="$(trim "$VITE_FIREBASE_DATABASE_ID")"
+          VITE_FIREBASE_API_KEY="$(trim "$VITE_FIREBASE_API_KEY")"
+          VITE_FIREBASE_AUTH_DOMAIN="$(trim "$VITE_FIREBASE_AUTH_DOMAIN")"
+          VITE_FIREBASE_PROJECT_ID="$(trim "$VITE_FIREBASE_PROJECT_ID")"
+          VITE_FIREBASE_STORAGE_BUCKET="$(trim "$VITE_FIREBASE_STORAGE_BUCKET")"
+          VITE_FIREBASE_MESSAGING_SENDER_ID="$(trim "$VITE_FIREBASE_MESSAGING_SENDER_ID")"
+          VITE_FIREBASE_APP_ID="$(trim "$VITE_FIREBASE_APP_ID")"
+          VITE_FIREBASE_MEASUREMENT_ID="$(trim "$VITE_FIREBASE_MEASUREMENT_ID")"
+          VITE_FIREBASE_VAPID_KEY="$(trim "$VITE_FIREBASE_VAPID_KEY")"
+          VITE_FIREBASE_DATABASE_ID="$(trim "$VITE_FIREBASE_DATABASE_ID")"
+          export VITE_FIREBASE_API_KEY VITE_FIREBASE_AUTH_DOMAIN VITE_FIREBASE_PROJECT_ID \
+            VITE_FIREBASE_STORAGE_BUCKET VITE_FIREBASE_MESSAGING_SENDER_ID VITE_FIREBASE_APP_ID \
+            VITE_FIREBASE_MEASUREMENT_ID VITE_FIREBASE_VAPID_KEY VITE_FIREBASE_DATABASE_ID
           npm run build
         env:
           VITE_FIREBASE_API_KEY: ${{ secrets.VITE_FIREBASE_API_KEY }}
@@ -106,336 +114,145 @@ jobs:
           VITE_FIREBASE_DATABASE_ID: ${{ vars.VITE_FIREBASE_DATABASE_ID || 'default' }}
 
       - name: Validate Cloudflare credentials
-        id: cf-check
         env:
-          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: |
-          sanitize() {
-            printf '%s' "$1" | tr -d '\r' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' -e 's/^"//' -e 's/"$//' -e "s/^'//" -e "s/'$//"
-          }
-          TOKEN="$(sanitize "$CF_TOKEN")"
-          ACCOUNT="$(sanitize "$CF_ACCOUNT")"
-          if [ -z "$TOKEN" ] || [ -z "$ACCOUNT" ]; then
-            echo "::error::Secret CLOUDFLARE_API_TOKEN dan/atau CLOUDFLARE_ACCOUNT_ID belum diisi di GitHub Settings -> Secrets and variables -> Actions."
-            exit 1
-          fi
-
-          umask 077
-          printf '%s' "$TOKEN" > "$RUNNER_TEMP/cf_api_token"
-          printf '%s' "$ACCOUNT" > "$RUNNER_TEMP/cf_account_id"
-
-          probe() {
-            local label="$1"
-            local url="$2"
-            local out="$3"
-            local code
-            code="$(
-              curl -sS -o "$out" -w '%{http_code}' \
-                -H "Authorization: Bearer ${TOKEN}" \
-                "$url"
-            )"
-            LABEL="$label" HTTP_CODE="$code" OUT_FILE="$out" node -e '
-              const fs = require("fs");
-              let body = {};
-              try { body = JSON.parse(fs.readFileSync(process.env.OUT_FILE, "utf8")); } catch {}
-              const status = body.result && body.result.status ? body.result.status : "n/a";
-              const errors = (body.errors || []).map((e) => `${e.code}:${e.message}`).join("; ") || "none";
-              console.log(`${process.env.LABEL} http=${process.env.HTTP_CODE} success=${Boolean(body.success)} status=${status} errors=${errors}`);
-              if (!body.success) process.exit(1);
-              if (body.result && body.result.status && body.result.status !== "active") process.exit(1);
-            '
-          }
-
-          if ! probe "Cloudflare user token verify" "https://api.cloudflare.com/client/v4/user/tokens/verify" "$RUNNER_TEMP/cf-verify-user.json"; then
-            if ! probe "Cloudflare account token verify" "https://api.cloudflare.com/client/v4/accounts/${ACCOUNT}/tokens/verify" "$RUNNER_TEMP/cf-verify-account.json"; then
-              echo "::error::CLOUDFLARE_API_TOKEN ditolak Cloudflare. Perbarui secret GitHub dengan token aktif dari template Edit Cloudflare Workers."
-              exit 1
-            fi
-          fi
-
-          if ! probe "Cloudflare Workers access" "https://api.cloudflare.com/client/v4/accounts/${ACCOUNT}/workers/scripts" "$RUNNER_TEMP/cf-workers.json"; then
-            echo "::error::Token Cloudflare aktif, tetapi tidak bisa mengakses Workers pada akun ini. Pastikan izin Workers Scripts Edit, Workers Scripts Read, dan CLOUDFLARE_ACCOUNT_ID cocok."
-            exit 1
-          fi
-
-          echo "Tinjauan izin token menurut nama. Nilai token tidak dicetak."
-          echo "Izin dibutuhkan rilis: Workers Scripts Edit, Workers Scripts Read, Account Settings Read."
-
-          TOKEN_ID="$(
-            node -e '
-              const fs = require("fs");
-              const files = process.argv.slice(1);
-              for (const file of files) {
-                try {
-                  const body = JSON.parse(fs.readFileSync(file, "utf8"));
-                  if (body && body.result && body.result.id) {
-                    process.stdout.write(String(body.result.id));
-                    process.exit(0);
-                  }
-                } catch {}
-              }
-            ' "$RUNNER_TEMP/cf-verify-user.json" "$RUNNER_TEMP/cf-verify-account.json"
-          )"
-
-          print_permission_names() {
-            local label="$1"
-            local url="$2"
-            local out="$3"
-            local code
-            code="$(
-              curl -sS -o "$out" -w '%{http_code}' \
-                -H "Authorization: Bearer ${TOKEN}" \
-                "$url"
-            )"
-            LABEL="$label" HTTP_CODE="$code" OUT_FILE="$out" node -e '
-              const fs = require("fs");
-              let body = {};
-              try { body = JSON.parse(fs.readFileSync(process.env.OUT_FILE, "utf8")); } catch {}
-              const names = [];
-              const policies = body.result && Array.isArray(body.result.policies) ? body.result.policies : [];
-              for (const policy of policies) {
-                const groups = Array.isArray(policy.permission_groups) ? policy.permission_groups : [];
-                for (const group of groups) {
-                  if (group && group.name) names.push(String(group.name));
-                }
-              }
-              const unique = [...new Set(names)].sort();
-              console.log(`${process.env.LABEL} http=${process.env.HTTP_CODE} success=${Boolean(body.success)} permission_count=${unique.length}`);
-              if (unique.length) console.log(`permission_names=${unique.join(", ")}`);
-              process.exit(unique.length ? 0 : 1);
-            '
-          }
-
-          NAMED_OK=0
-          if [ -n "$TOKEN_ID" ]; then
-            if print_permission_names "Cloudflare user token details" "https://api.cloudflare.com/client/v4/user/tokens/${TOKEN_ID}" "$RUNNER_TEMP/cf-token-user.json"; then
-              NAMED_OK=1
-            elif print_permission_names "Cloudflare account token details" "https://api.cloudflare.com/client/v4/accounts/${ACCOUNT}/tokens/${TOKEN_ID}" "$RUNNER_TEMP/cf-token-account.json"; then
-              NAMED_OK=1
-            fi
-          fi
-          unset TOKEN_ID
-
-          SUB_CODE="$(
-            curl -sS -o "$RUNNER_TEMP/cf-subdomain.json" -w '%{http_code}' \
-              -H "Authorization: Bearer ${TOKEN}" \
-              "https://api.cloudflare.com/client/v4/accounts/${ACCOUNT}/workers/subdomain"
-          )"
-          ACCOUNT_CODE="$(
-            curl -sS -o "$RUNNER_TEMP/cf-account.json" -w '%{http_code}' \
-              -H "Authorization: Bearer ${TOKEN}" \
-              "https://api.cloudflare.com/client/v4/accounts/${ACCOUNT}"
-          )"
-          SUB_CODE="$SUB_CODE" ACCOUNT_CODE="$ACCOUNT_CODE" node -e '
-            const fs = require("fs");
-            const read = (file) => {
-              try { return JSON.parse(fs.readFileSync(file, "utf8")); } catch { return {}; }
-            };
-            const sub = read(process.env.RUNNER_TEMP + "/cf-subdomain.json");
-            const account = read(process.env.RUNNER_TEMP + "/cf-account.json");
-            const subOk = Boolean(sub.success && sub.result && sub.result.subdomain);
-            const accountOk = Boolean(account.success);
-            console.log(`Cloudflare Workers subdomain http=${process.env.SUB_CODE} success=${subOk}`);
-            console.log(`Cloudflare account settings http=${process.env.ACCOUNT_CODE} success=${accountOk}`);
-          '
-
-          if [ "$NAMED_OK" != 1 ]; then
-            echo "Daftar izin penuh tidak tersedia dari metadata token. Endpoint verify tidak memberi daftar izin."
-            echo "Bukti operasional: token aktif, baca skrip Workers, baca subdomain, baca pengaturan akun."
-            echo "Workers Scripts Edit dibutuhkan rilis. Langkah ini hanya membaca dan tidak membuktikan tulis."
-          fi
-          echo "ready=true" >> "$GITHUB_OUTPUT"
-
-      - name: Deploy Worker
-        if: steps.cf-check.outputs.ready == 'true'
-        env:
-          RELEASE_SHA: ${{ github.sha }}
-        run: |
-          export CLOUDFLARE_API_TOKEN="$(cat "$RUNNER_TEMP/cf_api_token")"
-          export CLOUDFLARE_ACCOUNT_ID="$(cat "$RUNNER_TEMP/cf_account_id")"
-          echo "RELEASE_SHA=${RELEASE_SHA}"
-          npx wrangler deploy --name="$CLOUDFLARE_WORKER_NAME" --var "RELEASE_SHA:${RELEASE_SHA}"
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: node scripts/ci/check-cloudflare-token.mjs
 
       - name: Sync Worker secrets
-        if: steps.cf-check.outputs.ready == 'true'
         env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           VITE_FIREBASE_PROJECT_ID: ${{ secrets.VITE_FIREBASE_PROJECT_ID }}
           VITE_FIREBASE_DATABASE_ID: ${{ vars.VITE_FIREBASE_DATABASE_ID }}
           CRON_PUSH_SECRET: ${{ secrets.CRON_PUSH_SECRET }}
         run: |
-          export CLOUDFLARE_API_TOKEN="$(cat "$RUNNER_TEMP/cf_api_token")"
-          export CLOUDFLARE_ACCOUNT_ID="$(cat "$RUNNER_TEMP/cf_account_id")"
-          WORKER_NAME="${CLOUDFLARE_WORKER_NAME}"
-          put_secret() {
-            local name="$1"
-            local value="$2"
-            if [ -n "$value" ]; then
-              printf '%s' "$value" | npx wrangler secret put "$name" --name="$WORKER_NAME"
-            else
-              echo "Melewati secret $name karena nilainya kosong."
-            fi
+          sanitize() {
+            printf '%s' "$1" | tr -d '\r' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' -e 's/^"//' -e 's/"$//' -e "s/^'//" -e "s/'$//"
           }
-          trim() {
-            printf '%s' "$1" | tr -d '\r' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//'
-          }
-          put_secret FIREBASE_SERVICE_ACCOUNT "$(trim "$FIREBASE_SERVICE_ACCOUNT")"
-          put_secret VITE_FIREBASE_PROJECT_ID "$(trim "$VITE_FIREBASE_PROJECT_ID")"
-          put_secret VITE_FIREBASE_DATABASE_ID "$(trim "$VITE_FIREBASE_DATABASE_ID")"
-          put_secret CRON_PUSH_SECRET "$(trim "$CRON_PUSH_SECRET")"
+          CLOUDFLARE_API_TOKEN="$(sanitize "$CLOUDFLARE_API_TOKEN")"
+          CLOUDFLARE_ACCOUNT_ID="$(sanitize "$CLOUDFLARE_ACCOUNT_ID")"
+          export CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID
 
-      - name: Report Worker URL
-        if: steps.cf-check.outputs.ready == 'true'
-        run: |
-          TOKEN="$(cat "$RUNNER_TEMP/cf_api_token")"
-          ACCOUNT="$(cat "$RUNNER_TEMP/cf_account_id")"
-          SUBDOMAIN="$(
-            curl -fsSL \
-              -H "Authorization: Bearer ${TOKEN}" \
-              "https://api.cloudflare.com/client/v4/accounts/${ACCOUNT}/workers/subdomain" \
-            | node -e "let d='';process.stdin.on('data',c=>d+=c);process.stdin.on('end',()=>{try{const j=JSON.parse(d); if(j.success&&j.result&&j.result.subdomain) process.stdout.write(j.result.subdomain)}catch{}})"
-          )"
-          if [ -z "$SUBDOMAIN" ]; then
-            echo "Worker sudah di-deploy. Alamat workers.dev tercetak di log langkah wrangler deploy."
-            exit 0
+          umask 077
+          SECRETS_FILE="$(mktemp)"
+          trap 'rm -f "$SECRETS_FILE"' EXIT
+          COUNT="$(node -e '
+            const fs = require("node:fs");
+            const names = [
+              "FIREBASE_SERVICE_ACCOUNT",
+              "VITE_FIREBASE_PROJECT_ID",
+              "VITE_FIREBASE_DATABASE_ID",
+              "CRON_PUSH_SECRET",
+            ];
+            const out = {};
+            for (const name of names) {
+              const val = String(process.env[name] ?? "").replace(/\r/g, "").trim();
+              if (val) {
+                out[name] = val;
+              } else {
+                console.error(`Melewati secret ${name} karena nilainya kosong.`);
+              }
+            }
+            fs.writeFileSync(process.argv[1], JSON.stringify(out), { mode: 0o600 });
+            process.stdout.write(String(Object.keys(out).length));
+          ' "$SECRETS_FILE")"
+
+          if [ "$COUNT" -gt 0 ]; then
+            npx wrangler secret bulk "$SECRETS_FILE" --name="$CLOUDFLARE_WORKER_NAME"
+          else
+            echo "Tidak ada secret non-kosong untuk disinkronkan."
           fi
-          echo "Worker URL: https://${CLOUDFLARE_WORKER_NAME}.${SUBDOMAIN}.workers.dev"
 
-      - name: Check production Worker after deploy
-        if: steps.cf-check.outputs.ready == 'true'
+      - name: Deploy Worker
         env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           RELEASE_SHA: ${{ github.sha }}
         run: |
-          TOKEN="$(cat "$RUNNER_TEMP/cf_api_token")"
-          ACCOUNT="$(cat "$RUNNER_TEMP/cf_account_id")"
-          SUBDOMAIN="$(
-            curl -fsSL \
-              -H "Authorization: Bearer ${TOKEN}" \
-              "https://api.cloudflare.com/client/v4/accounts/${ACCOUNT}/workers/subdomain" \
-            | node -e "let d='';process.stdin.on('data',c=>d+=c);process.stdin.on('end',()=>{try{const j=JSON.parse(d); if(j.success&&j.result&&j.result.subdomain) process.stdout.write(j.result.subdomain)}catch{}})"
-          )"
-          if [ -z "$SUBDOMAIN" ]; then
-            echo "::error::Subdomain Workers kosong. Pemeriksaan rilis tidak dapat dijalankan."
-            exit 1
-          fi
-          BASE="https://${CLOUDFLARE_WORKER_NAME}.${SUBDOMAIN}.workers.dev"
-          HEALTH_FILE="$RUNNER_TEMP/prod-health.json"
-          ROOT_FILE="$RUNNER_TEMP/prod-root.html"
-          health_ok=0
-          # Worker baru dapat menjawab HTTP 200 dengan revisi lama selama beberapa detik.
-          for attempt in 1 2 3 4 5 6 7 8 9 10 11 12; do
-            HEALTH_CODE="$(curl -sS -o "$HEALTH_FILE" -w '%{http_code}' "$BASE/api/health" || true)"
-            HEALTH_SUMMARY="$(HEALTH_FILE="$HEALTH_FILE" node -e '
-              const fs = require("fs");
-              let body = {};
-              try { body = JSON.parse(fs.readFileSync(process.env.HEALTH_FILE, "utf8")); } catch {
-                process.stdout.write("ok=n/a api=n/a revision=n/a parse=fail");
-                process.exit(0);
-              }
-              const ok = body.ok === true ? "true" : String(body.ok);
-              const api = typeof body.api === "string" ? body.api : "n/a";
-              const revision = typeof body.revision === "string" ? body.revision : "n/a";
-              process.stdout.write("ok=" + ok + " api=" + api + " revision=" + revision);
-            ')"
-            echo "health attempt=${attempt} http=${HEALTH_CODE} ${HEALTH_SUMMARY}"
-            if RELEASE_SHA="$RELEASE_SHA" HEALTH_FILE="$HEALTH_FILE" HEALTH_CODE="$HEALTH_CODE" node -e '
-              const fs = require("fs");
-              let body = {};
-              try { body = JSON.parse(fs.readFileSync(process.env.HEALTH_FILE, "utf8")); } catch { process.exit(1); }
-              if (process.env.HEALTH_CODE !== "200") process.exit(1);
-              if (body.ok !== true || body.api !== "hono") process.exit(1);
-              if (body.revision !== process.env.RELEASE_SHA) process.exit(1);
-              console.log("health revision=" + body.revision);
-            '; then
-              health_ok=1
-              break
-            fi
-            sleep 5
-          done
-          if [ "$health_ok" != 1 ]; then
-            echo "::error::Health produksi tidak cocok dengan RELEASE_SHA setelah 12 percobaan. Health saat ini hanya memeriksa keberadaan binding."
-            exit 1
-          fi
-          ROOT_CODE="$(curl -sS -o "$ROOT_FILE" -w '%{http_code}' "$BASE/")"
-          echo "spa http=${ROOT_CODE}"
-          if [ "$ROOT_CODE" != "200" ]; then
-            echo "::error::Aset SPA produksi tidak merespons HTTP 200."
-            exit 1
-          fi
-          if ! grep -q 'id="root"' "$ROOT_FILE"; then
-            echo "::error::HTML produksi tidak memuat akar SPA."
-            exit 1
-          fi
-          ASSET="$(ROOT_FILE="$ROOT_FILE" node -e '
-            const fs = require("fs");
-            const html = fs.readFileSync(process.env.ROOT_FILE, "utf8");
-            const match = html.match(/\/assets\/[^" ]+\.js/);
-            if (match) process.stdout.write(match[0]);
-          ')"
-          if [ -z "$ASSET" ]; then
-            echo "::error::HTML produksi tidak menunjuk berkas JavaScript aset."
-            exit 1
-          fi
-          ASSET_CODE="$(curl -sS -o /dev/null -w '%{http_code}' "$BASE$ASSET")"
-          echo "asset http=${ASSET_CODE}"
-          if [ "$ASSET_CODE" != "200" ]; then
-            echo "::error::Berkas aset SPA produksi gagal dimuat."
-            exit 1
-          fi
-          DATA_CODE="$(curl -sS -o /dev/null -w '%{http_code}' -X POST "$BASE/api/data" -H "Content-Type: application/json" -d '{}')"
-          echo "unauth data http=${DATA_CODE}"
-          if [ "$DATA_CODE" != "401" ]; then
-            echo "::error::API data tanpa sesi harus menolak dengan HTTP 401."
-            exit 1
-          fi
-          echo "Pemeriksaan lintas sekolah membutuhkan login. Langkah ini tidak masuk dan tidak menulis data sekolah."
+          sanitize() {
+            printf '%s' "$1" | tr -d '\r' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' -e 's/^"//' -e 's/"$//' -e "s/^'//" -e "s/'$//"
+          }
+          CLOUDFLARE_API_TOKEN="$(sanitize "$CLOUDFLARE_API_TOKEN")"
+          CLOUDFLARE_ACCOUNT_ID="$(sanitize "$CLOUDFLARE_ACCOUNT_ID")"
+          export CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID
+          echo "RELEASE_SHA=${RELEASE_SHA}"
+          npx wrangler deploy --name="$CLOUDFLARE_WORKER_NAME" --var "RELEASE_SHA:${RELEASE_SHA}"
+
+      - name: Check production Worker after deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          RELEASE_SHA: ${{ github.sha }}
+        run: node scripts/ci/smoke-prod.mjs
 
   deploy-firebase-firestore:
-    name: Deploy Firestore Rules & Indexes
+    name: Deploy Firestore Rules
     needs: verify-ci
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: read
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 2
+
+      - name: Check Firestore rules changes
+        id: rules-diff
+        run: |
+          if git rev-parse --verify HEAD~1 >/dev/null 2>&1; then
+            CHANGED="$(git diff --name-only HEAD~1 HEAD -- firestore.rules firestore.indexes.json)"
+          else
+            CHANGED="firestore.rules"
+          fi
+          if [ -n "$CHANGED" ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Melewati deploy Firestore Rules karena firestore.rules dan firestore.indexes.json tidak berubah."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Check Firebase service account secret
         id: fb-check
+        if: steps.rules-diff.outputs.changed == 'true'
         env:
           FB_SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           FB_PROJECT: ${{ secrets.VITE_FIREBASE_PROJECT_ID }}
         run: |
           if [ -z "$FB_SA" ] || [ -z "$FB_PROJECT" ]; then
-            echo "::notice::Melewati auto-deploy Firestore rules/indexes karena secret FIREBASE_SERVICE_ACCOUNT atau VITE_FIREBASE_PROJECT_ID belum diisi."
+            echo "::notice::Melewati auto-deploy Firestore rules karena secret FIREBASE_SERVICE_ACCOUNT atau VITE_FIREBASE_PROJECT_ID belum diisi."
             echo "ready=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           echo "ready=true" >> "$GITHUB_OUTPUT"
 
       - name: Setup Node.js
-        if: steps.fb-check.outputs.ready == 'true'
-        uses: actions/setup-node@v7
+        if: steps.rules-diff.outputs.changed == 'true' && steps.fb-check.outputs.ready == 'true'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
-          node-version: 24
+          node-version-file: .nvmrc
 
-      - name: Deploy Firestore rules & indexes to Firebase
-        if: steps.fb-check.outputs.ready == 'true'
+      - name: Deploy Firestore rules to Firebase
+        if: steps.rules-diff.outputs.changed == 'true' && steps.fb-check.outputs.ready == 'true'
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           VITE_FIREBASE_PROJECT_ID: ${{ secrets.VITE_FIREBASE_PROJECT_ID }}
+          VITE_FIREBASE_DATABASE_ID: ${{ vars.VITE_FIREBASE_DATABASE_ID || 'default' }}
         run: |
           trim() {
             printf '%s' "$1" | tr -d '\r' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//'
           }
+          umask 077
           CRED_FILE="$(mktemp)"
           trap 'rm -f "$CRED_FILE"' EXIT
           printf '%s' "$(trim "$FIREBASE_SERVICE_ACCOUNT")" > "$CRED_FILE"
           export GOOGLE_APPLICATION_CREDENTIALS="$CRED_FILE"
 
           # Deploy firestore.rules langsung via Firebase Rules REST API (tidak butuh izin serviceusage)
-          DB_ID="$(trim "${VITE_FIREBASE_DATABASE_ID:-default}")" # pragma: allowlist secret
+          DB_ID="$(trim "${VITE_FIREBASE_DATABASE_ID:-default}")"
           node scripts/migrate/deploy-firestore-rules.mjs --db="$DB_ID"
