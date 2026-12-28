@@ -394,6 +394,7 @@ export default function App() {
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme
+    document.documentElement.classList.toggle('dark', theme === 'dark')
   }, [theme])
 
   useEffect(() => {
@@ -1365,9 +1366,9 @@ export default function App() {
 
   function renderSidebar(collapsed: boolean) {
     return (
-      <div className="flex h-full flex-col bg-[var(--color-surface)]">
+      <div className="flex h-full flex-col bg-sidebar text-sidebar-foreground">
         <div
-          className={`flex h-14 items-center border-b border-[var(--color-line)] ${
+          className={`flex h-14 items-center border-b border-sidebar-border ${
             collapsed ? 'justify-center px-2' : 'justify-between px-4'
           }`}
         >
@@ -1376,7 +1377,7 @@ export default function App() {
               type="button"
               onClick={() => selectModule('beranda')}
               aria-label="Beranda EduMuria"
-              className="rounded-lg p-1 transition hover:bg-[var(--color-surface-muted)]"
+              className="rounded-lg p-1 transition hover:bg-sidebar-accent"
             >
               <img src="/favicon.svg" alt="EduMuria" className="h-7 w-7 rounded-md" />
             </button>
@@ -1409,7 +1410,7 @@ export default function App() {
             return (
               <div key={group.heading}>
                 {!collapsed && (
-                  <p className="mb-1.5 px-2.5 text-[10px] font-semibold tracking-wider text-[var(--color-ink-subtle)] uppercase">
+                  <p className="mb-1.5 px-2.5 text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
                     {group.heading}
                   </p>
                 )}
@@ -1423,19 +1424,19 @@ export default function App() {
                         type="button"
                         title={collapsed ? item.label : undefined}
                         onClick={() => selectModule(item.id)}
-                        className={`relative flex min-h-[40px] w-full items-center rounded-xl py-2 text-xs font-medium transition-colors ${
+                        className={`relative flex min-h-[40px] w-full items-center rounded-lg py-2 text-xs font-medium transition-colors ${
                           collapsed ? 'justify-center px-2' : 'justify-between px-2.5'
                         } ${
                           active
-                            ? 'text-[var(--color-brand-ink)]'
-                            : 'text-[var(--color-ink-muted)] hover:bg-[var(--color-surface-muted)] hover:text-[var(--color-ink)]'
+                            ? 'text-sidebar-primary-foreground'
+                            : 'text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground'
                         }`}
                       >
                         {active && (
                           <motion.span
                             layoutId={collapsed ? 'sidebar-pill-collapsed' : 'sidebar-pill'}
                             transition={{ type: 'spring', stiffness: 420, damping: 34 }}
-                            className="absolute inset-0 -z-0 rounded-xl bg-[var(--color-brand)]"
+                            className="absolute inset-0 -z-0 rounded-lg bg-sidebar-primary"
                           />
                         )}
                         <span className="relative z-10 flex items-center gap-2.5">
@@ -1462,13 +1463,13 @@ export default function App() {
           })}
         </nav>
 
-        <div className="border-t border-[var(--color-line)] p-2.5">
+        <div className="border-t border-sidebar-border p-2.5">
           {!collapsed && (
-            <div className="mb-2 rounded-xl border border-[var(--color-line)] bg-[var(--color-canvas)] px-3 py-2">
-              <p className="truncate text-xs font-semibold text-[var(--color-ink)]">
+            <div className="mb-2 rounded-lg border border-sidebar-border bg-background px-3 py-2">
+              <p className="truncate text-xs font-semibold text-sidebar-foreground">
                 {effectiveProfile.nama}
               </p>
-              <p className="truncate text-[11px] text-[var(--color-ink-subtle)]">
+              <p className="truncate text-[11px] text-muted-foreground">
                 {effectiveProfile.role}
                 {effectiveProfile.namaSekolah ? ` · ${effectiveProfile.namaSekolah}` : ''}
               </p>
@@ -1477,7 +1478,7 @@ export default function App() {
           <button
             type="button"
             onClick={() => setSidebarCollapsed((prev) => !prev)}
-            className="hidden w-full items-center justify-center gap-1.5 rounded-lg border border-[var(--color-line)] py-1.5 text-[11px] font-medium text-[var(--color-ink-muted)] transition hover:bg-[var(--color-surface-muted)] hover:text-[var(--color-ink)] lg:flex"
+            className="hidden w-full items-center justify-center gap-1.5 rounded-lg border border-sidebar-border py-1.5 text-[11px] font-medium text-muted-foreground transition hover:bg-sidebar-accent hover:text-sidebar-accent-foreground lg:flex"
             aria-label={collapsed ? 'Perluas bilah samping' : 'Ciutkan bilah samping'}
           >
             <Icon name={collapsed ? 'arrowRight' : 'arrowLeft'} size={13} />
@@ -1489,13 +1490,13 @@ export default function App() {
   }
 
   return (
-    <div className="flex min-h-[100dvh] bg-[var(--color-canvas)] text-[var(--color-ink)]">
+    <div className="flex min-h-[100dvh] bg-background text-foreground">
       <a href="#main-content" className="skip-link">
         Lewati ke konten utama
       </a>
 
       <aside
-        className={`no-print hidden shrink-0 border-r border-[var(--color-line)] transition-[width] duration-200 lg:sticky lg:top-0 lg:block lg:h-screen ${
+        className={`no-print hidden shrink-0 border-r border-sidebar-border bg-sidebar transition-[width] duration-200 lg:sticky lg:top-0 lg:block lg:h-screen ${
           sidebarCollapsed ? 'w-[68px]' : 'w-64'
         }`}
       >
@@ -1518,7 +1519,7 @@ export default function App() {
               animate={{ x: 0 }}
               exit={{ x: -260 }}
               transition={{ type: 'spring', stiffness: 360, damping: 34 }}
-              className="h-full w-72 max-w-[85vw] border-r border-[var(--color-line)] shadow-2xl"
+              className="h-full w-72 max-w-[85vw] border-r border-sidebar-border bg-sidebar shadow-2xl"
             >
               {renderSidebar(false)}
             </motion.div>
@@ -1528,7 +1529,7 @@ export default function App() {
 
       <div className="flex min-w-0 flex-1 flex-col">
         {previewedProfile && (
-          <div className="no-print flex items-center justify-between gap-2 bg-[var(--color-brand)] px-4 py-2 text-xs text-[var(--color-brand-ink)]">
+          <div className="no-print flex items-center justify-between gap-2 bg-primary px-4 py-2 text-xs text-primary-foreground">
             <span className="truncate font-medium">
               Mode Pratinjau Peran: <strong>{previewedProfile.nama}</strong> ({previewedProfile.role}
               {previewedProfile.namaSekolah ? ` · ${previewedProfile.namaSekolah}` : ''})
@@ -1543,7 +1544,7 @@ export default function App() {
           </div>
         )}
 
-        <header className="no-print sticky top-0 z-30 flex h-14 items-center justify-between gap-2 border-b border-[var(--color-line)] bg-[var(--color-surface)]/92 px-3 backdrop-blur-md sm:px-6">
+        <header className="no-print sticky top-0 z-30 flex h-14 items-center justify-between gap-2 border-b bg-background/90 px-3 backdrop-blur-md sm:px-6">
           <div className="flex min-w-0 items-center gap-2">
             <Button
               variant="outline"
@@ -1555,11 +1556,11 @@ export default function App() {
               <Icon name="menu" size={17} />
             </Button>
             <div className="flex min-w-0 items-center gap-1.5 text-xs">
-              <span className="hidden font-semibold text-[var(--color-ink-subtle)] sm:inline">
+              <span className="hidden font-semibold text-muted-foreground sm:inline">
                 EduMuria
               </span>
-              <span className="hidden text-[var(--color-ink-subtle)] sm:inline">/</span>
-              <span className="truncate font-semibold text-[var(--color-ink)]">
+              <span className="hidden text-muted-foreground sm:inline">/</span>
+              <span className="truncate font-semibold text-foreground">
                 {MODULE_TITLES[activeModule]}
               </span>
             </div>
@@ -1571,7 +1572,7 @@ export default function App() {
                 aria-label="Filter sekolah aktif"
                 value={superAdminSchoolFilter}
                 onChange={(e) => setSuperAdminSchoolFilter(e.target.value)}
-                className="max-w-[155px] truncate rounded-lg border border-[var(--color-line)] bg-[var(--color-canvas)] px-2 py-1.5 text-xs font-medium outline-none sm:max-w-[210px]"
+                className="max-w-[155px] truncate rounded-md border border-input bg-background px-2 py-1.5 text-xs font-medium outline-none sm:max-w-[210px]"
               >
                 <option value="ALL">Semua Sekolah ({distinctSchoolsInData.length})</option>
                 {distinctSchoolsInData.map((s) => (
@@ -1587,7 +1588,7 @@ export default function App() {
                 aria-label="Filter sekolah binaan"
                 value={pengawasSchoolFilter}
                 onChange={(e) => setPengawasSchoolFilter(e.target.value)}
-                className="max-w-[155px] truncate rounded-lg border border-[var(--color-line)] bg-[var(--color-canvas)] px-2 py-1.5 text-xs font-medium outline-none sm:max-w-[210px]"
+                className="max-w-[155px] truncate rounded-md border border-input bg-background px-2 py-1.5 text-xs font-medium outline-none sm:max-w-[210px]"
               >
                 <option value="ALL">Semua Binaan ({pengawasSchools.length})</option>
                 {pengawasSchools.map((s) => (
@@ -1603,11 +1604,11 @@ export default function App() {
               type="button"
               onClick={() => setCommandOpen(true)}
               aria-label="Cari cepat"
-              className="flex h-10 items-center gap-2 rounded-lg border border-[var(--color-line)] bg-[var(--color-canvas)] px-2.5 text-xs text-[var(--color-ink-muted)] transition hover:border-[var(--color-line-strong)] hover:text-[var(--color-ink)] sm:h-9"
+              className="flex h-10 items-center gap-2 rounded-md border border-input bg-background px-2.5 text-xs text-muted-foreground transition hover:border-ring hover:text-foreground sm:h-9"
             >
               <Icon name="search" size={14} />
               <span className="hidden md:inline">Cari cepat...</span>
-              <kbd className="font-mono-num hidden rounded border border-[var(--color-line)] bg-[var(--color-surface)] px-1.5 py-0.5 text-[10px] text-[var(--color-ink-subtle)] sm:inline">
+              <kbd className="font-mono-num hidden rounded border bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground sm:inline">
                 ⌘K
               </kbd>
             </button>

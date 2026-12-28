@@ -578,7 +578,7 @@ export function ClassroomBooksPanel({
                   <li key={item.id} className="flex items-start justify-between gap-3 px-4 py-3.5 text-xs">
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
-                        <Badge variant="default">{item.kategori}</Badge>
+                        <Badge variant="solid">{item.kategori}</Badge>
                         <span className="font-mono-num text-[var(--color-ink-subtle)]">
                           {formatIndonesianDate(item.tanggal)}
                         </span>

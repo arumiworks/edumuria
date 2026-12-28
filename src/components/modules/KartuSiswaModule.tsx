@@ -725,7 +725,7 @@ export function KartuSiswaModule({
                       <td className="px-4 py-2.5">{student.kelas}</td>
                       <td className="px-4 py-2.5">
                         {student.photoUrl ? (
-                          <Badge variant="default">Ada Foto</Badge>
+                          <Badge variant="solid">Ada Foto</Badge>
                         ) : (
                           <Badge variant="outline">Inisial</Badge>
                         )}

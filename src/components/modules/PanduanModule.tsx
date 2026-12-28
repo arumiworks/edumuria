@@ -116,13 +116,13 @@ export function PanduanModule({ onBack, standalone = false }: PanduanModuleProps
           className="min-h-[140px]"
           imgClassName="absolute inset-0 opacity-55"
           overlay={
-            <div className="relative z-10 flex flex-col justify-between gap-4 bg-gradient-to-r from-black/85 via-black/65 to-black/35 p-6 text-white sm:flex-row sm:items-end">
+            <div className="relative z-10 flex min-h-[140px] flex-col justify-between gap-4 bg-gradient-to-r from-primary/95 via-primary/80 to-primary/45 p-6 text-primary-foreground sm:flex-row sm:items-end">
               <div>
-                <p className="flex items-center gap-1.5 text-[11px] font-semibold tracking-wider text-neutral-300 uppercase">
+                <p className="flex items-center gap-1.5 text-[11px] font-semibold tracking-wider text-primary-foreground/80 uppercase">
                   <Icon name="book" size={14} />
                   Panduan Pengguna EduMuria
                 </p>
-                <h1 className="mt-1.5 text-2xl font-bold tracking-tight text-white">
+                <h1 className="mt-1.5 text-2xl font-bold tracking-tight text-primary-foreground">
                   Tutorial Penggunaan Portal EduMuria
                 </h1>
               </div>
@@ -131,7 +131,7 @@ export function PanduanModule({ onBack, standalone = false }: PanduanModuleProps
                 <Button
                   variant="outline"
                   onClick={onBack}
-                  className="border-white/25 bg-white/10 text-white hover:bg-white/20"
+                  className="border-primary-foreground/25 bg-primary-foreground/10 text-primary-foreground hover:bg-primary-foreground/20"
                 >
                   <Icon name="arrowLeft" size={14} />
                   Kembali

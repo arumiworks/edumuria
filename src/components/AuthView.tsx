@@ -15,7 +15,12 @@ import {
 import { getFriendlyErrorMessage } from '../utils/format'
 import { KudusSchoolPicker, type KudusSelection } from './KudusSchoolPicker'
 import { MuriaLogo } from './MuriaLogo'
+import { Button } from './ui/button'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './ui/card'
 import { Icon } from './ui/Icon'
+import { Input } from './ui/input'
+import { Label } from './ui/label'
+import { Separator } from './ui/separator'
 
 interface AuthViewProps {
   onOpenGuide: () => void
@@ -112,33 +117,36 @@ export function AuthView({ onOpenGuide }: AuthViewProps) {
   }
 
   return (
-    <main className="auth-canvas flex min-h-[100dvh] w-full flex-col items-center justify-center bg-[var(--color-canvas)] px-4 py-6 text-[var(--color-ink)] pt-safe pb-safe sm:px-6 sm:py-10">
+    <main className="auth-canvas flex min-h-[100dvh] w-full flex-col items-center justify-center px-4 py-6 text-foreground pt-safe pb-safe sm:px-6 sm:py-10">
       <motion.div
         layout
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
-        className={`w-full ${mode === 'register' ? 'max-w-lg' : 'max-w-[420px]'}`}
+        className={`w-full ${mode === 'register' ? 'max-w-lg' : 'max-w-md'}`}
       >
-        <div className="rounded-2xl border border-[var(--color-line)] bg-[var(--color-surface)] p-5 shadow-sm sm:p-7">
-          {/* Centered Brand Header */}
-          <div className="mb-5 flex flex-col items-center text-center">
-            <MuriaLogo size="md" subtitle="Portal Pendidikan Terpadu" />
-            <h1 className="mt-4 text-xl font-bold tracking-tight text-[var(--color-ink)] sm:text-2xl">
-              {mode === 'login' ? 'Masuk ke EduMuria' : 'Daftar Akun Sekolah'}
-            </h1>
-            <p className="mt-1 max-w-xs text-xs leading-relaxed text-[var(--color-ink-muted)]">
-              {mode === 'login'
-                ? 'Gunakan akun terdaftar untuk membuka ruang kerja sekolah Anda.'
-                : 'Pilih satuan pendidikan dan ajukan verifikasi Super Admin.'}
-            </p>
-          </div>
+        <Card className="gap-6 py-6 shadow-lg">
+          <CardHeader className="items-center gap-4 px-6 text-center">
+            <div className="flex justify-center">
+              <MuriaLogo size="md" subtitle="Portal Pendidikan Terpadu" />
+            </div>
+            <div>
+              <CardTitle className="text-2xl font-semibold">
+                {mode === 'login' ? 'Masuk ke EduMuria' : 'Daftar Akun Sekolah'}
+              </CardTitle>
+              <CardDescription className="mt-2 text-sm">
+                {mode === 'login'
+                  ? 'Gunakan akun terdaftar untuk membuka ruang kerja sekolah Anda.'
+                  : 'Pilih satuan pendidikan dan ajukan verifikasi Super Admin.'}
+              </CardDescription>
+            </div>
+          </CardHeader>
 
-          {/* Mode Switcher — 44px touch target */}
+          <CardContent className="px-6">
           <div
             role="tablist"
             aria-label="Mode autentikasi"
-            className="relative mb-5 grid grid-cols-2 rounded-xl border border-[var(--color-line)] bg-[var(--color-canvas)] p-1"
+            className="relative mb-5 grid grid-cols-2 rounded-lg border bg-muted p-1"
           >
             {(['login', 'register'] as const).map((tab) => {
               const active = mode === tab
@@ -153,17 +161,17 @@ export function AuthView({ onOpenGuide }: AuthViewProps) {
                     setMode(tab)
                     setError(null)
                   }}
-                  className={`relative z-10 min-h-[42px] rounded-lg px-3 text-xs font-semibold transition-colors ${
+                  className={`relative z-10 min-h-[42px] rounded-md px-3 text-xs font-semibold transition-colors ${
                     active
-                      ? 'text-[var(--color-brand-ink)]'
-                      : 'text-[var(--color-ink-muted)] hover:text-[var(--color-ink)]'
+                      ? 'text-primary-foreground'
+                      : 'text-muted-foreground hover:text-foreground'
                   }`}
                 >
                   {active && (
                     <motion.span
                       layoutId="auth-mode-pill"
                       transition={{ type: 'spring', stiffness: 460, damping: 36 }}
-                      className="absolute inset-0 -z-10 rounded-lg bg-[var(--color-brand)]"
+                      className="absolute inset-0 -z-10 rounded-md bg-primary"
                     />
                   )}
                   {tab === 'login' ? 'Masuk' : 'Daftar Sekolah'}
@@ -182,7 +190,7 @@ export function AuthView({ onOpenGuide }: AuthViewProps) {
                 exit={{ opacity: 0, y: -4 }}
                 role="alert"
                 aria-live="polite"
-                className="mb-4 rounded-xl border border-[var(--color-ink)] bg-[var(--color-surface-muted)] px-3.5 py-2.5 text-xs font-medium leading-relaxed text-[var(--color-ink)]"
+                className="mb-4 rounded-lg border border-destructive/30 bg-destructive/10 px-3.5 py-2.5 text-xs font-medium leading-relaxed text-destructive"
               >
                 {error}
               </motion.div>
@@ -198,13 +206,10 @@ export function AuthView({ onOpenGuide }: AuthViewProps) {
               >
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div>
-                    <label
-                      htmlFor="reg-nama"
-                      className="mb-1.5 block text-xs font-medium text-[var(--color-ink-muted)]"
-                    >
+                    <Label htmlFor="reg-nama" className="mb-1.5">
                       Nama Lengkap *
-                    </label>
-                    <input
+                    </Label>
+                    <Input
                       id="reg-nama"
                       type="text"
                       required
@@ -212,21 +217,18 @@ export function AuthView({ onOpenGuide }: AuthViewProps) {
                       value={nama}
                       onChange={(e) => setNama(e.target.value)}
                       placeholder="Nama lengkap & gelar"
-                      className="min-h-[44px] w-full rounded-xl border border-[var(--color-line)] bg-[var(--color-canvas)] px-3.5 text-base outline-none transition focus:border-[var(--color-ink)] sm:text-sm"
+                      className="min-h-[44px]"
                     />
                   </div>
                   <div>
-                    <label
-                      htmlFor="reg-role"
-                      className="mb-1.5 block text-xs font-medium text-[var(--color-ink-muted)]"
-                    >
+                    <Label htmlFor="reg-role" className="mb-1.5">
                       Peran Diajukan *
-                    </label>
+                    </Label>
                     <select
                       id="reg-role"
                       value={role}
                       onChange={(e) => setRole(e.target.value as PublicRegistrationRole)}
-                      className="min-h-[44px] w-full rounded-xl border border-[var(--color-line)] bg-[var(--color-canvas)] px-3.5 text-base outline-none transition focus:border-[var(--color-ink)] sm:text-sm"
+                      className="flex min-h-[44px] w-full rounded-md border border-input bg-background px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
                     >
                       {PUBLIC_REGISTRATION_ROLES.map((r) => (
                         <option key={r} value={r}>
@@ -238,20 +240,17 @@ export function AuthView({ onOpenGuide }: AuthViewProps) {
                 </div>
 
                 <div>
-                  <label
-                    htmlFor="reg-nip"
-                    className="mb-1.5 block text-xs font-medium text-[var(--color-ink-muted)]"
-                  >
+                  <Label htmlFor="reg-nip" className="mb-1.5">
                     NIP / NUPTK (Opsional)
-                  </label>
-                  <input
+                  </Label>
+                  <Input
                     id="reg-nip"
                     type="text"
                     inputMode="numeric"
                     value={nip}
                     onChange={(e) => setNip(e.target.value)}
                     placeholder="Nomor induk pegawai / NUPTK"
-                    className="font-mono-num min-h-[44px] w-full rounded-xl border border-[var(--color-line)] bg-[var(--color-canvas)] px-3.5 text-base outline-none transition focus:border-[var(--color-ink)] sm:text-sm"
+                    className="font-mono-num min-h-[44px]"
                   />
                 </div>
 
@@ -261,13 +260,10 @@ export function AuthView({ onOpenGuide }: AuthViewProps) {
 
             <div className={mode === 'register' ? 'grid grid-cols-1 gap-3 sm:grid-cols-2' : 'space-y-3.5'}>
               <div>
-                <label
-                  htmlFor="auth-email"
-                  className="mb-1.5 block text-xs font-medium text-[var(--color-ink-muted)]"
-                >
+                <Label htmlFor="auth-email" className="mb-1.5">
                   {mode === 'login' ? 'Username atau Email *' : 'Email *'}
-                </label>
-                <input
+                </Label>
+                <Input
                   id="auth-email"
                   type={mode === 'login' ? 'text' : 'email'}
                   required
@@ -278,19 +274,16 @@ export function AuthView({ onOpenGuide }: AuthViewProps) {
                   placeholder={
                     mode === 'login' ? 'admin atau nama@sekolah.sch.id' : 'nama@sekolah.sch.id'
                   }
-                  className="min-h-[44px] w-full rounded-xl border border-[var(--color-line)] bg-[var(--color-canvas)] px-3.5 text-base outline-none transition focus:border-[var(--color-ink)] sm:text-sm"
+                  className="min-h-[44px]"
                 />
               </div>
 
               <div>
-                <label
-                  htmlFor="auth-password"
-                  className="mb-1.5 block text-xs font-medium text-[var(--color-ink-muted)]"
-                >
+                <Label htmlFor="auth-password" className="mb-1.5">
                   Kata Sandi *
-                </label>
+                </Label>
                 <div className="relative">
-                  <input
+                  <Input
                     id="auth-password"
                     type={showPassword ? 'text' : 'password'}
                     required
@@ -299,14 +292,14 @@ export function AuthView({ onOpenGuide }: AuthViewProps) {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Minimal 6 karakter"
-                    className="min-h-[44px] w-full rounded-xl border border-[var(--color-line)] bg-[var(--color-canvas)] py-2 pr-12 pl-3.5 text-base outline-none transition focus:border-[var(--color-ink)] sm:text-sm"
+                    className="min-h-[44px] pr-12"
                   />
                   <button
                     id="toggle-password-btn"
                     type="button"
                     onClick={() => setShowPassword((prev) => !prev)}
                     aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Lihat kata sandi'}
-                    className="absolute top-1/2 right-1 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-lg text-[var(--color-ink-subtle)] transition hover:bg-[var(--color-surface-muted)] hover:text-[var(--color-ink)]"
+                    className="absolute top-1/2 right-1 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground transition hover:bg-accent hover:text-accent-foreground"
                   >
                     <Icon name={showPassword ? 'eyeOff' : 'eye'} size={16} />
                   </button>
@@ -315,17 +308,17 @@ export function AuthView({ onOpenGuide }: AuthViewProps) {
             </div>
 
             {mode === 'register' && (
-              <p className="rounded-xl border border-[var(--color-line)] bg-[var(--color-canvas)] px-3.5 py-2.5 text-xs leading-relaxed text-[var(--color-ink-muted)]">
+              <p className="rounded-lg border bg-muted px-3.5 py-2.5 text-xs leading-relaxed text-muted-foreground">
                 Pendaftaran baru masuk ke daftar <strong>Menunggu Persetujuan</strong> dan
                 otomatis aktif setelah disetujui oleh Super Admin EduMuria.
               </p>
             )}
 
-            <button
+            <Button
               id="auth-submit-btn"
               type="submit"
               disabled={submitting}
-              className="btn-primary flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-60"
+              className="min-h-[46px] w-full"
             >
               <span>
                 {submitting
@@ -335,25 +328,26 @@ export function AuthView({ onOpenGuide }: AuthViewProps) {
                     : 'Ajukan Pendaftaran'}
               </span>
               {!submitting && <Icon name="arrowRight" size={16} />}
-            </button>
+            </Button>
           </form>
 
           {mode === 'login' && (
             <>
               <div className="my-4 flex items-center gap-3">
-                <div className="h-px flex-1 bg-[var(--color-line)]" />
-                <span className="text-[11px] font-medium text-[var(--color-ink-subtle)]">
+                <Separator className="flex-1" />
+                <span className="text-[11px] font-medium text-muted-foreground">
                   atau lanjutkan dengan
                 </span>
-                <div className="h-px flex-1 bg-[var(--color-line)]" />
+                <Separator className="flex-1" />
               </div>
 
-              <button
+              <Button
                 id="auth-google-btn"
                 type="button"
+                variant="outline"
                 disabled={submitting}
                 onClick={handleGoogleAuth}
-                className="flex min-h-[46px] w-full items-center justify-center gap-2.5 rounded-xl border border-[var(--color-line)] bg-[var(--color-surface)] px-4 text-sm font-semibold text-[var(--color-ink)] transition hover:bg-[var(--color-surface-muted)] disabled:opacity-60"
+                className="min-h-[46px] w-full"
               >
                 <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
                   <path
@@ -362,28 +356,29 @@ export function AuthView({ onOpenGuide }: AuthViewProps) {
                   />
                 </svg>
                 Masuk dengan Google
-              </button>
+              </Button>
             </>
           )}
 
-          <div className="mt-5 flex items-center justify-between border-t border-[var(--color-line)] pt-4 text-xs">
-            <span className="flex items-center gap-1.5 text-[var(--color-ink-subtle)]">
-              <Icon name="shield" size={14} className="text-[var(--color-ink)]" />
+          <div className="mt-5 flex items-center justify-between border-t pt-4 text-xs">
+            <span className="flex items-center gap-1.5 text-muted-foreground">
+              <Icon name="shield" size={14} className="text-foreground" />
               EduMuria · Portal Pendidikan Terpadu
             </span>
             <button
               id="open-public-guide-btn"
               type="button"
               onClick={onOpenGuide}
-              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-2 font-medium text-[var(--color-ink)] underline-offset-4 transition hover:bg-[var(--color-surface-muted)] hover:underline"
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md px-2 font-medium underline-offset-4 transition hover:bg-accent hover:underline"
             >
               <Icon name="book" size={14} />
               Panduan
             </button>
           </div>
-        </div>
+          </CardContent>
+        </Card>
 
-        <p className="mt-4 text-center text-[11px] text-[var(--color-ink-subtle)]">
+        <p className="mt-4 text-center text-[11px] text-muted-foreground">
           Ruang kerja pendidikan terpadu · TA 2026 / 2027
         </p>
       </motion.div>
