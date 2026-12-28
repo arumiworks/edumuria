@@ -18,7 +18,7 @@ const pending = { uid: 'pending', admin: false, approved: false, role: 'Guru Kel
 const broadcast = { mode: 'broadcast', targetScope: 'all', title: 'Info', body: 'Pengumuman' }
 const decision = { mode: 'approval_decision', targetUid: 'guru', title: 'Status', body: 'Aktif' }
 const register = { mode: 'new_registration' }
-const root = 'projects/demo-school/databases/(default)/documents'
+const root = 'projects/demo-school/databases/default/documents' // pragma: allowlist secret
 const send = (data, user = admin, config = env) => push(new Request('https://demo.invalid/api/push', {
   method: 'POST', body: JSON.stringify(data),
 }), config, user)

@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { ConflictError, firestore } from '../worker/firestore.ts'
+import { ConflictError, firestore, normalizeDatabaseId } from '../worker/firestore.ts'
 
-const root = 'projects/demo/databases/(default)/documents'
+const root = 'projects/demo/databases/default/documents' // pragma: allowlist secret
 const url = 'https://firestore.googleapis.com/v1/' + root
 const version = '2026-01-01T12:00:00.123456Z'
 const db = firestore('demo', '(default)', 'example')
@@ -162,4 +162,11 @@ test('stops retrying GET and runQuery after three extra attempts', async t => {
   assert.equal(calls.length, 4)
   await assert.rejects(db.list('students', { npsn: 'A', limit: 5 }), /Firestore gagal/)
   assert.equal(calls.length, 8)
+})
+
+test('normalizeDatabaseId maps Firestore aliases', () => {
+  assert.equal(normalizeDatabaseId('default'), 'default') // pragma: allowlist secret
+  assert.equal(normalizeDatabaseId('Default'), 'default') // pragma: allowlist secret
+  assert.equal(normalizeDatabaseId('(default)'), 'default') // pragma: allowlist secret
+  assert.equal(normalizeDatabaseId(' school-db '), 'school-db')
 })

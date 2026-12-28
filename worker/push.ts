@@ -1,4 +1,5 @@
 import { importPKCS8, SignJWT } from 'jose'
+import { normalizeDatabaseId } from './firestore.ts'
 
 type Env = {
   FIREBASE_SERVICE_ACCOUNT?: string
@@ -195,7 +196,7 @@ export async function push(request: Request, env: Env, user: User): Promise<Resp
   if (!secret || !project || !database) return failure(503, 'Layanan notifikasi belum dikonfigurasi.')
   try {
     const headers = await authorize(secret, project)
-    const root = `projects/${project}/databases/${database}/documents`
+    const root = `projects/${project}/databases/${normalizeDatabaseId(database)}/documents`
     const devices = await recipients(root, headers, notice.target)
     if (!devices) return failure(422, 'Daftar penerima terlalu besar untuk satu pengiriman.')
     const origin = new URL(request.url).origin

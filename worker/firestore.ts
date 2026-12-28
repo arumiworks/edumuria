@@ -43,6 +43,12 @@ function segment(id: string) {
   return id
 }
 
+export function normalizeDatabaseId(id: string) {
+  const value = id.trim()
+  if (!value || value === '(default)' || value.toLowerCase() === 'default') return 'default' // pragma: allowlist secret
+  return value
+}
+
 function field(name: string) {
   if (!name || /^__.*__$/.test(name)) throw new TypeError('Nama kolom tidak valid.')
   return /^[a-zA-Z_][a-zA-Z0-9_]*$/.test(name)
@@ -141,7 +147,7 @@ function write(root: string, change: Change) {
 
 /** Callers must authorize every collection, document and query before using this adapter. */
 export function firestore(project: string, database: string, token: string) {
-  const root = `projects/${segment(project)}/databases/${segment(database)}/documents`
+  const root = `projects/${segment(project)}/databases/${segment(normalizeDatabaseId(database))}/documents`
   const url = 'https://firestore.googleapis.com/v1/' + root.split('/').map(encodeURIComponent).join('/')
   const retryable = new Set([429, 500, 502, 503])
   async function call(path: string, body?: unknown) {

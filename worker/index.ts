@@ -1,7 +1,7 @@
 import { Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import { verifyIdentity, serviceToken, toPrincipal, expandSupervisorSchools } from './auth.ts'
-import { ConflictError, firestore } from './firestore.ts'
+import { ConflictError, firestore, normalizeDatabaseId } from './firestore.ts'
 import { schoolData } from './data.ts'
 import { storage } from './storage.ts'
 import { push } from './push.ts'
@@ -54,7 +54,7 @@ app.all('/api/*', async c => {
     return c.json({error:'Terlalu banyak permintaan.'},429)
   }
   const access = await serviceToken(env.FIREBASE_SERVICE_ACCOUNT,env.VITE_FIREBASE_PROJECT_ID)
-  const db = firestore(env.VITE_FIREBASE_PROJECT_ID,env.VITE_FIREBASE_DATABASE_ID,access)
+  const db = firestore(env.VITE_FIREBASE_PROJECT_ID,normalizeDatabaseId(env.VITE_FIREBASE_DATABASE_ID),access)
   const [profile,bootstrap] = await Promise.all([db.get('users',uid),db.get('system_config','bootstrap')])
   let user = toPrincipal(uid,profile?.data,bootstrap?.data)
   const kecamatan = typeof profile?.data?.kecamatan === 'string' ? profile.data.kecamatan.trim() : ''
