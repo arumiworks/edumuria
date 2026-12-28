@@ -1,4 +1,4 @@
-import { Building2, Search } from 'lucide-react'
+import { Icon } from './ui/Icon'
 import { useEffect, useMemo, useState } from 'react'
 import { loadKudusSchools, loadKudusWilayah } from '../services/kudusData'
 import type { KudusSchool, KudusWilayahDataset } from '../types/kudus'
@@ -89,7 +89,7 @@ export function KudusSchoolPicker({ value, onChange }: KudusSchoolPickerProps) {
     <div className="space-y-3 rounded-lg border border-[var(--color-line)] bg-[var(--color-canvas)] p-3.5">
       <div className="flex items-center justify-between">
         <span className="flex items-center gap-1.5 text-xs font-semibold text-[var(--color-ink)]">
-          <Building2 className="h-3.5 w-3.5" aria-hidden="true" />
+          <Icon name="building" size={14} className="h-3.5 w-3.5" />
           Data Sekolah &amp; Wilayah (Semua Daerah)
         </span>
         <span className="font-mono-num text-[10px] text-[var(--color-ink-subtle)]">
@@ -98,9 +98,10 @@ export function KudusSchoolPicker({ value, onChange }: KudusSchoolPickerProps) {
       </div>
 
       <div className="relative">
-        <Search
+        <Icon
+          name="search"
+          size={14}
           className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[var(--color-ink-subtle)]"
-          aria-hidden="true"
         />
         <input
           id="kudus-school-search"

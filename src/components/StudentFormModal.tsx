@@ -1,4 +1,4 @@
-import { X } from 'lucide-react'
+import { Icon } from './ui/Icon'
 import { useEffect, useState, type FormEvent } from 'react'
 import {
   STUDENT_STATUSES,
@@ -121,7 +121,7 @@ export function StudentFormModal({
             aria-label="Tutup form"
             className="rounded-lg p-1.5 text-[var(--color-ink-muted)] transition hover:bg-[var(--color-surface-muted)] hover:text-[var(--color-ink)]"
           >
-            <X className="h-5 w-5" aria-hidden="true" />
+            <Icon name="close" size={20} className="h-5 w-5" />
           </button>
         </div>
 

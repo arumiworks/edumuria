@@ -1,4 +1,4 @@
-import { Download, Eye, EyeOff, Printer, Sparkles, Trash2 } from 'lucide-react'
+import { Icon } from '../ui/Icon'
 import { useState, type FormEvent } from 'react'
 import { generateQuestionWithGemini } from '../../services/gemini'
 import {
@@ -130,9 +130,9 @@ export function BankSoalModule({
             className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--color-line)] bg-[var(--color-surface)] px-3 py-2 text-xs font-semibold text-[var(--color-ink)]"
           >
             {showAnswers ? (
-              <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
+              <Icon name="eyeOff" size={14} className="h-3.5 w-3.5" />
             ) : (
-              <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+              <Icon name="eye" size={14} className="h-3.5 w-3.5" />
             )}
             {showAnswers ? 'Sembunyikan Kunci' : 'Tampilkan Kunci'}
           </button>
@@ -149,7 +149,7 @@ export function BankSoalModule({
             }}
             className="btn-primary inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold disabled:opacity-50"
           >
-            <Download className="h-3.5 w-3.5" aria-hidden="true" />
+            <Icon name="download" size={14} className="h-3.5 w-3.5" />
             Unduh PDF
           </button>
           <button
@@ -158,7 +158,7 @@ export function BankSoalModule({
             onClick={() => window.print()}
             className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--color-line)] bg-[var(--color-surface)] px-3 py-2 text-xs font-semibold text-[var(--color-ink)] disabled:opacity-50"
           >
-            <Printer className="h-3.5 w-3.5" aria-hidden="true" />
+            <Icon name="printer" size={14} className="h-3.5 w-3.5" />
             Cetak
           </button>
         </div>
@@ -252,7 +252,7 @@ export function BankSoalModule({
               onClick={handleGenerateAi}
               className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--color-brand-soft)] px-3 py-2 text-xs font-semibold text-[var(--color-brand)]"
             >
-              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+              <Icon name="sparkles" size={14} className="h-3.5 w-3.5" />
               {generating ? '...' : 'AI'}
             </button>
           </div>
@@ -352,7 +352,7 @@ export function BankSoalModule({
                     aria-label="Hapus soal"
                     className="no-print rounded-lg p-1 text-[var(--color-ink-subtle)] hover:bg-rose-500/10 hover:text-rose-600"
                   >
-                    <Trash2 className="h-4 w-4" aria-hidden="true" />
+                    <Icon name="trash" size={16} className="h-4 w-4" />
                   </button>
                 </div>
 

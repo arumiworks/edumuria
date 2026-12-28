@@ -1,4 +1,4 @@
-import { Archive, FileText, Loader2, Printer, Search, X } from 'lucide-react'
+import { Icon } from './ui/Icon'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   fetchModuleFromR2,
@@ -121,7 +121,7 @@ export function R2ArchivePanel({ npsn, kind, onNotify }: R2ArchivePanelProps) {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="flex items-center gap-2 text-base font-bold text-[var(--color-ink)]">
-            <Archive className="h-4 w-4 text-[var(--color-brand)]" aria-hidden="true" />
+            <Icon name="archive" size={16} className="h-4 w-4 text-[var(--color-brand)]" />
             Arsip {label} Asli (Cloudflare R2)
           </h2>
           <p className="mt-0.5 text-xs text-[var(--color-ink-muted)]">
@@ -132,9 +132,10 @@ export function R2ArchivePanel({ npsn, kind, onNotify }: R2ArchivePanelProps) {
         </div>
 
         <div className="relative w-full sm:w-72">
-          <Search
+          <Icon
+            name="search"
+            size={14}
             className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[var(--color-ink-subtle)]"
-            aria-hidden="true"
           />
           <input
             type="search"
@@ -165,7 +166,7 @@ export function R2ArchivePanel({ npsn, kind, onNotify }: R2ArchivePanelProps) {
                   onClick={handlePrintDoc}
                   className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--color-line)] bg-[var(--color-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--color-ink)] hover:bg-[var(--color-surface-muted)]"
                 >
-                  <Printer className="h-3.5 w-3.5" aria-hidden="true" />
+                  <Icon name="printer" size={14} className="h-3.5 w-3.5" />
                   Cetak Dokumen
                 </button>
               )}
@@ -179,7 +180,7 @@ export function R2ArchivePanel({ npsn, kind, onNotify }: R2ArchivePanelProps) {
                 aria-label="Tutup pratinjau"
                 className="inline-flex items-center gap-1 rounded-lg border border-[var(--color-line)] bg-[var(--color-surface)] px-2.5 py-1.5 text-xs font-semibold text-[var(--color-ink-muted)] hover:text-[var(--color-ink)]"
               >
-                <X className="h-3.5 w-3.5" aria-hidden="true" />
+                <Icon name="close" size={14} className="h-3.5 w-3.5" />
                 Tutup
               </button>
             </div>
@@ -187,7 +188,7 @@ export function R2ArchivePanel({ npsn, kind, onNotify }: R2ArchivePanelProps) {
 
           {loadingDoc ? (
             <div className="flex items-center justify-center gap-2 py-12 text-xs text-[var(--color-ink-muted)]">
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              <Icon name="loader" size={16} className="h-4 w-4 animate-spin" />
               Membuka &amp; mengekstrak dokumen asli dari Cloudflare R2...
             </div>
           ) : docHtml ? (
@@ -220,9 +221,10 @@ export function R2ArchivePanel({ npsn, kind, onNotify }: R2ArchivePanelProps) {
                 onClick={() => void handleOpenItem(item)}
                 className="flex items-start gap-3 rounded-xl border border-[var(--color-line)] bg-[var(--color-canvas)] p-3 text-left transition hover:border-[var(--color-ink)]"
               >
-                <FileText
+                <Icon
+                  name="file"
+                  size={16}
                   className="mt-0.5 h-4 w-4 shrink-0 text-[var(--color-brand)]"
-                  aria-hidden="true"
                 />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-[11px] font-semibold text-[var(--color-brand)]">
