@@ -1,6 +1,7 @@
 name = "edumuria"
 main = "worker/index.ts"
 compatibility_date = "2026-12-20"
+compatibility_flags = ["fetch_redirect_error"]
 workers_dev = true
 preview_urls = false
 
