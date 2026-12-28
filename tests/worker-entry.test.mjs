@@ -14,8 +14,8 @@ test('Worker entry is Hono, not leftover Pages functions', () => {
   assert.match(wrangler, /run_worker_first = \["\/api", "\/api\/\*"\]/)
   assert.match(wrangler, /preview_urls = false/)
   assert.equal(existsSync(resolve(root, 'public/_redirects')), false)
-  assert.equal(existsSync(resolve(root, 'functions/api/push.ts')), true)
-  assert.equal(existsSync(resolve(root, 'functions/api/storage/[[path]].ts')), true)
+  assert.equal(existsSync(resolve(root, 'functions/api/push.ts')), false)
+  assert.equal(existsSync(resolve(root, 'functions/api/storage/[[path]].ts')), false)
 })
 
 test('camera policy stays on this origin and hashed assets stay immutable', () => {
