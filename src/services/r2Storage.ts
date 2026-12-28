@@ -320,10 +320,19 @@ function decodeArchiveEntities(value: string): string {
     .replace(/&tab;|&newline;/gi, '')
 }
 
+function compactUrlToken(value: string): string {
+  let out = ''
+  for (const ch of value) {
+    if (ch.charCodeAt(0) < 32 || ch.trim() === '') continue
+    out += ch
+  }
+  return out.toLowerCase()
+}
+
 function neutralizeDangerousUrls(html: string): string {
   return html.replace(URL_ATTR, (full, quoted: string, single: string, bare: string) => {
     const raw = quoted ?? single ?? bare ?? ''
-    const decoded = decodeArchiveEntities(raw).replace(/[\u0000-\u001f\s]+/g, '').toLowerCase()
+    const decoded = compactUrlToken(decodeArchiveEntities(raw))
     if (/^(javascript|vbscript):/.test(decoded) || decoded.startsWith('data:text/html')) return ''
     return full
   })

@@ -581,9 +581,14 @@ export default function App() {
     return ownProfile.npsn.trim() || undefined
   }, [previewedProfile, isSuperAdmin, superAdminSchoolFilter, ownProfile.role, pengawasSchoolFilter, ownProfile.npsn])
 
+  const canLoadGlobalLegacySummary = Boolean(
+    isFirebaseConfigured && user && isApproved && isSuperAdmin,
+  )
+  const visibleGlobalLegacySummary = canLoadGlobalLegacySummary ? globalLegacySummary : null
+
   // Load global R2 summary (quote, broadcast, & 168-school totals) only for the administrator
   useEffect(() => {
-    if (!isFirebaseConfigured || !user || !isApproved || !isSuperAdmin) { setGlobalLegacySummary(null); return }
+    if (!canLoadGlobalLegacySummary) return
     let active = true
     fetchGlobalLegacySummary()
       .then((res) => {
@@ -593,7 +598,7 @@ export default function App() {
     return () => {
       active = false
     }
-  }, [user, isApproved, isSuperAdmin])
+  }, [canLoadGlobalLegacySummary])
 
   // Load active school's complete legacy R2 bundle (students, schedules, attendance, journals, 13 books, grades, kaldik)
   useEffect(() => {
@@ -732,19 +737,19 @@ export default function App() {
 
   const announcements = useMemo(() => {
     const legacyAnns: AnnouncementItem[] = [
-      ...(globalLegacySummary?.globalQuote
+      ...(visibleGlobalLegacySummary?.globalQuote
         ? [
             {
-              ...globalLegacySummary.globalQuote,
-              createdAt: parseIsoDate(globalLegacySummary.globalQuote.createdAt),
+              ...visibleGlobalLegacySummary.globalQuote,
+              createdAt: parseIsoDate(visibleGlobalLegacySummary.globalQuote.createdAt),
             },
           ]
         : []),
-      ...(globalLegacySummary?.globalBroadcast
+      ...(visibleGlobalLegacySummary?.globalBroadcast
         ? [
             {
-              ...globalLegacySummary.globalBroadcast,
-              createdAt: parseIsoDate(globalLegacySummary.globalBroadcast.createdAt),
+              ...visibleGlobalLegacySummary.globalBroadcast,
+              createdAt: parseIsoDate(visibleGlobalLegacySummary.globalBroadcast.createdAt),
             },
           ]
         : []),
@@ -763,7 +768,7 @@ export default function App() {
     })
   }, [
     rawAnnouncements,
-    globalLegacySummary,
+    visibleGlobalLegacySummary,
     schoolLegacyCore,
     deletedLegacyIds,
     allowedNpsns,
@@ -790,7 +795,7 @@ export default function App() {
 
   const distinctSchoolsInData = useMemo(() => {
     const map = new Map<string, string>()
-    for (const sc of globalLegacySummary?.schools ?? []) {
+    for (const sc of visibleGlobalLegacySummary?.schools ?? []) {
       if (sc.npsn) map.set(sc.npsn, sc.nama || `NPSN ${sc.npsn}`)
     }
     for (const s of rawStudents) {
@@ -807,7 +812,7 @@ export default function App() {
     return Array.from(map.entries())
       .map(([npsn, nama]) => ({ npsn, nama }))
       .sort((a, b) => a.nama.localeCompare(b.nama, 'id'))
-  }, [globalLegacySummary, rawStudents, allUsers, kudusSchools])
+  }, [visibleGlobalLegacySummary, rawStudents, allUsers, kudusSchools])
 
   const pengawasSchools = useMemo(() => {
     if (ownProfile.role !== 'Pengawas') return []
@@ -1658,9 +1663,9 @@ export default function App() {
                       isSuperAdmin &&
                       !previewedProfile &&
                       superAdminSchoolFilter === 'ALL' &&
-                      globalLegacySummary !== null
-                    if (useGlobal && globalLegacySummary) {
-                      const t = globalLegacySummary.totals
+                      visibleGlobalLegacySummary !== null
+                    if (useGlobal && visibleGlobalLegacySummary) {
+                      const t = visibleGlobalLegacySummary.totals
                       return {
                         students: Math.max(students.length, t.students),
                         activeStudents: Math.max(
@@ -1704,7 +1709,7 @@ export default function App() {
                   profile={effectiveProfile}
                   activeNpsn={activeSchoolNpsn}
                   isSuperAdmin={isSuperAdmin && !previewedProfile}
-                  globalSummary={globalLegacySummary}
+                  globalSummary={visibleGlobalLegacySummary}
                 />
               )}
 

@@ -54,8 +54,15 @@ const denied = () => Response.json({error:'Anda tidak memiliki akses untuk tinda
 const bad = () => Response.json({error:'Permintaan data tidak valid.'},{status:400})
 const ok = (rows: unknown[]) => Response.json({rows})
 const object = (v:unknown): v is RecordData => v !== null && typeof v === 'object' && !Array.isArray(v)
+const hasUnsafeIdChar = (value: string) => {
+  for (let i = 0; i < value.length; i++) {
+    const code = value.charCodeAt(i)
+    if (code < 32 || value[i] === '\\' || value[i] === '/') return true
+  }
+  return false
+}
 const validId = (v:unknown): v is string => typeof v === 'string' && v.length > 0 && v.length <= 512 &&
-  !/[\\/\x00-\x1f]/.test(v) && v !== '.' && v !== '..' && !/^__.*__$/.test(v)
+  !hasUnsafeIdChar(v) && v !== '.' && v !== '..' && !/^__.*__$/.test(v)
 const cleanUser = (data:RecordData) => Object.fromEntries(Object.entries(data).filter(([k]) =>
   editable.has(k) || ['npsn','role','requestedRole','email','approvalStatus','approvalNote','approvedBy',
     'createdAt','approvedAt','binaanNpsn','excludedBinaanNpsn','isDummy'].includes(k)))
