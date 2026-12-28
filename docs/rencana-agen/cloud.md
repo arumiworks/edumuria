@@ -17,7 +17,7 @@ Selama [persiapan](README.md), PRE-01 dan PRE-02 masih membutuhkan sebagian sumb
 
 ## Menyiapkan tugas cloud
 
-Pilih repo dan `main` terbaru. Jika PR S00 masih terbuka, lanjutkan dari cabang PR itu. PR [6](https://github.com/arumiworks/edumuria/pull/6) masuk `main`. Cabang `cursor/s00-lanjut-cabang-8ea5` tidak ada. Cabang S00 saat ini adalah `cursor/s00-sisa-kerja-0d71`. PR 4 masuk `main` pada revisi `7049645`. PR 9 masuk `main` pada revisi `72ac6da`. Jangan mengandalkan berkas pengguna atau riwayat percakapan. Lihat [lingkungan Codex Cloud](https://learn.chatgpt.com/docs/environments/cloud-environments). PRE-03 masih Lanjut. S00 boleh mulai di cabang. Setelah pekerjaan PR selesai dan CI hijau, gabungkan PR ke `main`. Jangan gabungkan jika CI belum hijau. Jangan nyatakan S00 lulus hanya karena merge.
+Pilih repo dan `main` terbaru. Jika PR S00 masih terbuka, lanjutkan dari cabang PR itu. PR [10](https://github.com/arumiworks/edumuria/pull/10) masuk `main` pada revisi `32077705f464faf4176692be9d4660413a1111aa`. Cabang S00 saat ini adalah `cursor/s00-kotak-sisa-0d71`. PR 4 masuk `main` pada revisi `7049645`. PR 9 masuk `main` pada revisi `72ac6da`. Jangan mengandalkan berkas pengguna atau riwayat percakapan. Lihat [lingkungan Codex Cloud](https://learn.chatgpt.com/docs/environments/cloud-environments). PRE-03 masih Lanjut. S00 boleh mulai di cabang. Setelah pekerjaan PR selesai dan CI hijau, gabungkan PR ke `main`. Jangan gabungkan jika CI belum hijau. Jangan nyatakan S00 lulus hanya karena merge.
 
 Jalankan `npm ci`, lalu `npm run verify` dari akar repo dengan konfigurasi rekaan. Periksa berkas `.env.example`. Jangan berikan akses produksi ke subagen atau tes PR. Semua laporan memakai bukti tanpa identitas. Untuk memuat satu kartu saja, gunakan `npm run plan -- S01` setelah S00 selesai.
 
@@ -25,7 +25,7 @@ Jalankan `npm ci`, lalu `npm run verify` dari akar repo dengan konfigurasi rekaa
 
 | Lokasi | Nama | Peran dan tindakan |
 |---|---|---|
-| GitHub Actions | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | Sudah tercatat. Job deploy run `52244753277` memvalidasi token dan akses Workers. Jangan memasukkan token ke kode |
+| GitHub Actions | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | Sudah tercatat. Job deploy meninjau izin menurut nama. Daftar metadata token dapat ditolak. Jangan memasukkan token ke kode |
 | GitHub Actions | `FIREBASE_SERVICE_ACCOUNT` | Sudah tercatat. Pasang pada Worker melalui mekanisme rahasia runtime terpisah. Jangan taruh di variabel Vite |
 | GitHub Actions | `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_APP_ID`, `VITE_FIREBASE_MEASUREMENT_ID`, `VITE_FIREBASE_MESSAGING_SENDER_ID`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_STORAGE_BUCKET` | Tujuh nama sudah tercatat untuk pembangunan frontend. ID proyek juga diperlukan di Worker |
 | GitHub Actions | `VITE_FIREBASE_DATABASE_ID` | Variabel bernilai `default`. Pertahankan ID basis data bernama ini dan cocokkan dengan Worker. Jangan mengganti otomatis menjadi `(default)` |

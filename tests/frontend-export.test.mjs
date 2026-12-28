@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, readdirSync, rmSync } from 'node:fs'
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { registerHooks } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
+import * as XLSX from 'xlsx'
 
 registerHooks({
   resolve(specifier, context, nextResolve) {
@@ -28,9 +29,14 @@ if (typeof globalThis.window === 'undefined') {
   globalThis.window = globalThis
 }
 
-const { exportAttendanceExcel, exportGradesExcel, exportStudentsExcel } = await import(
+const { exportAttendanceExcel, exportClassBooksExcel, exportGradesExcel, exportStudentsExcel } = await import(
   '../src/utils/exportDocuments.ts'
 )
+
+function sheetText(dir, fileName) {
+  const workbook = XLSX.read(readFileSync(join(dir, fileName)))
+  return workbook.SheetNames.map((name) => XLSX.utils.sheet_to_csv(workbook.Sheets[name])).join('\n')
+}
 
 const student = {
   id: 'siswa-sintetis',
@@ -93,8 +99,38 @@ test('synthetic export writes excel files from in-memory rows only', () => {
       [],
       { namaSekolah: 'SD Contoh' },
     )
+    exportClassBooksExcel(
+      [
+        {
+          id: 'buku-1',
+          bookType: 'kenaikan',
+          tanggal: '2026-06-20',
+          kelas: '1A',
+          judul: 'Kenaikan sintetis',
+          subjek: 'Siti Contoh',
+          kategori: 'Naik',
+          status: 'Selesai',
+          detail: 'Data sintetis',
+          tindakLanjut: '-',
+          npsn: '20100001',
+          isDummy: true,
+          createdAt: null,
+        },
+      ],
+      'Kenaikan Kelas',
+      { namaSekolah: 'SD Contoh' },
+    )
     const files = readdirSync(dir).filter((name) => name.endsWith('.xlsx'))
-    assert.equal(files.length, 3)
+    assert.equal(files.length, 4)
+    const studentsFile = files.find((name) => name.includes('data-siswa'))
+    const attendanceFile = files.find((name) => name.includes('presensi'))
+    const gradesFile = files.find((name) => name.includes('penilaian'))
+    const booksFile = files.find((name) => name.includes('kenaikan-kelas'))
+    assert.ok(studentsFile && attendanceFile && gradesFile && booksFile)
+    assert.match(sheetText(dir, studentsFile), /Siti Contoh/)
+    assert.match(sheetText(dir, attendanceFile), /Hadir/)
+    assert.match(sheetText(dir, gradesFile), /Matematika/)
+    assert.match(sheetText(dir, booksFile), /Kenaikan sintetis/)
   } finally {
     process.chdir(previous)
     rmSync(dir, { recursive: true, force: true })

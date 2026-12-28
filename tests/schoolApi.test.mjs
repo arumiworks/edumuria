@@ -340,3 +340,157 @@ test('online event reloads the active listener after a network drop', async (t) 
   stop()
   assert.deepEqual(seen, ['Failed to fetch', 'Pulih'])
 })
+
+test('failed save does not refresh the active listener', async (t) => {
+  auth.currentUser = teacher()
+  let listCalls = 0
+  t.mock.method(globalThis, 'fetch', async (_url, init) => {
+    const body = JSON.parse(init.body)
+    if (body.action === 'commit') {
+      return Response.json({ error: 'Penyimpanan ditolak.' }, { status: 403 })
+    }
+    listCalls += 1
+    return jsonOk([{ id: 'siswa-1', data: { npsn: '20100001', nama: 'Sebelum' } }])
+  })
+  const seen = []
+  const stop = onSnapshot(
+    query(collection(db, 'students'), where('npsn', '==', '20100001')),
+    (snap) => seen.push(snap.docs[0]?.data().nama),
+    (error) => seen.push(error.message),
+  )
+  await new Promise((resolve) => setTimeout(resolve, 20))
+  await assert.rejects(
+    () => setDoc(doc(db, 'students', 'siswa-1'), { nama: 'Sesudah', npsn: '20100001' }),
+    /Penyimpanan ditolak/,
+  )
+  await new Promise((resolve) => setTimeout(resolve, 20))
+  stop()
+  assert.deepEqual(seen, ['Sebelum'])
+  assert.equal(listCalls, 1)
+})
+
+test('visible tab reloads the listener after a permission change', async (t) => {
+  auth.currentUser = teacher()
+  let calls = 0
+  t.mock.method(globalThis, 'fetch', async () => {
+    calls += 1
+    if (calls === 1) {
+      return jsonOk([{ id: 'siswa-1', data: { npsn: '20100001', nama: 'Diizinkan' } }])
+    }
+    return Response.json({ error: 'Akses sekolah ditolak.' }, { status: 403 })
+  })
+  const seen = []
+  const stop = onSnapshot(
+    query(collection(db, 'students'), where('npsn', '==', '20100001')),
+    (snap) => seen.push(snap.docs[0]?.data().nama),
+    (error) => seen.push(error.message),
+  )
+  await new Promise((resolve) => setTimeout(resolve, 20))
+  const visible = globalThis.__schoolApiDocumentListeners.get('visibilitychange')
+  assert.equal(typeof visible, 'function')
+  visible()
+  await new Promise((resolve) => setTimeout(resolve, 20))
+  stop()
+  assert.deepEqual(seen, ['Diizinkan', 'Akses sekolah ditolak.'])
+})
+
+test('two listeners on the same collection both refresh after a synthetic save', async (t) => {
+  auth.currentUser = teacher()
+  let listCalls = 0
+  t.mock.method(globalThis, 'fetch', async (_url, init) => {
+    const body = JSON.parse(init.body)
+    if (body.action === 'commit') {
+      return new Response(JSON.stringify({ ok: true }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      })
+    }
+    listCalls += 1
+    const nama = listCalls <= 2 ? 'Sesi awal' : 'Sesi baru'
+    return jsonOk([{ id: 'siswa-1', data: { npsn: '20100001', nama } }])
+  })
+  const first = []
+  const second = []
+  const stopFirst = onSnapshot(
+    query(collection(db, 'students'), where('npsn', '==', '20100001')),
+    (snap) => first.push(snap.docs[0]?.data().nama),
+    (error) => first.push(error.message),
+  )
+  const stopSecond = onSnapshot(
+    query(collection(db, 'students'), where('npsn', '==', '20100001')),
+    (snap) => second.push(snap.docs[0]?.data().nama),
+    (error) => second.push(error.message),
+  )
+  await new Promise((resolve) => setTimeout(resolve, 20))
+  await setDoc(doc(db, 'students', 'siswa-1'), { nama: 'Sesi baru', npsn: '20100001' })
+  await new Promise((resolve) => setTimeout(resolve, 20))
+  stopFirst()
+  stopSecond()
+  assert.deepEqual(first, ['Sesi awal', 'Sesi baru'])
+  assert.deepEqual(second, ['Sesi awal', 'Sesi baru'])
+})
+
+test('another tab message reloads the active synthetic listener', async (t) => {
+  auth.currentUser = teacher()
+  let listCalls = 0
+  t.mock.method(globalThis, 'fetch', async () => {
+    listCalls += 1
+    const nama = listCalls === 1 ? 'Tab lama' : 'Tab lain'
+    return jsonOk([{ id: 'siswa-1', data: { npsn: '20100001', nama } }])
+  })
+  const seen = []
+  const stop = onSnapshot(
+    query(collection(db, 'students'), where('npsn', '==', '20100001')),
+    (snap) => seen.push(snap.docs[0]?.data().nama),
+    (error) => seen.push(error.message),
+  )
+  await new Promise((resolve) => setTimeout(resolve, 20))
+  const otherTab = new BroadcastChannel('edumuria-school-data')
+  otherTab.postMessage({ collections: ['students'] })
+  await new Promise((resolve) => setTimeout(resolve, 30))
+  otherTab.close()
+  stop()
+  assert.deepEqual(seen, ['Tab lama', 'Tab lain'])
+})
+
+test('getDocs rejects a late response after the signed-in account changes', async (t) => {
+  auth.currentUser = teacher('guru-a')
+  let release
+  const gate = new Promise((resolve) => {
+    release = resolve
+  })
+  t.mock.method(globalThis, 'fetch', async () => {
+    await gate
+    return jsonOk([{ id: 'milik-a', data: { npsn: '20100001', nama: 'Akun A' } }])
+  })
+  const pending = getDocs(query(collection(db, 'students'), where('npsn', '==', '20100001')))
+  await new Promise((resolve) => setTimeout(resolve, 10))
+  auth.currentUser = teacher('guru-b')
+  release()
+  await assert.rejects(() => pending, /Sesi berganti/)
+})
+
+test('users profile snapshot updates when the visible tab reloads', async (t) => {
+  auth.currentUser = teacher()
+  let calls = 0
+  t.mock.method(globalThis, 'fetch', async (_url, init) => {
+    const body = JSON.parse(init.body)
+    assert.equal(body.action, 'get')
+    assert.equal(body.collection, 'users')
+    calls += 1
+    const approvalStatus = calls === 1 ? 'approved' : 'rejected'
+    return jsonOk([{ id: 'guru-a', data: { approvalStatus, role: 'Guru Kelas', npsn: '20100001' } }])
+  })
+  const seen = []
+  const stop = onSnapshot(
+    doc(db, 'users', 'guru-a'),
+    (snap) => seen.push(snap.data().approvalStatus),
+    (error) => seen.push(error.message),
+  )
+  await new Promise((resolve) => setTimeout(resolve, 20))
+  const visible = globalThis.__schoolApiDocumentListeners.get('visibilitychange')
+  visible()
+  await new Promise((resolve) => setTimeout(resolve, 20))
+  stop()
+  assert.deepEqual(seen, ['approved', 'rejected'])
+})

@@ -105,18 +105,28 @@ async function bearer() {
   }).setProtectedHeader({ alg: 'RS256', kid: 'demo' }).sign(privateKey)
 }
 
-function mockCloud(t, { institutionsFail = false } = {}) {
+function mockCloud(t, { institutionsFail = false, pagedDirectory = false } = {}) {
   const jwkReady = exportJWK(publicKey)
   const students = [
     firestoreDoc('students', 'siswa-a', { npsn: 'A', nama: 'Siswa A', kelas: 'Kelas 4A' }),
     firestoreDoc('students', 'siswa-b', { npsn: 'B', nama: 'Siswa B', kelas: 'Kelas 4A' }),
     firestoreDoc('students', 'siswa-c', { npsn: 'C', nama: 'Siswa C', kelas: 'Kelas 4A' }),
+    firestoreDoc('students', 'siswa-d', { npsn: 'D', nama: 'Siswa D', kelas: 'Kelas 4A' }),
   ]
   const institutions = [
     firestoreDoc('institutions', 'A', { npsn: 'A', kecamatan: 'Bae' }),
     firestoreDoc('institutions', 'B', { npsn: 'B', kecamatan: 'bae' }),
     firestoreDoc('institutions', 'C', { npsn: 'C', kecamatan: 'Jati' }),
   ]
+  const firstPage = pagedDirectory
+    ? Array.from({ length: 1500 }, (_, index) => firestoreDoc('institutions', 'page-' + String(index).padStart(4, '0'), {
+      npsn: 'page-' + String(index).padStart(4, '0'),
+      kecamatan: 'Lain',
+    }))
+    : institutions
+  const secondPage = pagedDirectory
+    ? [firestoreDoc('institutions', 'D', { npsn: 'D', kecamatan: 'Bae' })]
+    : []
   t.mock.method(globalThis, 'fetch', async (url, init = {}) => {
     const href = String(url)
     if (href.includes('securetoken')) {
@@ -138,11 +148,23 @@ function mockCloud(t, { institutionsFail = false } = {}) {
       const collection = query.from[0].collectionId
       if (collection === 'institutions') {
         if (institutionsFail) return Response.json({ error: { message: 'down' } }, { status: 503 })
-        return Response.json(institutions.map(document => ({ document })))
+        if (query.orderBy?.[0]?.field?.fieldPath !== '__name__') {
+          throw new Error('institution directory must order by document name')
+        }
+        const startAfter = query.startAt?.values?.[0]?.referenceValue
+        const page = startAfter ? secondPage : firstPage
+        return Response.json(page.map(document => ({ document })))
       }
-      const npsn = query.where?.fieldFilter?.value?.stringValue
-      return Response.json(students.filter(document => document.fields.npsn.stringValue === npsn)
-        .map(document => ({ document })))
+      const filter = query.where?.fieldFilter
+      const npsn = filter?.value?.stringValue
+      const npsnIn = filter?.op === 'IN'
+        ? (filter.value?.arrayValue?.values ?? []).map(item => item.stringValue)
+        : null
+      return Response.json(students.filter(document => {
+        const school = document.fields.npsn.stringValue
+        if (npsnIn) return npsnIn.includes(school)
+        return school === npsn
+      }).map(document => ({ document })))
     }
     throw new Error('unexpected ' + href)
   })
@@ -161,6 +183,19 @@ test('approved supervisor expands kecamatan schools from the institution directo
   const body = await listed.json()
   assert.deepEqual(body.rows.map(row => row.id).sort(), ['siswa-a', 'siswa-b', 'siswa-c'])
   assert.equal(JSON.stringify(body).includes('kecamatan'), false)
+})
+
+test('supervisor directory paging includes a school after the first 1500 institutions', async t => {
+  mockCloud(t, { pagedDirectory: true })
+  const token = await bearer()
+  const env = await signedEnv()
+  const listed = await app.fetch(request('/api/data', {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action: 'list', collection: 'students' }),
+  }), env)
+  assert.equal(listed.status, 200)
+  assert.deepEqual((await listed.json()).rows.map(row => row.id).sort(), ['siswa-a', 'siswa-c', 'siswa-d'])
 })
 
 test('supervisor keeps npsn and binaan scope when the institution list fails', async t => {
