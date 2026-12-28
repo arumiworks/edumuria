@@ -323,9 +323,22 @@ jobs:
           HEALTH_FILE="$RUNNER_TEMP/prod-health.json"
           ROOT_FILE="$RUNNER_TEMP/prod-root.html"
           health_ok=0
-          for attempt in 1 2 3 4 5; do
+          # Worker baru dapat menjawab HTTP 200 dengan revisi lama selama beberapa detik.
+          for attempt in 1 2 3 4 5 6 7 8 9 10 11 12; do
             HEALTH_CODE="$(curl -sS -o "$HEALTH_FILE" -w '%{http_code}' "$BASE/api/health" || true)"
-            echo "health attempt=${attempt} http=${HEALTH_CODE}"
+            HEALTH_SUMMARY="$(HEALTH_FILE="$HEALTH_FILE" node -e '
+              const fs = require("fs");
+              let body = {};
+              try { body = JSON.parse(fs.readFileSync(process.env.HEALTH_FILE, "utf8")); } catch {
+                process.stdout.write("ok=n/a api=n/a revision=n/a parse=fail");
+                process.exit(0);
+              }
+              const ok = body.ok === true ? "true" : String(body.ok);
+              const api = typeof body.api === "string" ? body.api : "n/a";
+              const revision = typeof body.revision === "string" ? body.revision : "n/a";
+              process.stdout.write("ok=" + ok + " api=" + api + " revision=" + revision);
+            ')"
+            echo "health attempt=${attempt} http=${HEALTH_CODE} ${HEALTH_SUMMARY}"
             if RELEASE_SHA="$RELEASE_SHA" HEALTH_FILE="$HEALTH_FILE" HEALTH_CODE="$HEALTH_CODE" node -e '
               const fs = require("fs");
               let body = {};
@@ -338,10 +351,10 @@ jobs:
               health_ok=1
               break
             fi
-            sleep 3
+            sleep 5
           done
           if [ "$health_ok" != 1 ]; then
-            echo "::error::Health produksi tidak cocok dengan RELEASE_SHA. Health saat ini hanya memeriksa keberadaan binding."
+            echo "::error::Health produksi tidak cocok dengan RELEASE_SHA setelah 12 percobaan. Health saat ini hanya memeriksa keberadaan binding."
             exit 1
           fi
           ROOT_CODE="$(curl -sS -o "$ROOT_FILE" -w '%{http_code}' "$BASE/")"
