@@ -6,8 +6,8 @@ import {
   serverTimestamp,
   where,
   writeBatch,
-} from 'firebase/firestore'
-import { db } from '../lib/firebase'
+  db,
+} from '../lib/schoolApi'
 import { computeFinalGrade } from './muriaStore'
 
 function assertDb() {
@@ -158,7 +158,6 @@ export async function seedCompleteDummyData(adminUid: string): Promise<DummySeed
   for (const u of demoUsers) {
     batch.set(doc(firestore, 'users', u.id), {
       ...u,
-      geminiApiKey: '',
       geminiModel: 'gemini-flash-latest',
       dailyReminderEnabled: true,
       isDummy: true,

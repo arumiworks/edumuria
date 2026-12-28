@@ -57,7 +57,7 @@ export function ArsipSekolahModule({
   const archive = archiveState.npsn === targetNpsn ? archiveState.data : null
 
   useEffect(() => {
-    if (!targetNpsn) return
+    if (!targetNpsn || (!isSuperAdmin && profile.role !== 'Kepala Sekolah')) return
     let active = true
     fetchSchoolLegacyArchive(targetNpsn)
       .then((res) => {
@@ -72,7 +72,7 @@ export function ArsipSekolahModule({
     return () => {
       active = false
     }
-  }, [targetNpsn])
+  }, [targetNpsn, isSuperAdmin, profile.role])
 
   const filteredPengesahan = useMemo(() => {
     const list = archive?.pengesahanDokumen ?? []

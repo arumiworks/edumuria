@@ -1,0 +1,67 @@
+name: Sinkronisasi Harian PRE-02 R2 ke Firestore
+
+on:
+  schedule:
+    # 08:15 UTC = 15:15 WIB (15 menit sesudah reset kuota harian gratis Firestore 00:00 America/Los_Angeles)
+    - cron: '15 8 * * *'
+  workflow_dispatch:
+    inputs:
+      daily_write_limit:
+        description: 'Batas aman penulisan dokumen harian (kuota gratis maksimum 20000)'
+        required: false
+        default: '19250'
+      daily_read_limit:
+        description: 'Batas aman pembacaan verifikasi harian (kuota gratis maksimum 50000)'
+        required: false
+        default: '38000'
+
+concurrency:
+  group: pre02-daily-r2-to-firestore
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  sync-r2-to-firestore:
+    name: Umpankan Batch Harian R2 ke Firestore & Verifikasi Baca Balik
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Pasang dependensi
+        run: npm ci
+
+      - name: Pastikan rahasia Cloud tersedia
+        id: check-secrets
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          FB_SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -z "$CF_TOKEN" ] || [ -z "$CF_ACCOUNT" ] || [ -z "$FB_SA" ]; then
+            echo "::error::Secret CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, dan FIREBASE_SERVICE_ACCOUNT wajib tersedia pada GitHub Secrets."
+            exit 1
+          fi
+
+      - name: Jalankan siklus harian R2 ke Firestore
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          VITE_FIREBASE_DATABASE_ID: ${{ vars.VITE_FIREBASE_DATABASE_ID || 'default' }}
+          WRITE_LIMIT: ${{ inputs.daily_write_limit || '19250' }}
+          READ_LIMIT: ${{ inputs.daily_read_limit || '38000' }}
+        run: |
+          node scripts/rekonsiliasi/cloud-r2-to-firestore.mjs run \
+            --bucket=edumuria-assets \
+            --database="$VITE_FIREBASE_DATABASE_ID" \
+            --daily-write-limit="$WRITE_LIMIT" \
+            --daily-read-limit="$READ_LIMIT"

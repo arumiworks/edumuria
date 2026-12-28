@@ -59,6 +59,8 @@ export function PendingApprovalScreen({
     setClaiming(true)
     try {
       await onClaimSuperAdmin(adminName)
+    } catch {
+      // App sudah menampilkan galat.
     } finally {
       setClaiming(false)
     }
@@ -90,6 +92,8 @@ export function PendingApprovalScreen({
         alamatSekolah: school.alamatSekolah,
         email,
       })
+    } catch {
+      // App sudah menampilkan galat.
     } finally {
       setSubmitting(false)
     }

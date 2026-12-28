@@ -1,3 +1,4 @@
+import { legacyRoot as WORKSPACE_ROOT } from './legacy-input.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import {
@@ -7,11 +8,9 @@ import {
   toFirestoreFields,
 } from './firebase-rest.mjs'
 
-const ROOT = path.resolve(import.meta.dirname, '..', '..')
-const WORKSPACE_ROOT = path.resolve(ROOT, '..')
-const DATA_ROOT = path.join(WORKSPACE_ROOT, 'edunexa-clone-data', 'data')
+const DATA_ROOT = path.join(WORKSPACE_ROOT, 'data')
 const MAP_PATH = path.join(WORKSPACE_ROOT, 'institution-npsn-map.json')
-const DEFAULT_SA = path.join(WORKSPACE_ROOT, 'edumuriaapp-firebase-adminsdk-fbsvc-c4fce34174.json')
+const DEFAULT_SA = process.env.GOOGLE_APPLICATION_CREDENTIALS
 
 const args = process.argv.slice(2)
 const APPLY = args.includes('--apply')

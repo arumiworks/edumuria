@@ -139,6 +139,8 @@ export function KalenderModule({
     try {
       await onCreateEvent(form)
       setForm((prev) => ({ ...prev, judul: '', catatan: '' }))
+    } catch {
+      // App sudah menampilkan galat. Formulir agenda tetap terisi.
     } finally {
       setSaving(false)
     }

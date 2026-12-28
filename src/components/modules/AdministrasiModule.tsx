@@ -305,6 +305,8 @@ export function AdministrasiModule({
         kelas: scheduleForm.kelas.trim() || selectedAttClass || 'Umum',
       })
       setScheduleForm((prev) => ({ ...prev, mapel: '', guru: '' }))
+    } catch {
+      // App sudah menampilkan galat. Formulir tetap terisi.
     } finally {
       setSavingSchedule(false)
     }
@@ -320,6 +322,8 @@ export function AdministrasiModule({
       }
       await onSaveAttendance(attDate, selectedAttClass, payload)
       setDraftEntries({})
+    } catch {
+      // App sudah menampilkan galat. Draf presensi tetap ada.
     } finally {
       setSavingAtt(false)
     }
@@ -342,6 +346,8 @@ export function AdministrasiModule({
         kegiatan: '',
         catatan: '',
       })
+    } catch {
+      // App sudah menampilkan galat. Formulir jurnal tetap terisi.
     } finally {
       setSavingJournal(false)
     }

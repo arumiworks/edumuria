@@ -1,7 +1,7 @@
-import { doc, serverTimestamp, setDoc } from 'firebase/firestore'
+import { db, doc, serverTimestamp, setDoc } from './schoolApi'
 import { getMessaging, getToken, isSupported, onMessage } from 'firebase/messaging'
 import type { UserProfile } from '../types/muria'
-import { app, auth, db } from './firebase'
+import { app, auth } from './firebase'
 
 const VAPID_KEY = String(import.meta.env.VITE_FIREBASE_VAPID_KEY || '').trim()
 

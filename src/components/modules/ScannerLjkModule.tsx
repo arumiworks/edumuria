@@ -430,6 +430,8 @@ export function ScannerLjkModule({
         npsn: targetStudent.npsn || profile.npsn,
       })
       onNotify(`Nilai ${targetStudent.nama} (${summary.skor}) berhasil masuk ke Penilaian (SANDI).`)
+    } catch {
+      // handleSaveFormative sudah menampilkan galat. Jangan tampilkan pesan sukses.
     } finally {
       setSavingGrade(false)
     }
@@ -548,6 +550,8 @@ export function ScannerLjkModule({
       })
       onNotify(`Kalibrasi "${calName}" disimpan dan siap digunakan untuk koreksi otomatis.`)
       setTab('scan')
+    } catch (err) {
+      onNotify(err instanceof Error ? err.message : 'Gagal menyimpan kalibrasi LJK.', 'error')
     } finally {
       setSavingCal(false)
     }

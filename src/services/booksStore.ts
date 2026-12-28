@@ -1,5 +1,6 @@
 import {
   addDoc,
+  writeBatch,
   collection,
   deleteDoc,
   doc,
@@ -9,12 +10,10 @@ import {
   query,
   serverTimestamp,
   setDoc,
-  Timestamp,
-  updateDoc,
   where,
   type Unsubscribe,
-} from 'firebase/firestore'
-import { db } from '../lib/firebase'
+  db,
+} from '../lib/schoolApi'
 import type {
   ClassBookEntry,
   ClassBookEntryInput,
@@ -34,7 +33,6 @@ function assertDb() {
 }
 
 function toDate(value: unknown): Date | null {
-  if (value instanceof Timestamp) return value.toDate()
   if (value instanceof Date) return value
   return null
 }
@@ -176,18 +174,20 @@ export async function applyStudentPromotion(
   uid?: string,
 ): Promise<void> {
   const firestore = assertDb()
-  await updateDoc(doc(firestore, 'students', studentId), {
+  const batch = writeBatch(firestore)
+  batch.update(doc(firestore, 'students', studentId), {
     kelas: nextKelas.trim(),
     status: nextStatus,
     updatedAt: serverTimestamp(),
   })
-  await addDoc(collection(firestore, 'class_books'), {
+  batch.create(doc(firestore, 'class_books', crypto.randomUUID()), {
     ...logEntry,
     npsn: (logEntry.npsn ?? '').trim(),
     isDummy: Boolean(logEntry.isDummy),
     createdBy: uid ?? '',
     createdAt: serverTimestamp(),
   })
+  await batch.commit()
 }
 
 // --- Penilaian Formatif, Remedial & Pengayaan ---

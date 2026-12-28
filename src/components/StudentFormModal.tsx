@@ -81,7 +81,11 @@ export function StudentFormModal({
       return
     }
     setValidationError(null)
-    await onSubmit(form)
+    try {
+      await onSubmit(form)
+    } catch {
+      // App sudah menampilkan galat. Modal tetap terbuka.
+    }
   }
 
   return (

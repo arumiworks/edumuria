@@ -388,12 +388,12 @@ export async function fetchSchoolModuleIndex(npsn: string): Promise<R2ModuleInde
   return Array.isArray(data?.items) ? data.items : []
 }
 
-export async function fetchModuleFromR2(storagePath: string): Promise<UnpackedModulePayload> {
+export async function fetchModuleFromR2(storagePath: string, npsn: string): Promise<UnpackedModulePayload> {
   const user = auth?.currentUser
   if (!user) throw new Error('Silakan masuk terlebih dahulu untuk membuka modul.')
   const idToken = await user.getIdToken()
   const cleanPath = storagePath.replace(/^\/+/, '')
-  const res = await fetch(`/api/storage/${cleanPath}?unpack=1`, {
+  const res = await fetch(`/api/storage/${cleanPath}?unpack=1&npsn=${encodeURIComponent(npsn)}`, {
     headers: { Authorization: `Bearer ${idToken}` },
   })
   if (!res.ok) {

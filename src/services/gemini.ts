@@ -1,52 +1,47 @@
+import { auth } from '../lib/firebase'
 import type { QuestionInput, RpmModuleInput } from '../types/muria'
 
 export const DEFAULT_GEMINI_MODEL = 'gemini-flash-latest'
 
 export const GEMINI_FREE_TIER_MODELS = [
-  { id: 'gemini-flash-latest', label: 'Gemini Flash Terbaru (Rekomendasi Gratis)' },
-  { id: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash-Lite (Cepat & Hemat Kuota)' },
-  { id: 'gemini-3.8-flash', label: 'Gemini 3.8 Flash (Kualitas Seimbang)' },
-  { id: 'gemini-3-flash-preview', label: 'Gemini 3 Flash Preview' },
-  { id: 'gemini-4-hydrogen', label: 'Gemini 4 Hydrogen (Gratis Terbaru)' },
+  { id: DEFAULT_GEMINI_MODEL, label: 'Gemini Flash' },
 ] as const
 
-interface GeminiResponse {
-  candidates?: Array<{
-    content?: {
-      parts?: Array<{ text?: string }>
-    }
-  }>
-  error?: { message?: string; status?: string; code?: number }
-}
+type GeminiAction = { operation: 'models' } | { operation: 'generate'; model: string; prompt: string }
 
-interface GeminiModelsResponse {
-  models?: Array<{
-    name?: string
-    displayName?: string
-    supportedGenerationMethods?: string[]
-  }>
-  error?: { message?: string }
+async function requestGemini(apiKey: string, action: GeminiAction) {
+  const user = auth?.currentUser
+  if (!user) throw new Error('Silakan masuk kembali untuk menggunakan Gemini.')
+  const token = await user.getIdToken()
+  if (user !== auth?.currentUser) throw new Error('Sesi pengguna berubah. Silakan ulangi.')
+  const res = await fetch('/api/ai/gemini', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ ...action, apiKey: apiKey.trim() }),
+    cache: 'no-store',
+    redirect: 'error',
+    mode: 'same-origin',
+  })
+  if (user !== auth?.currentUser) throw new Error('Sesi pengguna berubah. Silakan ulangi.')
+  if (!res.ok) {
+    switch (res.status) {
+      case 401: throw new Error('Sesi kedaluwarsa. Silakan masuk kembali.')
+      case 403: throw new Error('Akses ditolak. Periksa izin akun, kunci dan model Gemini.')
+      case 400:
+      case 404: throw new Error('Periksa kunci Gemini, model yang tersedia dan masukan Anda.')
+      case 413: throw new Error('Masukan terlalu panjang. Ringkas materi dan coba lagi.')
+      case 429: throw new Error('Kuota Gemini sementara habis. Coba lagi nanti atau ganti model.')
+      default: throw new Error('Layanan Gemini belum dapat dihubungi. Silakan coba lagi.')
+    }
+  }
+  return (await res.json()) as { models?: Array<{ id: string; label: string }>; text?: string }
 }
 
 export async function listAvailableGeminiModels(
   apiKey: string,
 ): Promise<Array<{ id: string; label: string }>> {
-  const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models', {
-    method: 'GET',
-    headers: { 'x-goog-api-key': apiKey.trim() },
-  })
-  const payload = (await res.json()) as GeminiModelsResponse
-  if (!res.ok) {
-    throw new Error(payload.error?.message || `Gagal memuat daftar model (${res.status}).`)
-  }
-  const list = (payload.models ?? [])
-    .filter((m) => (m.supportedGenerationMethods ?? []).includes('generateContent'))
-    .map((m) => {
-      const id = String(m.name ?? '').replace(/^models\//, '')
-      return { id, label: m.displayName ? `${m.displayName} (${id})` : id }
-    })
-    .filter((m) => m.id.includes('gemini'))
-  return list
+  const payload = await requestGemini(apiKey, { operation: 'models' })
+  return payload.models ?? []
 }
 
 async function callGeminiJson(
@@ -55,31 +50,7 @@ async function callGeminiJson(
   model?: string,
 ): Promise<string> {
   const chosenModel = (model || DEFAULT_GEMINI_MODEL).trim() || DEFAULT_GEMINI_MODEL
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(chosenModel)}:generateContent`
-  const res = await fetch(url, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'x-goog-api-key': apiKey.trim(),
-    },
-    body: JSON.stringify({
-      contents: [{ parts: [{ text: prompt }] }],
-      generationConfig: {
-        responseMimeType: 'application/json',
-        temperature: 0.5,
-      },
-    }),
-  })
-  const payload = (await res.json()) as GeminiResponse
-  if (!res.ok) {
-    if (res.status === 429) {
-      throw new Error(
-        'Kuota gratis Gemini sedang penuh untuk sementara (429). Tunggu 1 menit atau ganti ke model Gemini Flash-Lite di Pengaturan.',
-      )
-    }
-    throw new Error(payload.error?.message || `Permintaan Asisten AI gagal (${res.status}).`)
-  }
-  const text = payload.candidates?.[0]?.content?.parts?.[0]?.text
+  const { text } = await requestGemini(apiKey, { operation: 'generate', model: chosenModel, prompt })
   if (!text) {
     throw new Error('Respons Asisten AI kosong. Silakan coba ulangi lagi.')
   }

@@ -164,6 +164,8 @@ export function PenilaianModule({
         catatan: fCatatan.trim(),
       })
       setFCatatan('')
+    } catch {
+      // App sudah menampilkan galat. Catatan formatif tetap ada.
     } finally {
       setSavingF(false)
     }
@@ -186,6 +188,8 @@ export function PenilaianModule({
         pts,
         pas,
       })
+    } catch {
+      // App sudah menampilkan galat.
     } finally {
       setSavingS(false)
     }

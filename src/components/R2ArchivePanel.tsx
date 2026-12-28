@@ -70,7 +70,7 @@ export function R2ArchivePanel({ npsn, kind, onNotify }: R2ArchivePanelProps) {
     setDocJsonFallback('')
     setLoadingDoc(true)
     try {
-      const payload = await fetchModuleFromR2(item.storagePath)
+      const payload = await fetchModuleFromR2(item.storagePath, cleanNpsn)
       const recordContent =
         payload.record && typeof payload.record.content === 'string'
           ? payload.record.content

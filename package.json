@@ -4,10 +4,19 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
+    "plan": "node docs/rencana-agen/periksa.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "test:pre02": "node --test tests/PRE-02/*/*.test.mjs",
+    "test:pre03": "node --test tests/PRE-03/a/*.test.mjs tests/PRE-03/b/*.test.mjs tests/PRE-03/c/*.test.mjs",
+    "pre02:status": "node scripts/rekonsiliasi/cloud-r2-to-firestore.mjs status",
+    "pre02:daily": "node scripts/rekonsiliasi/cloud-r2-to-firestore.mjs run",
+    "verify": "npm run plan && npm run lint && npm run check:worker && npm test && npm run test:pre03 && npm run build && wrangler deploy --dry-run",
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
+    "check:worker": "tsc -p tsconfig.worker.json",
+    "dev:worker": "wrangler dev --local",
     "worker:dev": "npm run build && wrangler dev --local",
     "worker:deploy": "npm run build && wrangler deploy"
   },
@@ -20,6 +29,8 @@
     "cmdk": "^1.1.1",
     "firebase": "^13.5.1",
     "framer-motion": "^15.0.3",
+    "hono": "^5.0.3",
+    "jose": "^6.3.1",
     "jspdf": "^4.2.1",
     "jspdf-autotable": "^5.0.9",
     "lucide-react": "^1.92.0",
@@ -33,6 +44,7 @@
     "xlsx": "^0.18.5"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261217.1",
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^26.6.12",
     "@types/qrcode": "^1.5.6",
