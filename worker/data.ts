@@ -318,6 +318,10 @@ async function authorizeChange(user: Principal, input: RecordData, db:DB): Promi
         if (op !== 'update' || !user.approved) return null
         if ('npsn' in data && data.npsn !== user.npsn) return null
         delete data.npsn
+        if (user.role === 'Pengawas' && 'kecamatan' in data) {
+          if (!sameLabel(assigned(data.kecamatan), assigned(old.data.kecamatan))) return null
+          delete data.kecamatan
+        }
         if (Object.keys(data).some(k => !editable.has(k))) return null
       }
     }

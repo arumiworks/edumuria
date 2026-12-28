@@ -533,6 +533,147 @@ test('admin dummy batch stays isolated and npsn lists keep dummy, order and limi
   assert.equal(teacherDummy.status, 403)
 })
 
+test('authorized principal, mapel and class teachers can write in-scope school rows', async () => {
+  const db = memory({
+    ...students,
+    grades: {
+      'nilai-4a-mtk': { npsn: 'A', kelas: 'Kelas 4A', mapel: 'Matematika', nilaiAkhir: 80 },
+      'nilai-4a-ipa': { npsn: 'A', kelas: 'Kelas 4A', mapel: 'IPAS', nilaiAkhir: 75 },
+    },
+    student_faces: {
+      'siswa-a': { npsn: 'A', studentId: 'siswa-a', kelas: 'Kelas 4A', consentGiven: true },
+    },
+  })
+  const assignedClass = { ...teacherA, kelasAmpuan: 'Kelas 4A', mataPelajaran: '' }
+  const assignedMapel = { ...mapelA, kelasAmpuan: '', mataPelajaran: 'matematika' }
+  const listed = await call(db, principalA, { action: 'list', collection: 'students' })
+  assert.equal(listed.status, 200)
+  assert.equal(listed.json.rows.some(row => row.id === 'siswa-a'), true)
+  const principalWrite = await call(db, principalA, { action: 'commit', changes: [{
+    collection: 'students', id: 'siswa-a', op: 'update', data: { nama: 'Siswa KS' },
+  }] })
+  assert.equal(principalWrite.status, 200)
+  assert.equal(db.snapshot('students')['siswa-a'].nama, 'Siswa KS')
+  assert.equal(db.snapshot('students')['siswa-b'].nama, 'Siswa B')
+  const faces = await call(db, principalA, { action: 'list', collection: 'student_faces' })
+  assert.deepEqual(faces.json.rows.map(row => row.id), ['siswa-a'])
+  const created = await call(db, assignedClass, { action: 'commit', changes: [{
+    collection: 'students', id: 'siswa-baru-4a', op: 'create',
+    data: { npsn: 'A', nama: 'Baru 4A', kelas: 'Kelas 4A' },
+  }] })
+  assert.equal(created.status, 200)
+  const mapelWrite = await call(db, assignedMapel, { action: 'commit', changes: [{
+    collection: 'grades', id: 'nilai-4a-mtk', op: 'update', data: { nilaiAkhir: 88 },
+  }] })
+  assert.equal(mapelWrite.status, 200)
+  const mapelDenied = await call(db, assignedMapel, { action: 'commit', changes: [{
+    collection: 'grades', id: 'nilai-4a-ipa', op: 'update', data: { nilaiAkhir: 10 },
+  }] })
+  assert.equal(mapelDenied.status, 403)
+  assert.deepEqual((await call(db, assignedMapel, { action: 'list', collection: 'grades' })).json.rows.map(row => row.id), ['nilai-4a-mtk'])
+})
+
+test('assigned class teachers cannot see faces without a class field', async () => {
+  const db = memory({
+    student_faces: {
+      'siswa-a': { npsn: 'A', studentId: 'siswa-a', kelas: 'Kelas 4A', consentGiven: true },
+      'siswa-x': { npsn: 'A', studentId: 'siswa-x', consentGiven: true },
+    },
+  })
+  const assignedClass = { ...teacherA, kelasAmpuan: 'Kelas 4A' }
+  const openClass = { ...teacherA, kelasAmpuan: '' }
+  assert.deepEqual((await call(db, assignedClass, { action: 'list', collection: 'student_faces' })).json.rows.map(row => row.id), ['siswa-a'])
+  assert.deepEqual((await call(db, openClass, { action: 'list', collection: 'student_faces' })).json.rows.map(row => row.id).sort(), ['siswa-a', 'siswa-x'])
+})
+
+test('supervisor without npsn lists every school in user.schools and stays isolated', async () => {
+  const db = memory({
+    ...students,
+    admin_messages: {
+      'pesan-a': { npsn: 'A', uid: 'guru-a', pesan: 'A' },
+      'pesan-b': { npsn: 'B', uid: 'guru-b', pesan: 'B' },
+      'pesan-c': { npsn: 'C', uid: 'guru-c', pesan: 'C' },
+    },
+  })
+  const noHome = toPrincipal('pengawas', {
+    approvalStatus: 'approved', role: 'Pengawas', npsn: '', binaanNpsn: ['A', 'C'],
+  })
+  assert.equal(noHome.npsn, '')
+  assert.deepEqual(noHome.schools.sort(), ['A', 'C'])
+  const listed = await call(db, noHome, { action: 'list', collection: 'students' })
+  assert.equal(listed.status, 200)
+  assert.deepEqual(listed.json.rows.map(row => row.id).sort(), ['siswa-a', 'siswa-a5', 'siswa-c', 'siswa-dummy'])
+  assert.deepEqual(db.log.list.map(item => item.query.npsn), ['A', 'C'])
+  assert.equal((await call(db, noHome, { action: 'list', collection: 'students', npsn: 'B' })).status, 403)
+  const messages = await call(db, noHome, { action: 'list', collection: 'admin_messages' })
+  assert.deepEqual(messages.json.rows.map(row => row.id).sort(), ['pesan-a', 'pesan-c'])
+  const empty = toPrincipal('pengawas', { approvalStatus: 'approved', role: 'Pengawas', npsn: '' })
+  const none = await call(db, empty, { action: 'list', collection: 'students' })
+  assert.equal(none.status, 200)
+  assert.deepEqual(none.json.rows, [])
+})
+
+test('supervisor cannot widen kecamatan scope through a self profile update', async () => {
+  const db = memory({
+    users: {
+      pengawas: {
+        nama: 'Pengawas', role: 'Pengawas', npsn: 'A', approvalStatus: 'approved',
+        kecamatan: 'Bae', kelasAmpuan: '', mataPelajaran: '',
+      },
+    },
+  })
+  const widened = await call(db, supervisor, { action: 'commit', changes: [{
+    collection: 'users', id: 'pengawas', op: 'update', data: { kecamatan: 'Jati', nama: 'Pengawas' },
+  }] })
+  assert.equal(widened.status, 403)
+  assert.equal(db.snapshot('users').pengawas.kecamatan, 'Bae')
+  const saved = await call(db, supervisor, { action: 'commit', changes: [{
+    collection: 'users', id: 'pengawas', op: 'update',
+    data: { kecamatan: 'Bae', nama: 'Pengawas Baru', npsn: 'A' },
+  }] })
+  assert.equal(saved.status, 200)
+  assert.equal(db.snapshot('users').pengawas.nama, 'Pengawas Baru')
+  assert.equal(db.snapshot('users').pengawas.kecamatan, 'Bae')
+})
+
+test('dummy batch writes stay inside each school and teacher lists stay isolated', async () => {
+  const db = memory(students)
+  const seeded = await call(db, admin, { action: 'commit', changes: [
+    { collection: 'students', id: 'dummy-1', op: 'create', data: { npsn: 'A', nama: 'D1', isDummy: true } },
+    { collection: 'students', id: 'dummy-2', op: 'create', data: { npsn: 'B', nama: 'D2', isDummy: true } },
+  ] })
+  assert.equal(seeded.status, 200)
+  const schoolA = await call(db, teacherA, { action: 'list', collection: 'students' })
+  assert.equal(schoolA.json.rows.some(row => row.id === 'dummy-1'), true)
+  assert.equal(schoolA.json.rows.some(row => row.id === 'dummy-2'), false)
+  const schoolB = await call(db, teacherB, { action: 'list', collection: 'students' })
+  assert.equal(schoolB.json.rows.some(row => row.id === 'dummy-2'), true)
+  assert.equal(schoolB.json.rows.some(row => row.id === 'dummy-1'), false)
+  assert.equal(db.snapshot('students')['siswa-b'].nama, 'Siswa B')
+})
+
+test('blocked and missing accounts see bootstrap uid without email; missing bootstrap is empty', async () => {
+  const db = memory(students)
+  const bootstrap = { id: 'bootstrap', version: 'v0', data: { superAdminUid: 'root', superAdminEmail: 'root@example.test' } }
+  for (const user of [blocked, missing, pending]) {
+    const read = await call(db, user, { action: 'get', collection: 'system_config', id: 'bootstrap' }, null, bootstrap)
+    assert.deepEqual(read.json.rows, [{ id: 'bootstrap', data: { superAdminUid: 'root' } }])
+    const write = await call(db, user, { action: 'commit', changes: [{
+      collection: 'system_config', id: 'bootstrap', op: 'create', data: { superAdminUid: user.uid },
+    }] })
+    assert.equal(write.status, 403)
+  }
+  const initial = toPrincipal('root', undefined, bootstrap.data)
+  const adminRead = await call(db, initial, { action: 'get', collection: 'system_config', id: 'bootstrap' }, null, bootstrap)
+  assert.equal(adminRead.json.rows[0].data.superAdminEmail, 'root@example.test')
+  const absent = await call(db, pending, { action: 'get', collection: 'system_config', id: 'bootstrap' }, null, null)
+  assert.deepEqual(absent.json.rows, [])
+  const teacherWrite = await call(db, teacherA, { action: 'commit', changes: [{
+    collection: 'system_config', id: 'bootstrap', op: 'replace', data: { superAdminUid: 'guru-a' },
+  }] })
+  assert.equal(teacherWrite.status, 403)
+})
+
 test('non-admin commit of three writes is denied; update authorization costs one get per document', async () => {
   const db = memory(students)
   const tooMany = await call(db, teacherA, { action: 'commit', changes: [
@@ -549,4 +690,18 @@ test('non-admin commit of three writes is denied; update authorization costs one
   assert.equal(two.status, 200)
   assert.equal(db.log.get.length, 2)
   assert.equal(db.log.commit.length, 1)
+  db.log.get.length = 0
+  const created = await call(db, teacherA, { action: 'commit', changes: [{
+    collection: 'students', id: 'tanpa-get', op: 'create', data: { npsn: 'A', nama: 'Baru' },
+  }] })
+  assert.equal(created.status, 200)
+  assert.equal(db.log.get.length, 0)
+  db.log.get.length = 0
+  const adminUpdates = await call(db, admin, { action: 'commit', changes: [
+    { collection: 'students', id: 'siswa-a', op: 'update', data: { nama: 'A1' } },
+    { collection: 'students', id: 'siswa-a5', op: 'update', data: { nama: 'A2' } },
+    { collection: 'students', id: 'siswa-b', op: 'update', data: { nama: 'B1' } },
+  ] })
+  assert.equal(adminUpdates.status, 200)
+  assert.equal(db.log.get.length, 3)
 })

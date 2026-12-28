@@ -135,6 +135,23 @@ test('supervisor kecamatan text does not add schools beyond npsn and binaan list
   assert.deepEqual(expandSupervisorSchools(principal, profile, []).schools, ['A'])
 })
 
+test('supervisor without npsn still merges binaan into user.schools', () => {
+  const profile = {
+    approvalStatus: 'approved', role: 'Pengawas', npsn: '  ',
+    binaanNpsn: ['A', 'C', 'C'], excludedBinaanNpsn: ['C'],
+  }
+  const principal = toPrincipal('pengawas', profile)
+  assert.equal(principal.npsn, '')
+  assert.deepEqual(principal.schools, ['A'])
+  const expanded = expandSupervisorSchools(principal, { ...profile, kecamatan: 'Bae' }, [
+    { npsn: 'A', kecamatan: 'Bae' },
+    { npsn: 'B', kecamatan: 'Bae' },
+    { npsn: 'C', kecamatan: 'Bae' },
+  ])
+  assert.deepEqual(expanded.schools.sort(), ['A', 'B'])
+  assert.equal(expanded.npsn, '')
+})
+
 test('supervisor kecamatan expands schools when a directory is provided', () => {
   const profile = {
     approvalStatus: 'approved', role: 'Pengawas', npsn: 'A', kecamatan: ' Bae ',

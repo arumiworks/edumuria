@@ -194,7 +194,7 @@ export function R2ArchivePanel({ npsn, kind, onNotify }: R2ArchivePanelProps) {
             <iframe
               ref={iframeRef}
               title={openingItem.title}
-              sandbox="allow-same-origin allow-modals"
+              sandbox="allow-modals"
               srcDoc={`<!doctype html><html lang="id"><head><meta charset="utf-8" /><style>body{font-family:system-ui,-apple-system,sans-serif;padding:20px;color:#111;background:#fff;line-height:1.5;font-size:13px;}table{border-collapse:collapse;width:100%;margin:8px 0;}th,td{border:1px solid #d4d4d8;padding:6px 8px;text-align:left;vertical-align:top;}</style></head><body>${docHtml}</body></html>`}
               className="h-[560px] w-full rounded-xl border border-[var(--color-line)] bg-white"
             />

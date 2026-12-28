@@ -175,3 +175,93 @@ test('supervisor keeps npsn and binaan scope when the institution list fails', a
   assert.equal(listed.status, 200)
   assert.deepEqual((await listed.json()).rows.map(row => row.id).sort(), ['siswa-a', 'siswa-c'])
 })
+
+test('API responses disable shared caches and reject non-JSON writes', async t => {
+  const health = await app.fetch(request('/api/health'), readyEnv)
+  assert.equal(health.headers.get('Cache-Control'), 'private, no-store')
+  assert.equal(health.headers.get('X-Content-Type-Options'), 'nosniff')
+
+  const plain = await app.fetch(request('/api/data', {
+    method: 'POST',
+    headers: { Authorization: 'Bearer unused', 'Content-Type': 'text/plain' },
+    body: '{}',
+  }), readyEnv)
+  assert.equal(plain.status, 401)
+
+  const jwkReady = exportJWK(publicKey)
+  t.mock.method(globalThis, 'fetch', async (url) => {
+    const href = String(url)
+    if (href.includes('securetoken')) {
+      const jwk = await jwkReady
+      return Response.json({ keys: [{ ...jwk, kid: 'demo', alg: 'RS256', use: 'sig' }] })
+    }
+    throw new Error('unexpected ' + href)
+  })
+  const token = await bearer()
+  const env = await signedEnv()
+  const badType = await app.fetch(request('/api/data', {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'text/plain' },
+    body: '{}',
+  }), env)
+  assert.equal(badType.status, 415)
+  assert.equal((await badType.json()).error, 'Format harus JSON.')
+})
+
+test('pending accounts cannot call Gemini or private storage', async t => {
+  const jwkReady = exportJWK(publicKey)
+  t.mock.method(globalThis, 'fetch', async (url) => {
+    const href = String(url)
+    if (href.includes('securetoken')) {
+      const jwk = await jwkReady
+      return Response.json({ keys: [{ ...jwk, kid: 'demo', alg: 'RS256', use: 'sig' }] })
+    }
+    if (href === 'https://oauth2.googleapis.com/token') {
+      return Response.json({ access_token: 'sample-token', expires_in: 3600 })
+    }
+    if (href.endsWith('/users/pengawas')) {
+      return Response.json(firestoreDoc('users', 'pengawas', {
+        approvalStatus: 'pending', role: 'Guru Kelas', npsn: 'A',
+      }))
+    }
+    if (href.endsWith('/system_config/bootstrap')) return new Response(null, { status: 404 })
+    throw new Error('unexpected ' + href)
+  })
+  const token = await bearer()
+  const env = await signedEnv()
+  const gemini = await app.fetch(request('/api/ai/gemini', {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+    body: '{}',
+  }), env)
+  assert.equal(gemini.status, 403)
+  assert.equal((await gemini.json()).error, 'Akun belum disetujui.')
+  const file = await app.fetch(request('/api/storage/school_data/demo.json', {
+    headers: { Authorization: 'Bearer ' + token },
+  }), env)
+  assert.equal(file.status, 403)
+})
+
+test('push limiter returns 429 before Firestore reads', async t => {
+  const jwkReady = exportJWK(publicKey)
+  t.mock.method(globalThis, 'fetch', async (url) => {
+    const href = String(url)
+    if (href.includes('securetoken')) {
+      const jwk = await jwkReady
+      return Response.json({ keys: [{ ...jwk, kid: 'demo', alg: 'RS256', use: 'sig' }] })
+    }
+    throw new Error('unexpected ' + href)
+  })
+  const token = await bearer()
+  const env = {
+    ...await signedEnv(),
+    NOTICE_LIMIT: { limit: async () => ({ success: false }) },
+  }
+  const limited = await app.fetch(request('/api/push', {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+    body: '{}',
+  }), env)
+  assert.equal(limited.status, 429)
+  assert.equal((await limited.json()).error, 'Terlalu banyak permintaan.')
+})

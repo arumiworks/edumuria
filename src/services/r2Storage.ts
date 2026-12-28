@@ -295,12 +295,14 @@ export interface GlobalLegacySummaryBundle {
   }>
 }
 
-const BLOCKED_ARCHIVE_TAGS = /<\/?(?:script|iframe|object|embed|link|meta|base)\b[^>]*>/gi
-const PAIRED_ARCHIVE_TAGS = /<(script|iframe|object)\b[\s\S]*?<\/\1>/gi
+const BLOCKED_ARCHIVE_TAGS = /<\/?(?:script|iframe|object|embed|link|meta|base|style)\b[^>]*>/gi
+const PAIRED_ARCHIVE_TAGS = /<(script|iframe|object|style)\b[\s\S]*?<\/\1>/gi
+const UNCLOSED_STYLE_TAG = /<style\b[^>]*>[\s\S]*$/gi
 const EVENT_HANDLER_ATTR =
   /(?:\s|\/)on[a-z][\w:-]*\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi
 const URL_ATTR =
   /\s(?:href|src|xlink:href|formaction|action)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi
+const STYLE_ATTR = /\sstyle\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi
 
 function stripUntilStable(html: string, pattern: RegExp): string {
   let prev = ''
@@ -338,11 +340,33 @@ function neutralizeDangerousUrls(html: string): string {
   })
 }
 
+function isDangerousCss(value: string): boolean {
+  const decoded = compactUrlToken(decodeArchiveEntities(value))
+  return (
+    /expression\s*\(/.test(decoded) ||
+    /(?:javascript|vbscript)\s*:/.test(decoded) ||
+    /url\s*\(\s*['"]?\s*(?:javascript|vbscript)\s*:/.test(decoded) ||
+    /url\s*\(\s*['"]?\s*data\s*:\s*text\/html/.test(decoded) ||
+    /-moz-binding/.test(decoded) ||
+    /behavior\s*:/.test(decoded) ||
+    /@import/.test(decoded)
+  )
+}
+
+function neutralizeDangerousCss(html: string): string {
+  return html.replace(STYLE_ATTR, (full, quoted: string, single: string, bare: string) => {
+    const raw = quoted ?? single ?? bare ?? ''
+    return isDangerousCss(raw) ? '' : full
+  })
+}
+
 export function sanitizeRebrandHtml(html: string): string {
   let out = stripUntilStable(html, PAIRED_ARCHIVE_TAGS)
+  out = stripUntilStable(out, UNCLOSED_STYLE_TAG)
   out = stripUntilStable(out, BLOCKED_ARCHIVE_TAGS)
   out = stripUntilStable(out, EVENT_HANDLER_ATTR)
   out = neutralizeDangerousUrls(out)
+  out = neutralizeDangerousCss(out)
   return out
     .replace(/EDUNEXA/g, 'EDUMURIA')
     .replace(/EduNexa/g, 'EduMuria')

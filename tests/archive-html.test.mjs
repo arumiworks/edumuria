@@ -95,3 +95,46 @@ test('encoded javascript href is removed', () => {
   assert.equal(out.includes('alert(1)'), false)
   assert.equal(/href\s*=/i.test(out), false)
 })
+
+test('style tags and their CSS are removed', () => {
+  const out = sanitizeRebrandHtml(
+    '<p>aman</p><style>body{background:red} .x{color:blue}</style><p>lanjut</p>',
+  )
+  assert.equal(/<\/?style/i.test(out), false)
+  assert.equal(out.includes('background:red'), false)
+  assert.match(out, /<p>aman<\/p>/)
+  assert.match(out, /<p>lanjut<\/p>/)
+})
+
+test('unclosed style tags cannot keep CSS payload', () => {
+  const out = sanitizeRebrandHtml('<p>awal</p><style>@import url(https://evil.test/x.css);')
+  assert.equal(/<\/?style/i.test(out), false)
+  assert.equal(out.includes('@import'), false)
+  assert.match(out, /<p>awal<\/p>/)
+})
+
+test('CSS expression and javascript url in style attributes are neutralized', () => {
+  const expression = sanitizeRebrandHtml('<p style="width:expression(alert(1))">teks</p>')
+  assert.equal(/expression/i.test(expression), false)
+  assert.equal(expression.includes('alert(1)'), false)
+  assert.match(expression, /teks/)
+
+  const jsUrl = sanitizeRebrandHtml(
+    '<div style="background:url(javascript:alert(1))">kotak</div>',
+  )
+  assert.equal(/javascript:/i.test(jsUrl), false)
+  assert.equal(jsUrl.includes('alert(1)'), false)
+  assert.match(jsUrl, /kotak/)
+})
+
+test('safe inline style attributes remain', () => {
+  const html = '<p style="color:#111;font-weight:bold">Ringkas</p>'
+  assert.equal(sanitizeRebrandHtml(html), html)
+})
+
+test('archive preview iframe sandbox omits allow-same-origin', () => {
+  const panel = readFileSync(join(srcRoot, 'components/R2ArchivePanel.tsx'), 'utf8')
+  assert.match(panel, /sandbox="allow-modals"/)
+  assert.equal(panel.includes('allow-same-origin'), false)
+  assert.match(panel, /sanitizeRebrandHtml\(rawHtml\)/)
+})

@@ -215,6 +215,82 @@ jobs:
           fi
           echo "Worker URL: https://${CLOUDFLARE_WORKER_NAME}.${SUBDOMAIN}.workers.dev"
 
+      - name: Check production Worker after deploy
+        if: steps.cf-check.outputs.ready == 'true'
+        env:
+          RELEASE_SHA: ${{ github.sha }}
+        run: |
+          TOKEN="$(cat "$RUNNER_TEMP/cf_api_token")"
+          ACCOUNT="$(cat "$RUNNER_TEMP/cf_account_id")"
+          SUBDOMAIN="$(
+            curl -fsSL \
+              -H "Authorization: Bearer ${TOKEN}" \
+              "https://api.cloudflare.com/client/v4/accounts/${ACCOUNT}/workers/subdomain" \
+            | node -e "let d='';process.stdin.on('data',c=>d+=c);process.stdin.on('end',()=>{try{const j=JSON.parse(d); if(j.success&&j.result&&j.result.subdomain) process.stdout.write(j.result.subdomain)}catch{}})"
+          )"
+          if [ -z "$SUBDOMAIN" ]; then
+            echo "::error::Subdomain Workers kosong. Pemeriksaan rilis tidak dapat dijalankan."
+            exit 1
+          fi
+          BASE="https://${CLOUDFLARE_WORKER_NAME}.${SUBDOMAIN}.workers.dev"
+          HEALTH_FILE="$RUNNER_TEMP/prod-health.json"
+          ROOT_FILE="$RUNNER_TEMP/prod-root.html"
+          health_ok=0
+          for attempt in 1 2 3 4 5; do
+            HEALTH_CODE="$(curl -sS -o "$HEALTH_FILE" -w '%{http_code}' "$BASE/api/health" || true)"
+            echo "health attempt=${attempt} http=${HEALTH_CODE}"
+            if RELEASE_SHA="$RELEASE_SHA" HEALTH_FILE="$HEALTH_FILE" HEALTH_CODE="$HEALTH_CODE" node -e '
+              const fs = require("fs");
+              let body = {};
+              try { body = JSON.parse(fs.readFileSync(process.env.HEALTH_FILE, "utf8")); } catch { process.exit(1); }
+              if (process.env.HEALTH_CODE !== "200") process.exit(1);
+              if (body.ok !== true || body.api !== "hono") process.exit(1);
+              if (body.revision !== process.env.RELEASE_SHA) process.exit(1);
+              console.log("health revision=" + body.revision);
+            '; then
+              health_ok=1
+              break
+            fi
+            sleep 3
+          done
+          if [ "$health_ok" != 1 ]; then
+            echo "::error::Health produksi tidak cocok dengan RELEASE_SHA. Health saat ini hanya memeriksa keberadaan binding."
+            exit 1
+          fi
+          ROOT_CODE="$(curl -sS -o "$ROOT_FILE" -w '%{http_code}' "$BASE/")"
+          echo "spa http=${ROOT_CODE}"
+          if [ "$ROOT_CODE" != "200" ]; then
+            echo "::error::Aset SPA produksi tidak merespons HTTP 200."
+            exit 1
+          fi
+          if ! grep -q 'id="root"' "$ROOT_FILE"; then
+            echo "::error::HTML produksi tidak memuat akar SPA."
+            exit 1
+          fi
+          ASSET="$(ROOT_FILE="$ROOT_FILE" node -e '
+            const fs = require("fs");
+            const html = fs.readFileSync(process.env.ROOT_FILE, "utf8");
+            const match = html.match(/\/assets\/[^" ]+\.js/);
+            if (match) process.stdout.write(match[0]);
+          ')"
+          if [ -z "$ASSET" ]; then
+            echo "::error::HTML produksi tidak menunjuk berkas JavaScript aset."
+            exit 1
+          fi
+          ASSET_CODE="$(curl -sS -o /dev/null -w '%{http_code}' "$BASE$ASSET")"
+          echo "asset http=${ASSET_CODE}"
+          if [ "$ASSET_CODE" != "200" ]; then
+            echo "::error::Berkas aset SPA produksi gagal dimuat."
+            exit 1
+          fi
+          DATA_CODE="$(curl -sS -o /dev/null -w '%{http_code}' -X POST "$BASE/api/data" -H "Content-Type: application/json" -d '{}')"
+          echo "unauth data http=${DATA_CODE}"
+          if [ "$DATA_CODE" != "401" ]; then
+            echo "::error::API data tanpa sesi harus menolak dengan HTTP 401."
+            exit 1
+          fi
+          echo "Pemeriksaan lintas sekolah membutuhkan login. Langkah ini tidak masuk dan tidak menulis data sekolah."
+
   deploy-firebase-firestore:
     name: Deploy Firestore Rules & Indexes
     needs: verify-ci

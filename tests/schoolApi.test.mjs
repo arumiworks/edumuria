@@ -14,6 +14,7 @@ registerHooks({
       return { url: stubUrl, shortCircuit: true }
     }
     if (
+      String(context.parentURL).includes('/src/') &&
       (specifier.startsWith('./') || specifier.startsWith('../')) &&
       !/\.(?:[cm]?js|ts|json)$/.test(specifier)
     ) {
@@ -26,6 +27,8 @@ registerHooks({
 function installDom() {
   const documentListeners = new Map()
   const windowListeners = new Map()
+  globalThis.__schoolApiDocumentListeners = documentListeners
+  globalThis.__schoolApiWindowListeners = windowListeners
   globalThis.document = {
     hidden: false,
     addEventListener(type, fn) {
@@ -166,4 +169,174 @@ test('onSnapshot drops a late response after the signed-in account changes', asy
   await new Promise((resolve) => setTimeout(resolve, 20))
   stop()
   assert.deepEqual(seen, [])
+})
+
+test('missing session rejects data calls before fetch', async (t) => {
+  auth.currentUser = null
+  const mock = t.mock.method(globalThis, 'fetch', async () => jsonOk([]))
+  await assert.rejects(
+    () => getDocs(query(collection(db, 'students'), where('npsn', '==', '20100001'))),
+    /Silakan masuk kembali/,
+  )
+  const seen = []
+  const stop = onSnapshot(
+    query(collection(db, 'students'), where('npsn', '==', '20100001')),
+    (snap) => seen.push(snap.docs.length),
+    (error) => seen.push(error.message),
+  )
+  await new Promise((resolve) => setTimeout(resolve, 20))
+  stop()
+  assert.deepEqual(seen, ['Silakan masuk kembali.'])
+  assert.equal(mock.mock.callCount(), 0)
+})
+
+test('network failure surfaces an error and does not invent rows', async (t) => {
+  auth.currentUser = teacher()
+  t.mock.method(globalThis, 'fetch', async () => {
+    throw new TypeError('Failed to fetch')
+  })
+  await assert.rejects(
+    () => getDocs(query(collection(db, 'students'), where('npsn', '==', '20100001'))),
+    /Failed to fetch/,
+  )
+  const seen = []
+  const stop = onSnapshot(
+    query(collection(db, 'students'), where('npsn', '==', '20100001')),
+    (snap) => seen.push(snap.docs.map((item) => item.id)),
+    (error) => seen.push(error.message),
+  )
+  await new Promise((resolve) => setTimeout(resolve, 20))
+  stop()
+  assert.deepEqual(seen, ['Failed to fetch'])
+})
+
+test('successful save refreshes the active listener', async (t) => {
+  auth.currentUser = teacher()
+  let listCalls = 0
+  t.mock.method(globalThis, 'fetch', async (_url, init) => {
+    const body = JSON.parse(init.body)
+    if (body.action === 'commit') {
+      return new Response(JSON.stringify({ ok: true }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      })
+    }
+    listCalls += 1
+    const nama = listCalls === 1 ? 'Sebelum' : 'Sesudah'
+    return jsonOk([{ id: 'siswa-1', data: { npsn: '20100001', nama } }])
+  })
+  const seen = []
+  const stop = onSnapshot(
+    query(collection(db, 'students'), where('npsn', '==', '20100001')),
+    (snap) => seen.push(snap.docs[0]?.data().nama),
+    (error) => seen.push(error.message),
+  )
+  await new Promise((resolve) => setTimeout(resolve, 20))
+  await setDoc(doc(db, 'students', 'siswa-1'), { nama: 'Sesudah', npsn: '20100001' })
+  await new Promise((resolve) => setTimeout(resolve, 20))
+  stop()
+  assert.deepEqual(seen, ['Sebelum', 'Sesudah'])
+  assert.equal(listCalls, 2)
+})
+
+test('two concurrent listeners both receive synthetic rows and refresh after save', async (t) => {
+  auth.currentUser = teacher()
+  const lists = { students: 0, attendance: 0 }
+  t.mock.method(globalThis, 'fetch', async (_url, init) => {
+    const body = JSON.parse(init.body)
+    if (body.action === 'commit') {
+      return new Response(JSON.stringify({ ok: true }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      })
+    }
+    lists[body.collection] = (lists[body.collection] ?? 0) + 1
+    if (body.collection === 'attendance') {
+      return jsonOk([{ id: 'hari-1', data: { npsn: '20100001', kelas: '1A' } }])
+    }
+    return jsonOk([{ id: 'siswa-1', data: { npsn: '20100001', nama: 'Siti Contoh' } }])
+  })
+  const studentsSeen = []
+  const attendanceSeen = []
+  const stopStudents = onSnapshot(
+    query(collection(db, 'students'), where('npsn', '==', '20100001')),
+    (snap) => studentsSeen.push(snap.docs[0]?.id),
+    (error) => studentsSeen.push(error.message),
+  )
+  const stopAttendance = onSnapshot(
+    query(collection(db, 'attendance'), where('npsn', '==', '20100001')),
+    (snap) => attendanceSeen.push(snap.docs[0]?.id),
+    (error) => attendanceSeen.push(error.message),
+  )
+  await new Promise((resolve) => setTimeout(resolve, 20))
+  await setDoc(doc(db, 'students', 'siswa-1'), { nama: 'Siti Contoh', npsn: '20100001' })
+  await new Promise((resolve) => setTimeout(resolve, 20))
+  stopStudents()
+  stopAttendance()
+  assert.deepEqual(studentsSeen, ['siswa-1', 'siswa-1'])
+  assert.deepEqual(attendanceSeen, ['hari-1'])
+  assert.equal(lists.students, 2)
+  assert.equal(lists.attendance, 1)
+})
+
+test('school switch aborts the previous list request', async (t) => {
+  auth.currentUser = teacher()
+  const signals = []
+  let release
+  const gate = new Promise((resolve) => {
+    release = resolve
+  })
+  t.mock.method(globalThis, 'fetch', async (_url, init) => {
+    signals.push(init.signal)
+    await gate
+    if (init.signal?.aborted) {
+      const error = new Error('The operation was aborted.')
+      error.name = 'AbortError'
+      throw error
+    }
+    const body = JSON.parse(init.body)
+    return jsonOk([{ id: body.npsn, data: { npsn: body.npsn } }])
+  })
+  const seen = []
+  const stopA = onSnapshot(
+    query(collection(db, 'students'), where('npsn', '==', '20100001')),
+    (snap) => seen.push(snap.docs.map((item) => item.id)),
+    (error) => seen.push(error.message),
+  )
+  await new Promise((resolve) => setTimeout(resolve, 10))
+  stopA()
+  const stopB = onSnapshot(
+    query(collection(db, 'students'), where('npsn', '==', '20100002')),
+    (snap) => seen.push(snap.docs.map((item) => item.id)),
+    (error) => seen.push(error.message),
+  )
+  await new Promise((resolve) => setTimeout(resolve, 10))
+  assert.equal(signals[0]?.aborted, true)
+  release()
+  await new Promise((resolve) => setTimeout(resolve, 20))
+  stopB()
+  assert.deepEqual(seen, [['20100002']])
+})
+
+test('online event reloads the active listener after a network drop', async (t) => {
+  auth.currentUser = teacher()
+  let calls = 0
+  t.mock.method(globalThis, 'fetch', async () => {
+    calls += 1
+    if (calls === 1) throw new TypeError('Failed to fetch')
+    return jsonOk([{ id: 'siswa-1', data: { npsn: '20100001', nama: 'Pulih' } }])
+  })
+  const seen = []
+  const stop = onSnapshot(
+    query(collection(db, 'students'), where('npsn', '==', '20100001')),
+    (snap) => seen.push(snap.docs[0]?.data().nama),
+    (error) => seen.push(error.message),
+  )
+  await new Promise((resolve) => setTimeout(resolve, 20))
+  const online = globalThis.__schoolApiWindowListeners.get('online')
+  assert.equal(typeof online, 'function')
+  online()
+  await new Promise((resolve) => setTimeout(resolve, 20))
+  stop()
+  assert.deepEqual(seen, ['Failed to fetch', 'Pulih'])
 })

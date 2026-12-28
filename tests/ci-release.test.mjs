@@ -11,12 +11,30 @@ const deployWorkflow = read('.github/workflows/deploy-cloudflare.yml')
 const reminderWorkflow = read('.github/workflows/daily-reminder.yml')
 const pre02Workflow = read('.github/workflows/pre02-daily-firestore-sync.yml')
 const packageJson = JSON.parse(read('package.json'))
+const wranglerToml = read('wrangler.toml')
 
 const PR_EVENT = { event_name: 'pull_request', ref: 'refs/pull/1/merge', sha: 'pr-sha' }
 const MAIN_EVENT = { event_name: 'push', ref: 'refs/heads/main', sha: 'main-sha' }
-const BRANCH_PUSH_EVENT = { event_name: 'push', ref: 'refs/heads/cursor/s00-lanjut-cabang-8ea5', sha: 'branch-sha' }
+const BRANCH_PUSH_EVENT = { event_name: 'push', ref: 'refs/heads/cursor/s00-sisa-kerja-0d71', sha: 'branch-sha' }
 const DISPATCH_EVENT = { event_name: 'workflow_dispatch', ref: 'refs/heads/main', sha: 'dispatch-sha' }
 const MAIN_ONLY_IF = "github.event_name == 'push' && github.ref == 'refs/heads/main'"
+const VITE_PUBLIC_ENV = [
+  'VITE_FIREBASE_API_KEY',
+  'VITE_FIREBASE_AUTH_DOMAIN',
+  'VITE_FIREBASE_PROJECT_ID',
+  'VITE_FIREBASE_STORAGE_BUCKET',
+  'VITE_FIREBASE_MESSAGING_SENDER_ID',
+  'VITE_FIREBASE_APP_ID',
+  'VITE_FIREBASE_MEASUREMENT_ID',
+  'VITE_FIREBASE_VAPID_KEY',
+  'VITE_FIREBASE_DATABASE_ID',
+]
+const WORKER_SECRET_NAMES = [
+  'FIREBASE_SERVICE_ACCOUNT',
+  'VITE_FIREBASE_PROJECT_ID',
+  'VITE_FIREBASE_DATABASE_ID',
+  'CRON_PUSH_SECRET',
+]
 
 function indentOf(line) {
   const match = line.match(/^ */)
@@ -180,7 +198,9 @@ test('PR path verifies without production secrets, deploy, staging, or Worker pr
   assert.match(ciText, /npm run lint/)
   assert.match(ciText, /npm run verify/)
   assert.equal(mentionsSecrets(ciText), false)
-  assert.doesNotMatch(ciText, /wrangler\s+(deploy|versions upload|pages)/)
+  assert.doesNotMatch(ciText, /\$\{\{\s*vars\./)
+  assert.doesNotMatch(ciText, /wrangler\s+(deploy|versions upload|pages|secret)/)
+  assert.doesNotMatch(ciText, /CLOUDFLARE_API_TOKEN|FIREBASE_SERVICE_ACCOUNT|CRON_PUSH_SECRET/)
   assert.doesNotMatch(deployWorkflow, /pages deploy|cloudflare\/pages|wrangler pages/)
   assert.doesNotMatch(deployWorkflow, /staging/i)
   assert.match(packageJson.scripts.verify, /wrangler deploy --dry-run/)
@@ -190,6 +210,8 @@ test('PR path verifies without production secrets, deploy, staging, or Worker pr
   assert.deepEqual(pr.ranJobs, ['verify-ci'])
   assert.equal(liveWranglerDeploys(pr.commands).length, 0)
   assert.ok(pr.commands.some(step => step.run.includes('npm run verify')))
+  assert.ok(!pr.commands.some(step => step.run.includes('wrangler secret put')))
+  assert.ok(!pr.commands.some(step => /\/api\/health/.test(step.run)))
   assert.ok(!pr.ranJobs.includes('deploy-cloudflare'))
   assert.ok(!pr.ranJobs.includes('deploy-firebase-firestore'))
 })
@@ -209,20 +231,51 @@ test('deploy jobs run only on push to main', () => {
 })
 
 test('main path still deploys Worker after CI and keeps Firestore rules job', () => {
+  const deployText = deployWorkflow.slice(deployWorkflow.indexOf('  deploy-cloudflare:'), deployWorkflow.indexOf('  deploy-firebase-firestore:'))
+  const firestoreText = deployWorkflow.slice(deployWorkflow.indexOf('  deploy-firebase-firestore:'))
+  assert.match(deployText, /node-version:\s*24/)
+  assert.match(firestoreText, /node-version:\s*24/)
+  for (const name of VITE_PUBLIC_ENV) {
+    assert.match(deployText, new RegExp(`export ${name}=`))
+    assert.match(deployText, new RegExp(`${name}:`))
+  }
+  assert.match(deployText, /npm run build/)
+  assert.doesNotMatch(deployText, /FIREBASE_SERVICE_ACCOUNT: \$\{\{\s*secrets\.FIREBASE_SERVICE_ACCOUNT\s*\}\}[\s\S]*npm run build/)
+  assert.match(wranglerToml, /binding = "EDUMURIA_BUCKET"/)
+  assert.match(wranglerToml, /bucket_name = "edumuria-assets"/)
+
   const main = simulate(deployWorkflow, MAIN_EVENT)
   assert.deepEqual(main.ranJobs, ['verify-ci', 'deploy-cloudflare', 'deploy-firebase-firestore'])
   const live = liveWranglerDeploys(main.commands)
   assert.equal(live.length, 1)
   assert.match(live[0].run, /wrangler deploy --name="\$CLOUDFLARE_WORKER_NAME"/)
   assert.match(live[0].run, /--var "RELEASE_SHA:\$\{RELEASE_SHA\}"/)
-  assert.ok(main.commands.some(step => step.run.includes('wrangler secret put')))
+  const secretStep = main.commands.find(step => step.run.includes('wrangler secret put'))
+  assert.ok(secretStep, 'langkah secret Worker harus ada pada main')
+  for (const name of WORKER_SECRET_NAMES) {
+    assert.match(secretStep.run, new RegExp(`put_secret ${name}`))
+  }
+  assert.doesNotMatch(secretStep.run, /echo .*\$value/)
+  assert.doesNotMatch(secretStep.run, /echo .*FIREBASE_SERVICE_ACCOUNT/)
   assert.ok(main.commands.some(step => step.run.includes('scripts/migrate/deploy-firestore-rules.mjs')))
-  assert.match(deployWorkflow, /trim "\$VITE_FIREBASE_API_KEY"/)
+  assert.ok(main.commands.some(step => /\/api\/health/.test(step.run) && /RELEASE_SHA/.test(step.run)))
+  assert.ok(main.commands.some(step => /\/api\/data/.test(step.run) && /401/.test(step.run)))
+  assert.ok(main.commands.some(step => /id="root"/.test(step.run)))
   assert.match(deployWorkflow, /RELEASE_SHA: \$\{\{\s*github\.sha\s*\}\}/)
+  assert.doesNotMatch(deployWorkflow, /pages deploy|cloudflare\/pages|wrangler pages/)
 
   const dispatch = simulate(deployWorkflow, DISPATCH_EVENT)
   assert.deepEqual(dispatch.ranJobs, ['verify-ci'])
   assert.equal(liveWranglerDeploys(dispatch.commands).length, 0)
+})
+
+test('deploy token checks stay limited to verify and Workers script access', () => {
+  assert.match(deployWorkflow, /user\/tokens\/verify/)
+  assert.match(deployWorkflow, /accounts\/\$\{ACCOUNT\}\/tokens\/verify/)
+  assert.match(deployWorkflow, /accounts\/\$\{ACCOUNT\}\/workers\/scripts/)
+  assert.match(deployWorkflow, /accounts\/\$\{ACCOUNT\}\/workers\/subdomain/)
+  assert.match(deployWorkflow, /Workers Scripts Edit/)
+  assert.doesNotMatch(deployWorkflow, /pages\/projects/)
 })
 
 test('daily reminder does not send messages and PRE-02 sync stays scheduled', () => {
