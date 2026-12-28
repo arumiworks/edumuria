@@ -83,3 +83,11 @@ Sejak S00, semua akses data sekolah dari React masuk melalui `src/lib/schoolApi.
 ## Jika integrasi gagal
 
 Pertahankan pekerjaan yang benar. Isolasi perubahan bermasalah dengan sakelar fitur yang tertutup secara bawaan. Pulihkan hanya bagian yang dikerjakan sendiri setelah memeriksa perubahan pengguna. Jangan mereset seluruh repo. Jangan memulihkan aturan yang membuka data. Catat penghambat beserta langkah uji minimal untuk percakapan berikutnya.
+
+## Pemulihan rilis
+
+Jika uji smoke produksi gagal setelah penggabungan ke `main`, kembalikan Worker ke versi sebelumnya terlebih dahulu.
+
+1. Jalankan `npx wrangler rollback` pada akun produksi untuk mengaktifkan versi Worker stabil sebelumnya.
+2. Pastikan `/api/health` dan halaman utama kembali menjawab normal.
+3. Perbaiki akar masalah pada cabang baru, jalankan verifikasi lengkap, lalu ajukan PR perbaikan baru ke `main`.

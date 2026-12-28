@@ -1,326 +1,291 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import YAML from 'yaml'
+import { checkCloudflareToken } from '../scripts/ci/check-cloudflare-token.mjs'
+import { smokeProd } from '../scripts/ci/smoke-prod.mjs'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const read = file => readFileSync(resolve(root, file), 'utf8')
+const read = (file) => readFileSync(resolve(root, file), 'utf8')
+const parseYaml = (file) => YAML.parse(read(file))
 
-const deployWorkflow = read('.github/workflows/deploy-cloudflare.yml')
-const reminderWorkflow = read('.github/workflows/daily-reminder.yml')
-const pre02Workflow = read('.github/workflows/pre02-daily-firestore-sync.yml')
+const deployWorkflowRaw = read('.github/workflows/deploy-cloudflare.yml')
+const deployWorkflow = parseYaml('.github/workflows/deploy-cloudflare.yml')
+const pre02Workflow = parseYaml('.github/workflows/pre02-daily-firestore-sync.yml')
+const dependabotConfig = parseYaml('.github/dependabot.yml')
 const packageJson = JSON.parse(read('package.json'))
 const wranglerToml = read('wrangler.toml')
 
-const PR_EVENT = { event_name: 'pull_request', ref: 'refs/pull/1/merge', sha: 'pr-sha' }
-const MAIN_EVENT = { event_name: 'push', ref: 'refs/heads/main', sha: 'main-sha' }
-const BRANCH_PUSH_EVENT = { event_name: 'push', ref: 'refs/heads/cursor/s00-kotak-sisa-0d71', sha: 'branch-sha' }
-const DISPATCH_EVENT = { event_name: 'workflow_dispatch', ref: 'refs/heads/main', sha: 'dispatch-sha' }
 const MAIN_ONLY_IF = "github.event_name == 'push' && github.ref == 'refs/heads/main'"
-const VITE_PUBLIC_ENV = [
-  'VITE_FIREBASE_API_KEY',
-  'VITE_FIREBASE_AUTH_DOMAIN',
-  'VITE_FIREBASE_PROJECT_ID',
-  'VITE_FIREBASE_STORAGE_BUCKET',
-  'VITE_FIREBASE_MESSAGING_SENDER_ID',
-  'VITE_FIREBASE_APP_ID',
-  'VITE_FIREBASE_MEASUREMENT_ID',
-  'VITE_FIREBASE_VAPID_KEY',
-  'VITE_FIREBASE_DATABASE_ID',
-]
-const WORKER_SECRET_NAMES = [
-  'FIREBASE_SERVICE_ACCOUNT',
-  'VITE_FIREBASE_PROJECT_ID',
-  'VITE_FIREBASE_DATABASE_ID',
-  'CRON_PUSH_SECRET',
-]
+const FULL_SHA_USES = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_./-]+@[0-9a-f]{40}$/
 
-function indentOf(line) {
-  const match = line.match(/^ */)
-  return match ? match[0].length : 0
-}
-
-function parseWorkflow(yaml) {
-  const lines = yaml.split(/\r?\n/)
-  const jobs = []
-  let inJobs = false
-  let job = null
-  let step = null
-  let collectingRun = false
-  let runIndent = 0
-
-  const flushStep = () => {
-    if (job && step) job.steps.push(step)
-    step = null
-    collectingRun = false
-  }
-  const flushJob = () => {
-    flushStep()
-    if (job) jobs.push(job)
-    job = null
-  }
-
-  for (const raw of lines) {
-    const line = raw.replace(/\t/g, '  ')
-    if (!inJobs) {
-      if (line === 'jobs:') inJobs = true
-      continue
-    }
-    if (!line.trim() || line.trim().startsWith('#')) {
-      if (collectingRun && step) step.run += `${line}\n`
-      continue
-    }
-    const indent = indentOf(line)
-    if (indent === 2 && line.trim().endsWith(':') && !line.trim().startsWith('-')) {
-      flushJob()
-      job = { id: line.trim().slice(0, -1), if: '', needs: '', steps: [] }
-      continue
-    }
-    if (!job) continue
-    if (indent === 4 && line.startsWith('    if:')) {
-      job.if = line.slice('    if:'.length).trim()
-      continue
-    }
-    if (indent === 4 && line.startsWith('    needs:')) {
-      job.needs = line.slice('    needs:'.length).trim()
-      continue
-    }
-    if (indent === 6 && line.trim() === 'steps:') continue
-    if (indent === 6 && line.trim().startsWith('- ')) {
-      flushStep()
-      step = { name: '', if: '', run: '', uses: '' }
-      const rest = line.trim().slice(2)
-      if (rest.startsWith('name:')) step.name = rest.slice(5).trim()
-      if (rest.startsWith('uses:')) step.uses = rest.slice(5).trim()
-      if (rest.startsWith('run:')) {
-        const value = rest.slice(4).trim()
-        if (value === '|' || value === '>') {
-          collectingRun = true
-          runIndent = 8
-        } else {
-          step.run = value
-        }
-      }
-      continue
-    }
-    if (!step) continue
-    if (collectingRun) {
-      if (indent >= runIndent || line.trim() === '') {
-        step.run += `${line.slice(Math.min(indent, runIndent))}\n`
-        continue
-      }
-      collectingRun = false
-    }
-    if (indent >= 8 && line.trim().startsWith('name:')) step.name = line.trim().slice(5).trim()
-    if (indent >= 8 && line.trim().startsWith('if:')) step.if = line.trim().slice(3).trim()
-    if (indent >= 8 && line.trim().startsWith('uses:')) step.uses = line.trim().slice(5).trim()
-    if (indent >= 8 && line.trim().startsWith('run:')) {
-      const value = line.trim().slice(4).trim()
-      if (value === '|' || value === '>') {
-        collectingRun = true
-        runIndent = indent + 2
-        step.run = ''
-      } else {
-        step.run = value
-      }
-    }
-  }
-  flushJob()
-  return { jobs }
-}
+const PR_EVENT = { event_name: 'pull_request', ref: 'refs/pull/1/merge' }
+const MAIN_EVENT = { event_name: 'push', ref: 'refs/heads/main' }
+const BRANCH_PUSH_EVENT = { event_name: 'push', ref: 'refs/heads/chore/ci-test' }
+const DISPATCH_EVENT = { event_name: 'workflow_dispatch', ref: 'refs/heads/main' }
 
 function evalAtom(atom, ctx) {
   const text = atom.trim()
   if (!text) return true
   const eq = text.match(/^(.+?)\s*(==|!=)\s*'([^']*)'$/)
   if (eq) {
-    const left = lookup(eq[1].trim(), ctx)
+    const left = ctx[eq[1].trim()] ?? ''
     return eq[2] === '==' ? left === eq[3] : left !== eq[3]
   }
-  return Boolean(lookup(text, ctx))
-}
-
-function lookup(path, ctx) {
-  if (path === 'github.event_name') return ctx.event_name
-  if (path === 'github.ref') return ctx.ref
-  if (path === 'github.sha') return ctx.sha
-  const output = path.match(/^steps\.([A-Za-z0-9_-]+)\.outputs\.([A-Za-z0-9_-]+)$/)
-  if (output) return ctx.outputs?.[`${output[1]}.${output[2]}`] ?? ''
-  return ''
+  return Boolean(ctx[text])
 }
 
 function evalIf(expr, ctx) {
   if (!expr) return true
-  return expr.split('||').some(orPart => orPart.split('&&').every(andPart => evalAtom(andPart, ctx)))
+  return String(expr)
+    .split('||')
+    .some((orPart) => orPart.split('&&').every((andPart) => evalAtom(andPart, ctx)))
 }
 
-function simulate(yaml, event, extras = {}) {
-  const parsed = parseWorkflow(yaml)
-  const ranJobs = []
-  const commands = []
-  const ctxBase = {
-    ...event,
-    outputs: {
-      'cf-check.ready': extras.cfReady ?? 'true',
-      'fb-check.ready': extras.fbReady ?? 'true',
-    },
+function jobsRunningFor(workflow, event) {
+  const ctx = {
+    'github.event_name': event.event_name,
+    'github.ref': event.ref,
   }
-  for (const job of parsed.jobs) {
-    if (!evalIf(job.if, ctxBase)) continue
-    ranJobs.push(job.id)
-    for (const step of job.steps) {
-      if (!evalIf(step.if, ctxBase)) continue
-      if (step.run) commands.push({ job: job.id, name: step.name, run: step.run })
+  return Object.entries(workflow.jobs)
+    .filter(([, job]) => evalIf(job.if, ctx))
+    .map(([id]) => id)
+}
+
+function liveWranglerDeploySteps(workflow) {
+  const matches = []
+  for (const [jobId, job] of Object.entries(workflow.jobs)) {
+    for (const step of job.steps ?? []) {
+      const run = String(step.run ?? '')
+      const hits = [...run.matchAll(/(?:^|\n)\s*(?:npx\s+)?wrangler\s+deploy\b([^\n]*)/g)]
+      if (hits.some((m) => !/--dry-run\b/.test(m[1] ?? ''))) {
+        matches.push({ jobId, step })
+      }
     }
   }
-  return { ranJobs, commands }
+  return matches
 }
 
-function liveWranglerDeploys(commands) {
-  return commands.filter(({ run }) => {
-    const hits = [...run.matchAll(/(?:^|\n)\s*(?:npx\s+)?wrangler\s+deploy\b([^\n]*)/g)]
-    return hits.some(match => !/--dry-run\b/.test(match[1] ?? ''))
-  })
-}
+test('PR, branch push, and workflow_dispatch run only verify-ci without secrets or deploys', () => {
+  assert.deepEqual(jobsRunningFor(deployWorkflow, PR_EVENT), ['verify-ci'])
+  assert.deepEqual(jobsRunningFor(deployWorkflow, BRANCH_PUSH_EVENT), ['verify-ci'])
+  assert.deepEqual(jobsRunningFor(deployWorkflow, DISPATCH_EVENT), ['verify-ci'])
 
-function mentionsSecrets(yaml) {
-  return /\$\{\{\s*secrets\./.test(yaml)
-}
+  const verifyJob = deployWorkflow.jobs['verify-ci']
+  assert.ok(verifyJob, 'verify-ci job harus ada')
 
-test('PR path verifies without production secrets, deploy, staging, or Worker preview', () => {
-  const parsed = parseWorkflow(deployWorkflow)
-  const ci = parsed.jobs.find(job => job.id === 'verify-ci')
-  assert.ok(ci, 'verify-ci job harus ada')
-  const ciText = deployWorkflow.slice(deployWorkflow.indexOf('  verify-ci:'), deployWorkflow.indexOf('  deploy-cloudflare:'))
-  assert.match(ciText, /node-version:\s*24/)
-  assert.match(ciText, /npm ci/)
-  assert.match(ciText, /npm run lint/)
-  assert.match(ciText, /npm run verify/)
-  assert.equal(mentionsSecrets(ciText), false)
-  assert.doesNotMatch(ciText, /\$\{\{\s*vars\./)
-  assert.doesNotMatch(ciText, /wrangler\s+(deploy|versions upload|pages|secret)/)
-  assert.doesNotMatch(ciText, /CLOUDFLARE_API_TOKEN|FIREBASE_SERVICE_ACCOUNT|CRON_PUSH_SECRET/)
-  assert.doesNotMatch(deployWorkflow, /pages deploy|cloudflare\/pages|wrangler pages/)
-  assert.doesNotMatch(deployWorkflow, /staging/i)
+  const verifySerialized = JSON.stringify(verifyJob)
+  assert.doesNotMatch(verifySerialized, /\$\{\{\s*secrets\./)
+  assert.doesNotMatch(verifySerialized, /\$\{\{\s*vars\./)
+  assert.doesNotMatch(verifySerialized, /wrangler\s+(deploy|versions upload|pages|secret)/)
+  assert.doesNotMatch(verifySerialized, /CLOUDFLARE_API_TOKEN|FIREBASE_SERVICE_ACCOUNT|CRON_PUSH_SECRET/)
+
+  const runs = verifyJob.steps.map((s) => String(s.run ?? ''))
+  assert.ok(runs.some((r) => r.includes('npm run verify')), 'verify-ci harus menjalankan npm run verify')
+  assert.ok(
+    runs.some((r) => r.includes('actionlint') && r.includes('sha256sum')),
+    'verify-ci harus menjalankan actionlint dengan verifikasi checksum',
+  )
+  // No duplicate lint or ci-release steps
+  assert.equal(runs.filter((r) => /\bnpm run lint\b/.test(r)).length, 0)
+  assert.equal(runs.filter((r) => r.includes('tests/ci-release.test.mjs')).length, 0)
+
+  assert.match(packageJson.scripts.verify, /\bnpm run lint\b/)
+  assert.match(packageJson.scripts.verify, /\bnpm test\b/)
+  assert.match(packageJson.scripts.verify, /\bnpm run test:pre02\b/)
+  assert.match(packageJson.scripts.verify, /\bnpm run test:pre03\b/)
   assert.match(packageJson.scripts.verify, /wrangler deploy --dry-run/)
   assert.doesNotMatch(packageJson.scripts.verify, /wrangler deploy(?! --dry-run)/)
-
-  const pr = simulate(deployWorkflow, PR_EVENT)
-  assert.deepEqual(pr.ranJobs, ['verify-ci'])
-  assert.equal(liveWranglerDeploys(pr.commands).length, 0)
-  assert.ok(pr.commands.some(step => step.run.includes('npm run verify')))
-  assert.ok(!pr.commands.some(step => step.run.includes('wrangler secret put')))
-  assert.ok(!pr.commands.some(step => /\/api\/health/.test(step.run)))
-  assert.ok(!pr.ranJobs.includes('deploy-cloudflare'))
-  assert.ok(!pr.ranJobs.includes('deploy-firebase-firestore'))
 })
 
-test('deploy jobs run only on push to main', () => {
-  const parsed = parseWorkflow(deployWorkflow)
-  const deployJob = parsed.jobs.find(job => job.id === 'deploy-cloudflare')
-  const firestoreJob = parsed.jobs.find(job => job.id === 'deploy-firebase-firestore')
+test('deploy jobs are gated strictly on push to main with single live wrangler deploy and smoke check after', () => {
+  const deployJob = deployWorkflow.jobs['deploy-cloudflare']
+  const firestoreJob = deployWorkflow.jobs['deploy-firebase-firestore']
   assert.ok(deployJob, 'deploy-cloudflare job harus ada')
   assert.ok(firestoreJob, 'deploy-firebase-firestore job harus ada')
+
   assert.equal(deployJob.if, MAIN_ONLY_IF)
   assert.equal(firestoreJob.if, MAIN_ONLY_IF)
+  assert.deepEqual(jobsRunningFor(deployWorkflow, MAIN_EVENT), [
+    'verify-ci',
+    'deploy-cloudflare',
+    'deploy-firebase-firestore',
+  ])
 
-  const branchPush = simulate(deployWorkflow, BRANCH_PUSH_EVENT)
-  assert.deepEqual(branchPush.ranJobs, ['verify-ci'])
-  assert.equal(liveWranglerDeploys(branchPush.commands).length, 0)
+  // Exactly one live wrangler deploy across the entire workflow, only in deploy-cloudflare
+  const liveDeploys = liveWranglerDeploySteps(deployWorkflow)
+  assert.equal(liveDeploys.length, 1)
+  assert.equal(liveDeploys[0].jobId, 'deploy-cloudflare')
+  assert.match(liveDeploys[0].step.run, /--var\s+"RELEASE_SHA:\$\{RELEASE_SHA\}"/)
+  assert.equal(liveDeploys[0].step.env?.RELEASE_SHA, '${{ github.sha }}')
+
+  // No duplicate lint in deploy-cloudflare
+  const deploySteps = deployJob.steps
+  assert.equal(deploySteps.filter((s) => /\bnpm run lint\b/.test(String(s.run ?? ''))).length, 0)
+
+  // Validate token -> sync secrets bulk -> deploy -> smoke script order
+  const checkIdx = deploySteps.findIndex((s) => String(s.run ?? '').includes('scripts/ci/check-cloudflare-token.mjs'))
+  const secretsIdx = deploySteps.findIndex((s) => String(s.run ?? '').includes('wrangler secret bulk'))
+  const deployIdx = deploySteps.findIndex((s) => s === liveDeploys[0].step)
+  const smokeIdx = deploySteps.findIndex((s) => String(s.run ?? '').includes('scripts/ci/smoke-prod.mjs'))
+
+  assert.ok(checkIdx >= 0, 'langkah check-cloudflare-token.mjs harus ada')
+  assert.ok(secretsIdx > checkIdx, 'sinkronisasi secret bulk harus berjalan setelah validasi token')
+  assert.ok(deployIdx > secretsIdx, 'wrangler deploy harus berjalan setelah sinkronisasi secret bulk')
+  assert.ok(smokeIdx > deployIdx, 'smoke-prod.mjs harus berjalan setelah wrangler deploy')
+
+  // Secrets are never written to $RUNNER_TEMP/cf_api_token and build does not receive FIREBASE_SERVICE_ACCOUNT
+  assert.doesNotMatch(deployWorkflowRaw, /RUNNER_TEMP\/cf_api_token|RUNNER_TEMP\/cf_account_id/)
+  const buildStep = deploySteps.find((s) => String(s.run ?? '').includes('npm run build'))
+  assert.ok(buildStep, 'langkah npm run build harus ada')
+  assert.equal(buildStep.env?.FIREBASE_SERVICE_ACCOUNT, undefined)
+
+  // Secrets bulk step uses umask 077 and trap cleanup
+  const secretsRun = String(deploySteps[secretsIdx].run ?? '')
+  assert.match(secretsRun, /umask 077/)
+  assert.match(secretsRun, /trap\s+'rm -f/)
+
+  // Firestore rules job checks git diff with fetch-depth 2 and runs deploy-firestore-rules.mjs
+  assert.equal(firestoreJob.name, 'Deploy Firestore Rules')
+  const checkoutStep = firestoreJob.steps.find((s) => String(s.uses ?? '').startsWith('actions/checkout@'))
+  assert.equal(checkoutStep?.with?.['fetch-depth'], 2)
+  assert.ok(
+    firestoreJob.steps.some((s) => String(s.run ?? '').includes('git diff') && String(s.run ?? '').includes('firestore.rules')),
+    'job Firestore harus memeriksa perubahan firestore.rules/firestore.indexes.json',
+  )
+  assert.ok(
+    firestoreJob.steps.some((s) => String(s.run ?? '').includes('scripts/migrate/deploy-firestore-rules.mjs')),
+    'job Firestore harus menjalankan deploy-firestore-rules.mjs',
+  )
 })
 
-test('main path still deploys Worker after CI and keeps Firestore rules job', () => {
-  const deployText = deployWorkflow.slice(deployWorkflow.indexOf('  deploy-cloudflare:'), deployWorkflow.indexOf('  deploy-firebase-firestore:'))
-  const firestoreText = deployWorkflow.slice(deployWorkflow.indexOf('  deploy-firebase-firestore:'))
-  assert.match(deployText, /node-version:\s*24/)
-  assert.match(firestoreText, /node-version:\s*24/)
-  for (const name of VITE_PUBLIC_ENV) {
-    assert.match(deployText, new RegExp(`export ${name}=`))
-    assert.match(deployText, new RegExp(`${name}:`))
-  }
-  assert.match(deployText, /npm run build/)
-  assert.doesNotMatch(deployText, /FIREBASE_SERVICE_ACCOUNT: \$\{\{\s*secrets\.FIREBASE_SERVICE_ACCOUNT\s*\}\}[\s\S]*npm run build/)
+test('no Pages, staging, or preview deploys exist anywhere in workflows or wrangler config', () => {
+  assert.doesNotMatch(deployWorkflowRaw, /pages deploy|cloudflare\/pages|wrangler pages|CLOUDFLARE_PAGES_PROJECT/i)
+  assert.doesNotMatch(deployWorkflowRaw, /staging/i)
+  assert.doesNotMatch(deployWorkflowRaw, /preview_urls|workers-preview|--preview/i)
+  assert.match(wranglerToml, /preview_urls = false/)
   assert.match(wranglerToml, /binding = "EDUMURIA_BUCKET"/)
   assert.match(wranglerToml, /bucket_name = "edumuria-assets"/)
+})
 
-  const main = simulate(deployWorkflow, MAIN_EVENT)
-  assert.deepEqual(main.ranJobs, ['verify-ci', 'deploy-cloudflare', 'deploy-firebase-firestore'])
-  const live = liveWranglerDeploys(main.commands)
-  assert.equal(live.length, 1)
-  assert.match(live[0].run, /wrangler deploy --name="\$CLOUDFLARE_WORKER_NAME"/)
-  assert.match(live[0].run, /--var "RELEASE_SHA:\$\{RELEASE_SHA\}"/)
-  const secretStep = main.commands.find(step => step.run.includes('wrangler secret put'))
-  assert.ok(secretStep, 'langkah secret Worker harus ada pada main')
-  for (const name of WORKER_SECRET_NAMES) {
-    assert.match(secretStep.run, new RegExp(`put_secret ${name}`))
+test('all workflows pin actions to full commit SHAs, use .nvmrc, and set job timeouts', () => {
+  const workflowDir = resolve(root, '.github/workflows')
+  const files = readdirSync(workflowDir).filter((f) => f.endsWith('.yml') || f.endsWith('.yaml'))
+  assert.ok(files.length >= 2)
+  assert.equal(existsSync(resolve(workflowDir, 'daily-reminder.yml')), false)
+
+  for (const file of files) {
+    const wf = parseYaml(`.github/workflows/${file}`)
+    for (const [jobId, job] of Object.entries(wf.jobs ?? {})) {
+      assert.equal(typeof job['timeout-minutes'], 'number', `${file}:${jobId} wajib punya timeout-minutes`)
+      assert.ok(job['timeout-minutes'] > 0)
+      for (const step of job.steps ?? []) {
+        if (step.uses) {
+          assert.match(step.uses, FULL_SHA_USES, `${file}:${jobId} action harus di-pin ke SHA penuh: ${step.uses}`)
+        }
+        if (String(step.uses ?? '').startsWith('actions/setup-node@')) {
+          assert.equal(step.with?.['node-version-file'], '.nvmrc', `${file}:${jobId} harus memakai .nvmrc`)
+          assert.equal(step.with?.['node-version'], undefined, `${file}:${jobId} tidak boleh hard-code node-version`)
+        }
+      }
+    }
   }
-  assert.doesNotMatch(secretStep.run, /echo .*\$value/)
-  assert.doesNotMatch(secretStep.run, /echo .*FIREBASE_SERVICE_ACCOUNT/)
-  assert.ok(main.commands.some(step => step.run.includes('scripts/migrate/deploy-firestore-rules.mjs')))
-  assert.ok(main.commands.some(step => /\/api\/health/.test(step.run) && /RELEASE_SHA/.test(step.run)))
-  assert.ok(main.commands.some(step => /\/api\/health/.test(step.run) && /revision=/.test(step.run)))
-  assert.ok(main.commands.some(step => /\/api\/health/.test(step.run) && /for attempt in 1 2 3 4 5 6 7 8 9 10 11 12/.test(step.run)))
-  assert.ok(main.commands.some(step => /\/api\/data/.test(step.run) && /401/.test(step.run)))
-  assert.ok(main.commands.some(step => /id="root"/.test(step.run)))
-  assert.match(deployWorkflow, /RELEASE_SHA: \$\{\{\s*github\.sha\s*\}\}/)
-  assert.doesNotMatch(deployWorkflow, /pages deploy|cloudflare\/pages|wrangler pages/)
 
-  const dispatch = simulate(deployWorkflow, DISPATCH_EVENT)
-  assert.deepEqual(dispatch.ranJobs, ['verify-ci'])
-  assert.equal(liveWranglerDeploys(dispatch.commands).length, 0)
+  assert.equal(deployWorkflow.jobs['verify-ci']['timeout-minutes'], 20)
+  assert.equal(deployWorkflow.jobs['deploy-cloudflare']['timeout-minutes'], 20)
+  assert.equal(deployWorkflow.jobs['deploy-firebase-firestore']['timeout-minutes'], 10)
+  assert.equal(pre02Workflow.jobs['sync-r2-to-firestore']['timeout-minutes'], 60)
+
+  // PRE-02 daily sync stays scheduled
+  assert.equal(pre02Workflow.on?.schedule?.[0]?.cron, '15 8 * * *')
+  assert.ok(pre02Workflow.on?.workflow_dispatch)
+
+  // Dependabot configured for github-actions and npm weekly grouped minor/patch
+  assert.equal(dependabotConfig.version, 2)
+  const ecosystems = new Set(dependabotConfig.updates.map((u) => u['package-ecosystem']))
+  assert.ok(ecosystems.has('github-actions'))
+  assert.ok(ecosystems.has('npm'))
+  for (const update of dependabotConfig.updates) {
+    assert.equal(update.schedule?.interval, 'weekly')
+    const groups = Object.values(update.groups ?? {})
+    assert.ok(groups.length > 0)
+  }
 })
 
-test('deploy token checks stay limited to verify and Workers script access', () => {
-  assert.match(deployWorkflow, /user\/tokens\/verify/)
-  assert.match(deployWorkflow, /accounts\/\$\{ACCOUNT\}\/tokens\/verify/)
-  assert.match(deployWorkflow, /accounts\/\$\{ACCOUNT\}\/workers\/scripts/)
-  assert.match(deployWorkflow, /accounts\/\$\{ACCOUNT\}\/workers\/subdomain/)
-  assert.match(deployWorkflow, /Workers Scripts Edit/)
-  assert.doesNotMatch(deployWorkflow, /pages\/projects/)
+test('checkCloudflareToken verifies user token and Workers read in two calls without printing secrets', async () => {
+  const calls = []
+  const logs = []
+  const fakeFetch = async (url, init) => {
+    calls.push({ url, auth: init?.headers?.Authorization })
+    if (url.endsWith('/user/tokens/verify')) {
+      return new Response(JSON.stringify({ success: true, result: { status: 'active' } }), { status: 200 })
+    }
+    if (url.endsWith('/accounts/acc-secret-123/workers/scripts')) {
+      return new Response(JSON.stringify({ success: true, result: [] }), { status: 200 })
+    }
+    return new Response('{}', { status: 404 })
+  }
+
+  const res = await checkCloudflareToken({
+    env: { CLOUDFLARE_API_TOKEN: ' "tok-super-secret" ', CLOUDFLARE_ACCOUNT_ID: 'acc-secret-123' },
+    fetchImpl: fakeFetch,
+    log: (m) => logs.push(m),
+  })
+
+  assert.equal(res.ok, true)
+  assert.equal(calls.length, 2)
+  assert.equal(calls[0].auth, 'Bearer tok-super-secret')
+  const joined = logs.join('\n')
+  assert.doesNotMatch(joined, /tok-super-secret/)
+  assert.doesNotMatch(joined, /acc-secret-123/)
 })
 
-test('deploy token review records permission names and never prints token values', () => {
-  const deployText = deployWorkflow.slice(deployWorkflow.indexOf('  deploy-cloudflare:'), deployWorkflow.indexOf('  deploy-firebase-firestore:'))
-  const validateStart = deployText.indexOf('Validate Cloudflare credentials')
-  const validateEnd = deployText.indexOf('Deploy Worker')
-  assert.ok(validateStart >= 0 && validateEnd > validateStart, 'langkah validasi token harus ada')
-  const validateText = deployText.slice(validateStart, validateEnd)
+test('smokeProd resolves subdomain once, polls health until RELEASE_SHA, and verifies SPA, asset, and 401 data', async () => {
+  const logs = []
+  let healthCalls = 0
+  let subdomainCalls = 0
+  const fakeFetch = async (url, init) => {
+    if (url.includes('/workers/subdomain')) {
+      subdomainCalls++
+      return new Response(JSON.stringify({ success: true, result: { subdomain: 'demo-sub' } }), { status: 200 })
+    }
+    if (url === 'https://edumuria.demo-sub.workers.dev/api/health') {
+      healthCalls++
+      const revision = healthCalls < 2 ? 'old-sha' : 'new-sha-123'
+      return new Response(JSON.stringify({ ok: true, api: 'hono', revision }), { status: 200 })
+    }
+    if (url === 'https://edumuria.demo-sub.workers.dev/') {
+      return new Response('<html><body><div id="root"></div><script src="/assets/index-abc.js"></script></body></html>', { status: 200 })
+    }
+    if (url === 'https://edumuria.demo-sub.workers.dev/assets/index-abc.js') {
+      return new Response('console.log(1)', { status: 200 })
+    }
+    if (url === 'https://edumuria.demo-sub.workers.dev/api/data' && init?.method === 'POST') {
+      return new Response(JSON.stringify({ error: 'unauthorized' }), { status: 401 })
+    }
+    return new Response('not found', { status: 404 })
+  }
 
-  assert.match(validateText, /Tinjauan izin token menurut nama/)
-  assert.match(validateText, /Workers Scripts Edit/)
-  assert.match(validateText, /Workers Scripts Read/)
-  assert.match(validateText, /Account Settings Read/)
-  assert.match(validateText, /user\/tokens\/\$\{TOKEN_ID\}/)
-  assert.match(validateText, /accounts\/\$\{ACCOUNT\}\/tokens\/\$\{TOKEN_ID\}/)
-  assert.match(validateText, /permission_names=/)
-  assert.match(validateText, /Daftar izin penuh tidak tersedia/)
-  assert.match(validateText, /Nilai token tidak dicetak/)
-  assert.match(validateText, /workers\/subdomain/)
-  assert.match(validateText, /accounts\/\$\{ACCOUNT\}"/)
+  const res = await smokeProd({
+    env: {
+      CLOUDFLARE_API_TOKEN: 'tok-x',
+      CLOUDFLARE_ACCOUNT_ID: 'acc-x',
+      CLOUDFLARE_WORKER_NAME: 'edumuria',
+      RELEASE_SHA: 'new-sha-123',
+    },
+    fetchImpl: fakeFetch,
+    sleepImpl: async () => {},
+    log: (m) => logs.push(m),
+    maxAttempts: 3,
+    delayMs: 0,
+  })
 
-  assert.doesNotMatch(deployWorkflow, /echo\s+["']?\$\{?TOKEN\b/)
-  assert.doesNotMatch(deployWorkflow, /echo\s+["']?\$\{?CF_TOKEN\b/)
-  assert.doesNotMatch(deployWorkflow, /echo\s+["']?\$\{?CLOUDFLARE_API_TOKEN\b/)
-  assert.doesNotMatch(deployWorkflow, /echo\s+["']?\$\{?ACCOUNT\b/)
-  assert.doesNotMatch(deployWorkflow, /echo\s+["']?\$\{?CF_ACCOUNT\b/)
-  assert.doesNotMatch(deployWorkflow, /echo\s+["']?\$\{?CLOUDFLARE_ACCOUNT_ID\b/)
-  assert.doesNotMatch(deployWorkflow, /console\.log\([^)]*\$\{?TOKEN\b/)
-  assert.doesNotMatch(deployWorkflow, /console\.log\([^)]*\$\{?ACCOUNT\b/)
-  assert.doesNotMatch(validateText, /cat\s+"\$RUNNER_TEMP\/cf_api_token"/)
-  assert.doesNotMatch(validateText, /cat\s+"\$RUNNER_TEMP\/cf-verify-/)
-  assert.doesNotMatch(validateText, /cat\s+"\$RUNNER_TEMP\/cf-token-/)
-  assert.doesNotMatch(validateText, /wrangler\s+(deploy|secret)/)
-})
-
-test('daily reminder does not send messages and PRE-02 sync stays scheduled', () => {
-  assert.doesNotMatch(reminderWorkflow, /^\s+schedule:/m)
-  assert.doesNotMatch(reminderWorkflow, /curl\s/)
-  assert.doesNotMatch(reminderWorkflow, /\/api\/push/)
-  assert.match(reminderWorkflow, /dinonaktifkan sampai S35/)
-  assert.match(reminderWorkflow, /Tidak ada pesan yang dikirim/)
-  assert.match(pre02Workflow, /^\s+schedule:/m)
-  assert.match(pre02Workflow, /cron: '15 8 \* \* \*'/)
-  assert.match(pre02Workflow, /^\s+workflow_dispatch:/m)
-  assert.match(pre02Workflow, /cloud-r2-to-firestore\.mjs run/)
+  assert.equal(res.ok, true)
+  assert.equal(subdomainCalls, 1)
+  assert.equal(healthCalls, 2)
+  assert.ok(logs.includes('Worker URL: https://edumuria.demo-sub.workers.dev'))
+  assert.ok(logs.includes('health revision=new-sha-123'))
+  assert.ok(logs.includes('unauth data http=401'))
 })
