@@ -9,13 +9,13 @@ Baca [hasil audit](temuan.md). Pembuatan kartu belum membuktikan pelaksanaan. Mu
 | [PRE-01](sesi/PRE-01.md) | Kelengkapan spesifikasi | Lulus | [Bukti PRE-01](bukti/PRE-01.md) dan [spesifikasi cloud](spesifikasi/README.md). 179 butir dan 23 rincian |
 | [PRE-02](sesi/PRE-02.md) | Rekonsiliasi data | Lulus | [Bukti PRE-02](bukti/PRE-02.md) dan [prosedur cloud harian](prosedur-migrasi-harian.md). 132.383 dokumen terverifikasi 100% di staging R2, 19.600 di Firestore, sisa 112.783 diumpankan harian via GitHub Actions tanpa lokal |
 | [PRE-03](sesi/PRE-03.md) | Kemandirian cloud | Lanjut | [Bukti PRE-03](bukti/PRE-03.md). Build mandiri lulus. Isi paket dan daftar R2 sudah dibaca. Pemulihan dan sisa antrean harian belum lengkap |
-| [S00](bukti/S00.md) | Migrasi Workers dan Hono | Lanjut | [Serah terima S00](bukti/S00.md). Pemilik mengizinkan S00 mulai di cabang. PRE-03 tetap Lanjut. Jangan nyatakan S00 lulus. Jangan mulai S01 |
+| [S00](bukti/S00.md) | Migrasi Workers dan Hono | Lanjut | [Serah terima S00](bukti/S00.md) dan [uji login](bukti/S00-login.md). Pemilik mengizinkan S00 mulai di cabang. PRE-03 tetap Lanjut. Jangan nyatakan S00 lulus. Jangan mulai S01 |
 
 ## Kondisi untuk agen berikutnya
 
 PRE-03 masih Lanjut sampai isi dan pemulihan lengkap. Antrean harian Firestore tetap berjalan sesuai kuota. Jangan jalankan pengisian di luar jadwal tanpa izin.
 
-S00 boleh dikerjakan di cabang. PR [11](https://github.com/arumiworks/edumuria/pull/11) masuk `main` pada revisi `2ee2a760e6bdb595834d2ea66747fefe2f651af3`. Cabang saat ini adalah `cursor/s00-uji-login-baca-0d71`. Jika PR S00 masih terbuka, lanjutkan dari cabang itu. Lanjutkan sisa pekerjaan pada [serah terima S00](bukti/S00.md). Jangan nyatakan S00 lulus hanya karena merge. Setelah pekerjaan PR selesai dan CI hijau, gabungkan PR ke `main`. Jangan gabungkan jika CI belum hijau. Merge merilis Worker. Jangan tutup akses klien Firestore. Proyek Pages `edumuria` tidak ada. Pemilik menghapusnya lewat web. Jangan buat ulang Pages. Jangan hapus Worker. Jangan mulai S01–S38. Pindah penuh ke cloud tidak memberi izin menghapus folder lokal.
+S00 boleh dikerjakan di cabang. PR [13](https://github.com/arumiworks/edumuria/pull/13) masuk `main` pada revisi `0ec1231b35b8dfb1b50c957dda0bcbaa8ce5749d`. Cabang saat ini adalah `cursor/s00-login-produksi-eaef`. Jika PR S00 masih terbuka, lanjutkan dari cabang itu. Lanjutkan sisa pekerjaan pada [serah terima S00](bukti/S00.md) dan [uji login](bukti/S00-login.md). Jangan nyatakan S00 lulus hanya karena merge. Setelah pekerjaan PR selesai dan CI hijau, gabungkan PR ke `main`. Jangan gabungkan jika CI belum hijau. Merge merilis Worker. Jangan tutup akses klien Firestore. Proyek Pages `edumuria` tidak ada. Pemilik menghapusnya lewat web. Jangan buat ulang Pages. Jangan hapus Worker. Jangan mulai S01–S38. Pindah penuh ke cloud tidak memberi izin menghapus folder lokal.
 
 Sejak S00, simpan bukti tes dan nomor PR dalam laporan sesi. Setelah penggabungan, catat revisi, tautan alur GitHub Actions dan hasil pemeriksaan Worker pada PR. Jika rilis gagal, tahan kartu berikutnya dan lanjutkan perbaikan dalam sesi yang sama.
 
