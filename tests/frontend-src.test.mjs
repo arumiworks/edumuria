@@ -58,3 +58,13 @@ test('failed live deletes no longer swallow errors before a success toast', () =
   const scanner = readFileSync(join(srcRoot, 'components/modules/ScannerLjkModule.tsx'), 'utf8')
   assert.match(scanner, /Jangan tampilkan pesan sukses/)
 })
+
+test('R2ArchivePanel sanitizes archive HTML before iframe srcDoc', () => {
+  const panel = readFileSync(join(srcRoot, 'components/R2ArchivePanel.tsx'), 'utf8')
+  assert.match(panel, /sanitizeRebrandHtml/)
+  assert.match(panel, /setDocHtml\(sanitizeRebrandHtml\(rawHtml\)\)/)
+  const sanitizeAt = panel.indexOf('setDocHtml(sanitizeRebrandHtml(rawHtml))')
+  const srcDocAt = panel.indexOf('srcDoc=')
+  assert.ok(sanitizeAt >= 0 && srcDocAt >= 0 && sanitizeAt < srcDocAt)
+  assert.match(panel, /srcDoc=\{`[\s\S]*\$\{docHtml\}/)
+})
