@@ -41,7 +41,20 @@ jobs:
         run: npm run lint
 
       - name: Build production bundle
-        run: npm run build
+        run: |
+          trim() {
+            printf '%s' "$1" | tr -d '\r' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//'
+          }
+          export VITE_FIREBASE_API_KEY="$(trim "$VITE_FIREBASE_API_KEY")"
+          export VITE_FIREBASE_AUTH_DOMAIN="$(trim "$VITE_FIREBASE_AUTH_DOMAIN")"
+          export VITE_FIREBASE_PROJECT_ID="$(trim "$VITE_FIREBASE_PROJECT_ID")"
+          export VITE_FIREBASE_STORAGE_BUCKET="$(trim "$VITE_FIREBASE_STORAGE_BUCKET")"
+          export VITE_FIREBASE_MESSAGING_SENDER_ID="$(trim "$VITE_FIREBASE_MESSAGING_SENDER_ID")"
+          export VITE_FIREBASE_APP_ID="$(trim "$VITE_FIREBASE_APP_ID")"
+          export VITE_FIREBASE_MEASUREMENT_ID="$(trim "$VITE_FIREBASE_MEASUREMENT_ID")"
+          export VITE_FIREBASE_VAPID_KEY="$(trim "$VITE_FIREBASE_VAPID_KEY")"
+          export VITE_FIREBASE_DATABASE_ID="$(trim "$VITE_FIREBASE_DATABASE_ID")"
+          npm run build
         env:
           VITE_FIREBASE_API_KEY: ${{ secrets.VITE_FIREBASE_API_KEY }}
           VITE_FIREBASE_AUTH_DOMAIN: ${{ secrets.VITE_FIREBASE_AUTH_DOMAIN }}
@@ -55,6 +68,7 @@ jobs:
 
       - name: Validate Cloudflare credentials
         id: cf-check
+        if: github.event_name != 'pull_request'
         env:
           CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -65,11 +79,6 @@ jobs:
           TOKEN="$(sanitize "$CF_TOKEN")"
           ACCOUNT="$(sanitize "$CF_ACCOUNT")"
           if [ -z "$TOKEN" ] || [ -z "$ACCOUNT" ]; then
-            if [ "${{ github.event_name }}" = "pull_request" ]; then
-              echo "Skipping Cloudflare preview deploy because Cloudflare secrets are not available for this PR."
-              echo "ready=false" >> "$GITHUB_OUTPUT"
-              exit 0
-            fi
             echo "::error::Secret CLOUDFLARE_API_TOKEN dan/atau CLOUDFLARE_ACCOUNT_ID belum diisi di GitHub Settings -> Secrets and variables -> Actions."
             exit 1
           fi
@@ -114,23 +123,15 @@ jobs:
           echo "ready=true" >> "$GITHUB_OUTPUT"
 
       - name: Deploy Worker
-        if: steps.cf-check.outputs.ready == 'true'
-        env:
-          PREVIEW_PR: ${{ github.event.pull_request.number }}
+        if: github.event_name != 'pull_request' && steps.cf-check.outputs.ready == 'true'
         run: |
           export CLOUDFLARE_API_TOKEN="$(cat "$RUNNER_TEMP/cf_api_token")"
           export CLOUDFLARE_ACCOUNT_ID="$(cat "$RUNNER_TEMP/cf_account_id")"
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
-            WORKER_NAME="${CLOUDFLARE_WORKER_NAME}-pr-${PREVIEW_PR}"
-          else
-            WORKER_NAME="${CLOUDFLARE_WORKER_NAME}"
-          fi
-          npx wrangler deploy --name="$WORKER_NAME"
+          npx wrangler deploy --name="$CLOUDFLARE_WORKER_NAME"
 
       - name: Sync Worker secrets
-        if: steps.cf-check.outputs.ready == 'true'
+        if: github.event_name != 'pull_request' && steps.cf-check.outputs.ready == 'true'
         env:
-          PREVIEW_PR: ${{ github.event.pull_request.number }}
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           VITE_FIREBASE_PROJECT_ID: ${{ secrets.VITE_FIREBASE_PROJECT_ID }}
           VITE_FIREBASE_DATABASE_ID: ${{ vars.VITE_FIREBASE_DATABASE_ID }}
@@ -138,11 +139,7 @@ jobs:
         run: |
           export CLOUDFLARE_API_TOKEN="$(cat "$RUNNER_TEMP/cf_api_token")"
           export CLOUDFLARE_ACCOUNT_ID="$(cat "$RUNNER_TEMP/cf_account_id")"
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
-            WORKER_NAME="${CLOUDFLARE_WORKER_NAME}-pr-${PREVIEW_PR}"
-          else
-            WORKER_NAME="${CLOUDFLARE_WORKER_NAME}"
-          fi
+          WORKER_NAME="${CLOUDFLARE_WORKER_NAME}"
           put_secret() {
             local name="$1"
             local value="$2"
@@ -152,15 +149,16 @@ jobs:
               echo "Melewati secret $name karena nilainya kosong."
             fi
           }
-          put_secret FIREBASE_SERVICE_ACCOUNT "$FIREBASE_SERVICE_ACCOUNT"
-          put_secret VITE_FIREBASE_PROJECT_ID "$VITE_FIREBASE_PROJECT_ID"
-          put_secret VITE_FIREBASE_DATABASE_ID "$VITE_FIREBASE_DATABASE_ID"
-          put_secret CRON_PUSH_SECRET "$CRON_PUSH_SECRET"
+          trim() {
+            printf '%s' "$1" | tr -d '\r' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//'
+          }
+          put_secret FIREBASE_SERVICE_ACCOUNT "$(trim "$FIREBASE_SERVICE_ACCOUNT")"
+          put_secret VITE_FIREBASE_PROJECT_ID "$(trim "$VITE_FIREBASE_PROJECT_ID")"
+          put_secret VITE_FIREBASE_DATABASE_ID "$(trim "$VITE_FIREBASE_DATABASE_ID")"
+          put_secret CRON_PUSH_SECRET "$(trim "$CRON_PUSH_SECRET")"
 
       - name: Report Worker URL
-        if: steps.cf-check.outputs.ready == 'true'
-        env:
-          PREVIEW_PR: ${{ github.event.pull_request.number }}
+        if: github.event_name != 'pull_request' && steps.cf-check.outputs.ready == 'true'
         run: |
           TOKEN="$(cat "$RUNNER_TEMP/cf_api_token")"
           ACCOUNT="$(cat "$RUNNER_TEMP/cf_account_id")"
@@ -174,12 +172,7 @@ jobs:
             echo "Worker sudah di-deploy. Alamat workers.dev tercetak di log langkah wrangler deploy."
             exit 0
           fi
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
-            WORKER_HOST="${CLOUDFLARE_WORKER_NAME}-pr-${PREVIEW_PR}.${SUBDOMAIN}.workers.dev"
-          else
-            WORKER_HOST="${CLOUDFLARE_WORKER_NAME}.${SUBDOMAIN}.workers.dev"
-          fi
-          echo "Worker URL: https://${WORKER_HOST}"
+          echo "Worker URL: https://${CLOUDFLARE_WORKER_NAME}.${SUBDOMAIN}.workers.dev"
 
   deploy-firebase-firestore:
     name: Deploy Firestore Rules & Indexes
@@ -217,11 +210,14 @@ jobs:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           VITE_FIREBASE_PROJECT_ID: ${{ secrets.VITE_FIREBASE_PROJECT_ID }}
         run: |
+          trim() {
+            printf '%s' "$1" | tr -d '\r' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//'
+          }
           CRED_FILE="$(mktemp)"
           trap 'rm -f "$CRED_FILE"' EXIT
-          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$CRED_FILE"
+          printf '%s' "$(trim "$FIREBASE_SERVICE_ACCOUNT")" > "$CRED_FILE"
           export GOOGLE_APPLICATION_CREDENTIALS="$CRED_FILE"
 
           # Deploy firestore.rules langsung via Firebase Rules REST API (tidak butuh izin serviceusage)
-          DB_ID="${VITE_FIREBASE_DATABASE_ID:-default}"
+          DB_ID="$(trim "${VITE_FIREBASE_DATABASE_ID:-default}")" # pragma: allowlist secret
           node scripts/migrate/deploy-firestore-rules.mjs --db="$DB_ID"

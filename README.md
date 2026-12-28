@@ -14,6 +14,6 @@ Ruang kerja pendidikan terpadu untuk guru, kepala sekolah, pengawas, dan Super A
 
 ## Deploy
 
-Aplikasi di-deploy sebagai Cloudflare Worker dengan aset statis Vite. Workflow GitHub Actions memakai `wrangler deploy`, lalu Worker tersedia di `https://<nama-worker>.<subdomain-akun>.workers.dev`.
+Aplikasi di-deploy sebagai Cloudflare Worker dengan aset statis Vite. Workflow GitHub Actions memakai `wrangler deploy` hanya untuk produksi di `main`, lalu Worker tersedia di `https://<nama-worker>.<subdomain-akun>.workers.dev`. Pull request hanya menjalankan lint dan build, tanpa Worker preview.
 
 Rute `/api/push` dan `/api/storage/*` dijalankan oleh Worker yang sama. Setelah deploy produksi pertama, set variabel GitHub `EDUMURIA_SITE_URL` ke URL Worker itu agar pengingat harian memanggil `/api/push`.

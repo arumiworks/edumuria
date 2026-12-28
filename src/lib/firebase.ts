@@ -12,24 +12,45 @@ const REQUIRED_ENV_KEYS = [
   'VITE_FIREBASE_APP_ID',
 ] as const
 
+function trimEnv(value: unknown): string {
+  return String(value ?? '').trim()
+}
+
+const firebaseEnv = {
+  apiKey: trimEnv(import.meta.env.VITE_FIREBASE_API_KEY),
+  authDomain: trimEnv(import.meta.env.VITE_FIREBASE_AUTH_DOMAIN),
+  projectId: trimEnv(import.meta.env.VITE_FIREBASE_PROJECT_ID),
+  storageBucket: trimEnv(import.meta.env.VITE_FIREBASE_STORAGE_BUCKET),
+  messagingSenderId: trimEnv(import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID),
+  appId: trimEnv(import.meta.env.VITE_FIREBASE_APP_ID),
+  measurementId: trimEnv(import.meta.env.VITE_FIREBASE_MEASUREMENT_ID),
+}
+
 export const missingFirebaseEnvKeys = REQUIRED_ENV_KEYS.filter((key) => {
-  const value = import.meta.env[key]
-  return typeof value !== 'string' || value.trim().length === 0
+  const values = {
+    VITE_FIREBASE_API_KEY: firebaseEnv.apiKey,
+    VITE_FIREBASE_AUTH_DOMAIN: firebaseEnv.authDomain,
+    VITE_FIREBASE_PROJECT_ID: firebaseEnv.projectId,
+    VITE_FIREBASE_STORAGE_BUCKET: firebaseEnv.storageBucket,
+    VITE_FIREBASE_MESSAGING_SENDER_ID: firebaseEnv.messagingSenderId,
+    VITE_FIREBASE_APP_ID: firebaseEnv.appId,
+  }
+  return values[key].length === 0
 })
 
 export const isFirebaseConfigured = missingFirebaseEnvKeys.length === 0
 
 export const FIRESTORE_DATABASE_ID =
-  String(import.meta.env.VITE_FIREBASE_DATABASE_ID || '').trim() || 'default'
+  trimEnv(import.meta.env.VITE_FIREBASE_DATABASE_ID) || 'default' // pragma: allowlist secret
 
 const firebaseConfig = {
-  apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
-  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
-  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
-  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
-  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
-  appId: import.meta.env.VITE_FIREBASE_APP_ID,
-  measurementId: import.meta.env.VITE_FIREBASE_MEASUREMENT_ID || undefined,
+  apiKey: firebaseEnv.apiKey,
+  authDomain: firebaseEnv.authDomain,
+  projectId: firebaseEnv.projectId,
+  storageBucket: firebaseEnv.storageBucket,
+  messagingSenderId: firebaseEnv.messagingSenderId,
+  appId: firebaseEnv.appId,
+  measurementId: firebaseEnv.measurementId || undefined,
 }
 
 let app: FirebaseApp | null = null
