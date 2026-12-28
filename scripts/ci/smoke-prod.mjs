@@ -89,28 +89,46 @@ export async function smokeProd(options = {}) {
     return { ok: false }
   }
 
-  const rootRes = await fetchImpl(`${base}/`)
-  log(`spa http=${rootRes.status}`)
-  if (rootRes.status !== 200) {
-    log('::error::Aset SPA produksi tidak merespons HTTP 200.')
-    return { ok: false }
+  const assetMaxAttempts = options.assetMaxAttempts ?? 6
+  const assetDelayMs = options.assetDelayMs ?? 3000
+  let assetOk = false
+  for (let attempt = 1; attempt <= assetMaxAttempts; attempt++) {
+    const rootRes = await fetchImpl(`${base}/`)
+    log(`spa http=${rootRes.status}`)
+    if (rootRes.status !== 200) {
+      if (attempt < assetMaxAttempts) {
+        await sleepImpl(assetDelayMs)
+        continue
+      }
+      log('::error::Aset SPA produksi tidak merespons HTTP 200.')
+      return { ok: false }
+    }
+
+    const html = await rootRes.text()
+    if (!html.includes('id="root"')) {
+      log('::error::HTML produksi tidak memuat akar SPA.')
+      return { ok: false }
+    }
+
+    const assetMatch = html.match(/\/assets\/[^" ]+\.js/)
+    if (!assetMatch) {
+      log('::error::HTML produksi tidak menunjuk berkas JavaScript aset.')
+      return { ok: false }
+    }
+
+    const assetRes = await fetchImpl(`${base}${assetMatch[0]}`)
+    log(`asset http=${assetRes.status}`)
+    if (assetRes.status === 200) {
+      assetOk = true
+      break
+    }
+
+    if (attempt < assetMaxAttempts) {
+      await sleepImpl(assetDelayMs)
+    }
   }
 
-  const html = await rootRes.text()
-  if (!html.includes('id="root"')) {
-    log('::error::HTML produksi tidak memuat akar SPA.')
-    return { ok: false }
-  }
-
-  const assetMatch = html.match(/\/assets\/[^" ]+\.js/)
-  if (!assetMatch) {
-    log('::error::HTML produksi tidak menunjuk berkas JavaScript aset.')
-    return { ok: false }
-  }
-
-  const assetRes = await fetchImpl(`${base}${assetMatch[0]}`)
-  log(`asset http=${assetRes.status}`)
-  if (assetRes.status !== 200) {
+  if (!assetOk) {
     log('::error::Berkas aset SPA produksi gagal dimuat.')
     return { ok: false }
   }

@@ -246,6 +246,7 @@ test('smokeProd resolves subdomain once, polls health until RELEASE_SHA, and ver
   const logs = []
   let healthCalls = 0
   let subdomainCalls = 0
+  let assetCalls = 0
   const fakeFetch = async (url, init) => {
     if (url.includes('/workers/subdomain')) {
       subdomainCalls++
@@ -260,7 +261,8 @@ test('smokeProd resolves subdomain once, polls health until RELEASE_SHA, and ver
       return new Response('<html><body><div id="root"></div><script src="/assets/index-abc.js"></script></body></html>', { status: 200 })
     }
     if (url === 'https://edumuria.demo-sub.workers.dev/assets/index-abc.js') {
-      return new Response('console.log(1)', { status: 200 })
+      assetCalls++
+      return new Response(assetCalls < 2 ? 'not ready' : 'console.log(1)', { status: assetCalls < 2 ? 404 : 200 })
     }
     if (url === 'https://edumuria.demo-sub.workers.dev/api/data' && init?.method === 'POST') {
       return new Response(JSON.stringify({ error: 'unauthorized' }), { status: 401 })
@@ -280,11 +282,14 @@ test('smokeProd resolves subdomain once, polls health until RELEASE_SHA, and ver
     log: (m) => logs.push(m),
     maxAttempts: 3,
     delayMs: 0,
+    assetMaxAttempts: 3,
+    assetDelayMs: 0,
   })
 
   assert.equal(res.ok, true)
   assert.equal(subdomainCalls, 1)
   assert.equal(healthCalls, 2)
+  assert.equal(assetCalls, 2)
   assert.ok(logs.includes('Worker URL: https://edumuria.demo-sub.workers.dev'))
   assert.ok(logs.includes('health revision=new-sha-123'))
   assert.ok(logs.includes('unauth data http=401'))
