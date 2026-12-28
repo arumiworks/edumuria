@@ -10,7 +10,7 @@ Bagian ini berlaku untuk setiap agen. Jangan andalkan percakapan lama.
 
 PRE-03 berstatus Lanjut. Isi dan pemulihan belum lengkap. Antrean harian Firestore tetap berjalan sesuai kuota. Jangan jalankan `pre02:daily` di luar jadwal tanpa izin. Jangan tulis data sekolah.
 
-S00 berstatus Lanjut. Pemilik mengizinkan S00 mulai di cabang sebelum PRE-03 lulus. PR [11](https://github.com/arumiworks/edumuria/pull/11) masuk `main` pada revisi `2ee2a760e6bdb595834d2ea66747fefe2f651af3`. Cabang kerja saat ini adalah `cursor/s00-uji-login-baca-0d71`. Ambil `main` terbaru. Jika PR S00 masih terbuka, agen berikutnya membaca berkas pada cabang PR itu. Lanjutkan sisa kotak centang pada [serah terima S00](docs/rencana-agen/bukti/S00.md).
+S00 berstatus Lanjut. Pemilik mengizinkan S00 mulai di cabang sebelum PRE-03 lulus. PR [13](https://github.com/arumiworks/edumuria/pull/13) masuk `main` pada revisi `0ec1231b35b8dfb1b50c957dda0bcbaa8ce5749d`. Cabang kerja saat ini adalah `cursor/s00-login-produksi-eaef`. Ambil `main` terbaru. Jika PR S00 masih terbuka, agen berikutnya membaca berkas pada cabang PR itu. Lanjutkan sisa kotak centang pada [serah terima S00](docs/rencana-agen/bukti/S00.md). Hasil login produksi ada di [uji login](docs/rencana-agen/bukti/S00-login.md).
 
 Jangan nyatakan PRE-03 lulus sebelum isi dan pemulihan lengkap. Jangan nyatakan S00 lulus hanya karena merge. Jangan nyatakan S00 lulus sebelum syarat di S00.md terpenuhi. Setelah pekerjaan PR selesai dan CI hijau, gabungkan PR ke `main`. Jangan gabungkan jika CI belum hijau. Merge ke `main` merilis Worker. Jangan tutup akses klien Firestore. Proyek Pages `edumuria` tidak ada. Pemilik menghapusnya lewat web. Jangan buat ulang Pages. Jangan hapus Worker. Jangan mulai S01–S38.
 
