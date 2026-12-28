@@ -1,6 +1,6 @@
 import { onAuthStateChanged, signOut, type User } from 'firebase/auth'
-import { AnimatePresence, motion } from 'framer-motion'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { AnimatePresence, motion } from 'motion/react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { Toaster, toast } from 'sonner'
 import { AuthView } from './components/AuthView'
 import { CommandPalette } from './components/CommandPalette'
@@ -10,24 +10,72 @@ import { PendingApprovalScreen } from './components/PendingApprovalScreen'
 import { PortalHub } from './components/PortalHub'
 import { SetupGuideScreen } from './components/SetupGuideScreen'
 import { StudentFormModal } from './components/StudentFormModal'
-import { AbsensiKiosModule } from './components/modules/AbsensiKiosModule'
-import { AdministrasiModule } from './components/modules/AdministrasiModule'
-import { ArsipSekolahModule } from './components/modules/ArsipSekolahModule'
-import { BankSoalModule } from './components/modules/BankSoalModule'
-import { KalenderModule } from './components/modules/KalenderModule'
-import { KartuSiswaModule } from './components/modules/KartuSiswaModule'
-import { KurikulumModule } from './components/modules/KurikulumModule'
-import { PanduanModule } from './components/modules/PanduanModule'
-import { PemberitahuanModule } from './components/modules/PemberitahuanModule'
-import { PengaturanModule } from './components/modules/PengaturanModule'
-import { PenilaianModule } from './components/modules/PenilaianModule'
-import { PetaFiturModule } from './components/modules/PetaFiturModule'
-import { RpmModuleView } from './components/modules/RpmModuleView'
-import { ScannerLjkModule } from './components/modules/ScannerLjkModule'
-import { SuperAdminModule } from './components/modules/SuperAdminModule'
 import { Icon, type IconName } from './components/ui/Icon'
 import { PageTransition } from './components/ui/MotionPrimitives'
 import { Button, Skeleton } from './components/ui/primitives'
+
+const AbsensiKiosModule = lazy(() =>
+  import('./components/modules/AbsensiKiosModule').then((m) => ({ default: m.AbsensiKiosModule })),
+)
+const AdministrasiModule = lazy(() =>
+  import('./components/modules/AdministrasiModule').then((m) => ({ default: m.AdministrasiModule })),
+)
+const ArsipSekolahModule = lazy(() =>
+  import('./components/modules/ArsipSekolahModule').then((m) => ({ default: m.ArsipSekolahModule })),
+)
+const BankSoalModule = lazy(() =>
+  import('./components/modules/BankSoalModule').then((m) => ({ default: m.BankSoalModule })),
+)
+const KalenderModule = lazy(() =>
+  import('./components/modules/KalenderModule').then((m) => ({ default: m.KalenderModule })),
+)
+const KartuSiswaModule = lazy(() =>
+  import('./components/modules/KartuSiswaModule').then((m) => ({ default: m.KartuSiswaModule })),
+)
+const KurikulumModule = lazy(() =>
+  import('./components/modules/KurikulumModule').then((m) => ({ default: m.KurikulumModule })),
+)
+const PanduanModule = lazy(() =>
+  import('./components/modules/PanduanModule').then((m) => ({ default: m.PanduanModule })),
+)
+const PemberitahuanModule = lazy(() =>
+  import('./components/modules/PemberitahuanModule').then((m) => ({ default: m.PemberitahuanModule })),
+)
+const PengaturanModule = lazy(() =>
+  import('./components/modules/PengaturanModule').then((m) => ({ default: m.PengaturanModule })),
+)
+const PenilaianModule = lazy(() =>
+  import('./components/modules/PenilaianModule').then((m) => ({ default: m.PenilaianModule })),
+)
+const PetaFiturModule = lazy(() =>
+  import('./components/modules/PetaFiturModule').then((m) => ({ default: m.PetaFiturModule })),
+)
+const RpmModuleView = lazy(() =>
+  import('./components/modules/RpmModuleView').then((m) => ({ default: m.RpmModuleView })),
+)
+const ScannerLjkModule = lazy(() =>
+  import('./components/modules/ScannerLjkModule').then((m) => ({ default: m.ScannerLjkModule })),
+)
+const SuperAdminModule = lazy(() =>
+  import('./components/modules/SuperAdminModule').then((m) => ({ default: m.SuperAdminModule })),
+)
+
+function ModuleLoadingFallback() {
+  return (
+    <div className="space-y-4 py-4">
+      <div className="space-y-2">
+        <Skeleton className="h-4 w-40" />
+        <Skeleton className="h-7 w-72" />
+      </div>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <Skeleton className="h-24 rounded-2xl" />
+        <Skeleton className="h-24 rounded-2xl" />
+        <Skeleton className="h-24 rounded-2xl" />
+      </div>
+      <Skeleton className="h-64 w-full rounded-2xl" />
+    </div>
+  )
+}
 import { auth, isFirebaseConfigured } from './lib/firebase'
 import {
   notifyApprovalDecision,
@@ -143,11 +191,6 @@ import type {
   UserRole,
 } from './types/muria'
 import type { Student, StudentInput, StudentStatus } from './types/student'
-import {
-  exportGradesExcel,
-  exportStudentsExcel,
-  exportStudentsPdf,
-} from './utils/exportDocuments'
 import { getFriendlyErrorMessage } from './utils/format'
 
 interface NavGroup {
@@ -1318,17 +1361,20 @@ export default function App() {
     }
   }
 
-  function handleExportStudentsExcel() {
+  async function handleExportStudentsExcel() {
+    const { exportStudentsExcel } = await import('./utils/exportDocuments')
     exportStudentsExcel(students, effectiveProfile)
     showToast('File Excel Data Siswa (.xlsx) berhasil diunduh.')
   }
 
-  function handleExportStudentsPdf() {
+  async function handleExportStudentsPdf() {
+    const { exportStudentsPdf } = await import('./utils/exportDocuments')
     exportStudentsPdf(students, effectiveProfile)
     showToast('Dokumen PDF Daftar Induk Siswa berhasil diunduh.')
   }
 
-  function handleExportGradesExcel() {
+  async function handleExportGradesExcel() {
+    const { exportGradesExcel } = await import('./utils/exportDocuments')
     exportGradesExcel(grades, formativeGrades, effectiveProfile)
     showToast('File Excel Rekap Penilaian (.xlsx) berhasil diunduh.')
   }
@@ -1361,7 +1407,11 @@ export default function App() {
 
   if (!user) {
     if (publicGuideOpen) {
-      return <PanduanModule standalone onBack={() => setPublicGuideOpen(false)} />
+      return (
+        <Suspense fallback={<ModuleLoadingFallback />}>
+          <PanduanModule standalone onBack={() => setPublicGuideOpen(false)} />
+        </Suspense>
+      )
     }
     return <AuthView onOpenGuide={() => setPublicGuideOpen(true)} />
   }
@@ -1717,6 +1767,7 @@ export default function App() {
                 />
               )}
 
+              <Suspense fallback={<ModuleLoadingFallback />}>
               {activeModule === 'arsip-sekolah' && (
                 <ArsipSekolahModule
                   profile={effectiveProfile}
@@ -1957,6 +2008,7 @@ export default function App() {
               {activeModule === 'panduan' && (
                 <PanduanModule onBack={() => selectModule('beranda')} />
               )}
+              </Suspense>
             </PageTransition>
           </AnimatePresence>
         </main>
