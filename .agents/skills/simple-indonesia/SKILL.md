@@ -9,7 +9,6 @@ metadata:
   standard: ASD-STE100 Issue 9 (2025-01-15) adaptasi Bahasa Indonesia + EYD V + KBBI
   based-on: AminBlg/SimpleEnglish v2.1.1 (MIT)
   karpathy-mode: "80% jalan ke ASD-STE100 sebagai baku"
-  lint: "python evals/id_lint.py --self-test && python evals/run_eval.py --check"
 ---
 
 # Bahasa Indonesia Sederhana
@@ -85,9 +84,9 @@ Sesudah: Pod dimulai ulang dan antrean kehilangan leader untuk waktu singkat. Si
 
 ## Periksa Sendiri Sebelum Kirim
 
-1. Balasan: cari `—`, `**`, `#`, dan baris yang diawali `-`. Hapus setiap temuan. Jalankan `python evals/id_lint.py --type reply -` untuk cek opener, closer, bold, header, bullet.
+1. Balasan: cari `—`, `**`, `#`, dan baris yang diawali `-`. Hapus setiap temuan, termasuk pembuka atau penutup basa-basi.
 
-2. Dokumen: hitung kata dalam tiga kalimat terpanjang Anda. Lebih dari 20 atau 25, pecah. Cari `'`, `telah`, `sudah`, `seharusnya`, `mungkin`, `;`, `—`, `yg`, `periksa`, `cek`, `pengaturan`. Jalankan `python evals/id_lint.py --type procedural|descriptive berkas.md`. Nol pelanggaran adalah target. Flag `english_bare` berarti istilah Inggris telanjang: bungkus dengan backtick atau definisikan saat pertama pakai. Flag `comma_overload` berarti daftar dalam prosa: ubah menjadi daftar vertikal. Flag `paragraph_overload` berarti paragraf lebih dari enam kalimat: pecah.
+2. Dokumen: hitung kata dalam tiga kalimat terpanjang Anda. Jika lebih dari 20 kata (prosedural) atau 25 kata (deskriptif), pecah kalimat tersebut. Cari `'`, `telah`, `sudah`, `seharusnya`, `mungkin`, `;`, `—`, `yg`, `periksa`, `cek`, dan `pengaturan`. Pastikan istilah Inggris telanjang dibungkus backtick atau didefinisikan saat pertama dipakai, daftar panjang diubah menjadi daftar vertikal, dan paragraf maksimal enam kalimat.
 
 ## Mode
 
@@ -107,20 +106,5 @@ Aturan ini untuk fakta dan instruksi, bukan salinan pemasaran atau tulisan merek
 - `references/kata-baku.md`: disiplin kosakata baku KBBI dan EYD V untuk mode Strict
 - `references/kata-ganti.md`: peta dari kata yang sering dipakai berlebihan ke pengganti polos
 - `references/kasus-pakai.md`: mode dan pola untuk pesan galat, runbook, laporan insiden, catatan rilis, commit, prompt agen, salinan UI, dan persiapan terjemahan
-
-## Alat dan evaluasi (parity SimpleEnglish)
-
-- `evals/id_lint.py`: port `ste_lint.py` ke Indonesia. `--self-test` wajib lolos. `--type reply` memeriksa opener, closer, bold, header, bullet plus lint dokumen.
-- `evals/scenarios.json`: 8 skenario uji Bahasa Indonesia (README, mulai cepat, troubleshooting, pesan galat, insiden, rilis, runbook, arsitektur).
-- `evals/pressure_scenarios.json` + `evals/pressure-tests.md`: 5 skenario tekanan (ringkas, pemasaran, nomor aturan, pasif, paragraf panjang) dengan jebakan, kriteria, dan hasil tercatat.
-- `evals/reply_scenarios.json` + `evals/run_reply_bench.py`: 8 pertanyaan chat, nilai register balasan baseline vs skill.
-- `evals/slop_id.tsv`: leksikon bau AI Indonesia yang diukur lint.
-- `evals/check_examples.py`: memastikan bagian Sesudah lebih bersih dari Sebelum.
-- `evals/fixtures/screenshot1-reply.txt`, `screenshot2-reply.txt`: bukti uji. Skor awal 14 dan 4 pelanggaran plus 1 opener. Versi bersih ada di `evals/fixtures/screenshot1-bersih.txt`, `screenshot2-bersih.txt` dengan 0 pelanggaran. Ringkasan terukur di `evals/results/RESULTS.md`, dihitung ulang oleh `evals/run_eval.py`.
-- `prompts/system-prompt.md`: versi ringkas untuk harness tanpa SKILL.md plus versi ~60 token.
-- `output-styles/simple-indonesia.md`: gaya output untuk Claude Code (`keep-coding-instructions: true`).
-- `src/hooks/lint_hook.py`: hook nasihat PostToolUse dan Stop. Uji dengan `python src/hooks/test_lint_hook.py`.
-- `src/hooks/simple-indonesia-activate.js`: hook SessionStart, memuat blok aturan ke konteks. Uji dengan `node --test src/hooks/simple-indonesia-activate.test.js`.
-- `.claude-plugin/`: marketplace dan plugin untuk Claude Code (`claude plugin install simple-indonesia@simple-indonesia`).
-- `.codex-plugin/`: plugin untuk Codex (`codex plugin add simple-indonesia@simple-indonesia`).
-- `tools/kamus/`: ekstraktor dan lint pilihan kata. Repo tidak ship isi KBBI; daftar dibuat dari `references/kata-baku.md` atau daftar Anda sendiri (`python tools/kamus/ekstrak.py`, lalu `python tools/kamus/kamus_lint.py tools/kamus/kata-baku.tsv berkas.md`).
+- `examples/sebelum-sesudah.md`: contoh perbandingan teks sebelum dan sesudah penulisan ulang
+- `SOURCE.md`: catatan sumber upstream dan versi skill (`1.6.6`)
