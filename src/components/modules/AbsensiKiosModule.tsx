@@ -526,7 +526,7 @@ export function AbsensiKiosModule({
         </div>
 
         <div className="flex items-center gap-2 text-xs">
-          <Badge variant="default">Hadir Hari Ini: {todayCount}</Badge>
+          <Badge variant="solid">Hadir Hari Ini: {todayCount}</Badge>
           <Badge variant="outline">Siswa Aktif: {activeStudents.length}</Badge>
         </div>
       </div>
@@ -548,7 +548,7 @@ export function AbsensiKiosModule({
               </p>
             </div>
           </div>
-          <Badge variant="default">Tersimpan</Badge>
+          <Badge variant="solid">Tersimpan</Badge>
         </div>
       )}
 

@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { exportJWK, exportPKCS8, generateKeyPair, SignJWT } from 'jose'
 import app from '../worker/index.ts'
 
 const readyEnv = {
@@ -64,4 +65,113 @@ test('storage GET without identity is rejected and write methods stay closed', a
 
   const put = await app.fetch(request('/api/storage/school_data/demo.json', { method: 'PUT' }), readyEnv)
   assert.equal(put.status, 405)
+})
+
+const { privateKey, publicKey } = await generateKeyPair('RS256', { extractable: true })
+const docsRoot = 'projects/demo-school/databases/demo-db/documents'
+
+function encodeFields(data) {
+  return Object.fromEntries(Object.entries(data).map(([key, value]) => {
+    if (Array.isArray(value)) return [key, { arrayValue: { values: value.map(item => ({ stringValue: item })) } }]
+    if (typeof value === 'boolean') return [key, { booleanValue: value }]
+    return [key, { stringValue: String(value) }]
+  }))
+}
+
+function firestoreDoc(collection, id, data) {
+  return {
+    name: `${docsRoot}/${collection}/${id}`,
+    updateTime: '2026-01-01T00:00:00.000000Z',
+    fields: encodeFields(data),
+  }
+}
+
+async function signedEnv() {
+  return {
+    ...readyEnv,
+    FIREBASE_SERVICE_ACCOUNT: JSON.stringify({
+      client_email: 'service@example.test',
+      private_key: await exportPKCS8(privateKey),
+      project_id: 'demo-school',
+    }),
+  }
+}
+
+async function bearer() {
+  const now = Math.floor(Date.now() / 1000)
+  return new SignJWT({
+    iss: 'https://securetoken.google.com/demo-school', aud: 'demo-school',
+    sub: 'pengawas', iat: now, auth_time: now, exp: now + 600,
+  }).setProtectedHeader({ alg: 'RS256', kid: 'demo' }).sign(privateKey)
+}
+
+function mockCloud(t, { institutionsFail = false } = {}) {
+  const jwkReady = exportJWK(publicKey)
+  const students = [
+    firestoreDoc('students', 'siswa-a', { npsn: 'A', nama: 'Siswa A', kelas: 'Kelas 4A' }),
+    firestoreDoc('students', 'siswa-b', { npsn: 'B', nama: 'Siswa B', kelas: 'Kelas 4A' }),
+    firestoreDoc('students', 'siswa-c', { npsn: 'C', nama: 'Siswa C', kelas: 'Kelas 4A' }),
+  ]
+  const institutions = [
+    firestoreDoc('institutions', 'A', { npsn: 'A', kecamatan: 'Bae' }),
+    firestoreDoc('institutions', 'B', { npsn: 'B', kecamatan: 'bae' }),
+    firestoreDoc('institutions', 'C', { npsn: 'C', kecamatan: 'Jati' }),
+  ]
+  t.mock.method(globalThis, 'fetch', async (url, init = {}) => {
+    const href = String(url)
+    if (href.includes('securetoken')) {
+      const jwk = await jwkReady
+      return Response.json({ keys: [{ ...jwk, kid: 'demo', alg: 'RS256', use: 'sig' }] })
+    }
+    if (href === 'https://oauth2.googleapis.com/token') {
+      return Response.json({ access_token: 'sample-token', expires_in: 3600 })
+    }
+    if (href.endsWith('/users/pengawas')) {
+      return Response.json(firestoreDoc('users', 'pengawas', {
+        approvalStatus: 'approved', role: 'Pengawas', npsn: 'A', kecamatan: 'Bae',
+        binaanNpsn: ['C'], excludedBinaanNpsn: [],
+      }))
+    }
+    if (href.endsWith('/system_config/bootstrap')) return new Response(null, { status: 404 })
+    if (href.endsWith(':runQuery')) {
+      const query = JSON.parse(init.body).structuredQuery
+      const collection = query.from[0].collectionId
+      if (collection === 'institutions') {
+        if (institutionsFail) return Response.json({ error: { message: 'down' } }, { status: 503 })
+        return Response.json(institutions.map(document => ({ document })))
+      }
+      const npsn = query.where?.fieldFilter?.value?.stringValue
+      return Response.json(students.filter(document => document.fields.npsn.stringValue === npsn)
+        .map(document => ({ document })))
+    }
+    throw new Error('unexpected ' + href)
+  })
+}
+
+test('approved supervisor expands kecamatan schools from the institution directory', async t => {
+  mockCloud(t)
+  const token = await bearer()
+  const env = await signedEnv()
+  const listed = await app.fetch(request('/api/data', {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action: 'list', collection: 'students' }),
+  }), env)
+  assert.equal(listed.status, 200)
+  const body = await listed.json()
+  assert.deepEqual(body.rows.map(row => row.id).sort(), ['siswa-a', 'siswa-b', 'siswa-c'])
+  assert.equal(JSON.stringify(body).includes('kecamatan'), false)
+})
+
+test('supervisor keeps npsn and binaan scope when the institution list fails', async t => {
+  mockCloud(t, { institutionsFail: true })
+  const token = await bearer()
+  const env = await signedEnv()
+  const listed = await app.fetch(request('/api/data', {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action: 'list', collection: 'students' }),
+  }), env)
+  assert.equal(listed.status, 200)
+  assert.deepEqual((await listed.json()).rows.map(row => row.id).sort(), ['siswa-a', 'siswa-c'])
 })

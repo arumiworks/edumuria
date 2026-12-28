@@ -267,10 +267,10 @@ export function PortalHub({
         className="min-h-[196px] border-[var(--color-line)]"
         imgClassName="absolute inset-0 opacity-60"
         overlay={
-          <div className="relative z-10 flex flex-col justify-between gap-5 bg-gradient-to-r from-black/85 via-black/70 to-black/35 p-6 text-white sm:flex-row sm:items-end sm:p-8">
+          <div className="relative z-10 flex min-h-[196px] flex-col justify-between gap-5 bg-gradient-to-r from-primary/95 via-primary/80 to-primary/40 p-6 text-primary-foreground sm:flex-row sm:items-end sm:p-8">
             <div className="max-w-2xl">
-              <div className="flex flex-wrap items-center gap-2 text-xs text-neutral-300">
-                <span className="font-semibold text-white">{profile.role}</span>
+              <div className="flex flex-wrap items-center gap-2 text-xs text-primary-foreground/80">
+                <span className="font-semibold text-primary-foreground">{profile.role}</span>
                 <span>/</span>
                 <span>{profile.namaSekolah || 'EduMuria'}</span>
                 {profile.npsn && (
@@ -280,10 +280,10 @@ export function PortalHub({
                   </>
                 )}
               </div>
-              <h1 className="mt-2 text-2xl font-bold tracking-tight text-white sm:text-3xl">
+              <h1 className="mt-2 text-2xl font-bold tracking-tight text-primary-foreground sm:text-3xl">
                 Selamat datang, {profile.nama}
               </h1>
-              <p className="mt-1.5 text-sm leading-relaxed text-neutral-300">
+              <p className="mt-1.5 text-sm leading-relaxed text-primary-foreground/80">
                 {quote?.isi ||
                   'Seluruh administrasi kelas, kurikulum CP/TP/ATP, kalender pendidikan, dan penilaian siap dikelola.'}
               </p>
@@ -293,11 +293,11 @@ export function PortalHub({
               <button
                 type="button"
                 onClick={onOpenCommandPalette}
-                className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white backdrop-blur-xs transition hover:bg-white/20"
+                className="inline-flex items-center gap-2 rounded-xl border border-primary-foreground/20 bg-primary-foreground/10 px-3.5 py-2 text-xs font-semibold text-primary-foreground backdrop-blur-xs transition hover:bg-primary-foreground/20"
               >
                 <Icon name="search" size={14} />
                 <span>Cari Cepat</span>
-                <kbd className="font-mono-num rounded border border-white/20 px-1.5 py-0.5 text-[10px]">
+                <kbd className="font-mono-num rounded border border-primary-foreground/20 px-1.5 py-0.5 text-[10px]">
                   ⌘K
                 </kbd>
               </button>
@@ -305,12 +305,12 @@ export function PortalHub({
                 <button
                   type="button"
                   onClick={() => onSelectModule('superadmin')}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-black/50 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-white/15"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-primary-foreground/20 bg-primary-foreground/10 px-3.5 py-2 text-xs font-semibold text-primary-foreground transition hover:bg-primary-foreground/20"
                 >
                   <Icon name="shield" size={14} />
                   Super Admin
                   {counts.pendingUsers > 0 && (
-                    <span className="font-mono-num rounded bg-white px-1.5 py-0.5 text-[10px] font-bold text-black">
+                    <span className="font-mono-num rounded bg-primary-foreground px-1.5 py-0.5 text-[10px] font-bold text-primary">
                       {counts.pendingUsers}
                     </span>
                   )}
@@ -319,7 +319,7 @@ export function PortalHub({
               <button
                 type="button"
                 onClick={() => onSelectModule('administrasi')}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-white px-4 py-2 text-xs font-semibold text-black transition hover:bg-neutral-200"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-primary-foreground px-4 py-2 text-xs font-semibold text-primary transition hover:bg-primary-foreground/90"
               >
                 Buka Administrasi
                 <Icon name="arrowUpRight" size={14} />
@@ -332,7 +332,7 @@ export function PortalHub({
       {/* 4-Column Hairline KPI Strip */}
       <section
         aria-label="Ringkasan statistik portal"
-        className="grid grid-cols-2 divide-y divide-[var(--color-line)] overflow-hidden rounded-2xl border border-[var(--color-line)] bg-[var(--color-surface)] sm:grid-cols-4 sm:divide-x sm:divide-y-0"
+        className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
       >
         {kpis.map((kpi, idx) => (
           <motion.button
@@ -342,47 +342,45 @@ export function PortalHub({
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.28, delay: idx * 0.05 }}
             onClick={() => onSelectModule(kpi.target)}
-            className="group p-5 text-left transition hover:bg-[var(--color-surface-muted)]/60"
+            className="group rounded-xl border bg-card p-5 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md"
           >
             <div className="flex items-center justify-between">
-              <p className="text-xs font-medium text-[var(--color-ink-subtle)]">{kpi.label}</p>
-              <Icon
-                name="arrowUpRight"
-                size={13}
-                className="text-[var(--color-ink-subtle)] opacity-0 transition group-hover:opacity-100"
-              />
+              <p className="text-sm font-medium text-muted-foreground">{kpi.label}</p>
+              <span className="flex size-8 items-center justify-center rounded-md bg-accent text-accent-foreground">
+                <Icon name="arrowUpRight" size={14} />
+              </span>
             </div>
-            <p className="font-mono-num mt-2 text-3xl font-bold tracking-tight text-[var(--color-ink)]">
+            <p className="font-mono-num mt-4 text-3xl font-semibold tracking-tight text-foreground">
               {kpi.value}
             </p>
-            <p className="mt-1 text-[11px] text-[var(--color-ink-muted)]">{kpi.sub}</p>
+            <p className="mt-1 text-xs text-muted-foreground">{kpi.sub}</p>
           </motion.button>
         ))}
       </section>
 
       {/* 3-Column Bento Analytics + Nano Banana Sculpture & Document Export Row */}
       <section className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <div className="vercel-card flex flex-col justify-between rounded-2xl p-5 lg:col-span-2">
+        <div className="flex flex-col justify-between rounded-xl border bg-card p-5 shadow-sm lg:col-span-2">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div>
-              <p className="text-[11px] font-semibold tracking-wider text-[var(--color-ink-subtle)] uppercase">
+              <p className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
                 Analitik Ruang Kerja
               </p>
-              <h2 className="mt-0.5 text-base font-bold text-[var(--color-ink)]">
+              <h2 className="mt-0.5 text-base font-semibold text-foreground">
                 {chartView === 'kelas'
                   ? 'Distribusi Peserta Didik per Kelas'
                   : 'Rata-rata Nilai per Mata Pelajaran'}
               </h2>
             </div>
 
-            <div className="flex rounded-lg border border-[var(--color-line)] bg-[var(--color-canvas)] p-0.5 text-xs">
+            <div className="flex rounded-lg border bg-muted p-0.5 text-xs">
               <button
                 type="button"
                 onClick={() => setChartView('kelas')}
                 className={`rounded-md px-3 py-1 font-medium transition ${
                   chartView === 'kelas'
-                    ? 'bg-[var(--color-brand)] text-[var(--color-brand-ink)]'
-                    : 'text-[var(--color-ink-muted)] hover:text-[var(--color-ink)]'
+                    ? 'bg-primary text-primary-foreground'
+                    : 'text-muted-foreground hover:text-foreground'
                 }`}
               >
                 Sebaran Kelas
@@ -392,8 +390,8 @@ export function PortalHub({
                 onClick={() => setChartView('nilai')}
                 className={`rounded-md px-3 py-1 font-medium transition ${
                   chartView === 'nilai'
-                    ? 'bg-[var(--color-brand)] text-[var(--color-brand-ink)]'
-                    : 'text-[var(--color-ink-muted)] hover:text-[var(--color-ink)]'
+                    ? 'bg-primary text-primary-foreground'
+                    : 'text-muted-foreground hover:text-foreground'
                 }`}
               >
                 Capaian Nilai

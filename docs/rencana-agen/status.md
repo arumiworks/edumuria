@@ -8,10 +8,14 @@ Baca [hasil audit](temuan.md). Pembuatan kartu belum membuktikan pelaksanaan. Mu
 |---|---|---|---|
 | [PRE-01](sesi/PRE-01.md) | Kelengkapan spesifikasi | Lulus | [Bukti PRE-01](bukti/PRE-01.md) dan [spesifikasi cloud](spesifikasi/README.md). 179 butir dan 23 rincian |
 | [PRE-02](sesi/PRE-02.md) | Rekonsiliasi data | Lulus | [Bukti PRE-02](bukti/PRE-02.md) dan [prosedur cloud harian](prosedur-migrasi-harian.md). 132.383 dokumen terverifikasi 100% di staging R2, 19.600 di Firestore, sisa 112.783 diumpankan harian via GitHub Actions tanpa lokal |
-| [PRE-03](sesi/PRE-03.md) | Kemandirian cloud | Lanjut | [Bukti PRE-03](bukti/PRE-03.md). Build mandiri lulus. Pembacaan nyata Firestore dan R2 tertunda karena kredensial baca tidak ada |
-| [S00](bukti/S00.md) | Migrasi Workers dan Hono | Terblokir | [Serah terima S00](bukti/S00.md). [PR 4](https://github.com/arumiworks/edumuria/pull/4) masuk `main` `7049645`. Worker produksi aktif. S00 tetap Terblokir sampai PRE-03 lulus |
+| [PRE-03](sesi/PRE-03.md) | Kemandirian cloud | Lanjut | [Bukti PRE-03](bukti/PRE-03.md). Build mandiri lulus. Isi paket dan daftar R2 sudah dibaca. Pemulihan dan sisa antrean harian belum lengkap |
+| [S00](bukti/S00.md) | Migrasi Workers dan Hono | Lanjut | [Serah terima S00](bukti/S00.md). Pemilik mengizinkan S00 mulai di cabang. PRE-03 tetap Lanjut. Jangan nyatakan S00 lulus. Jangan mulai S01 |
 
-PRE-03 masih Lanjut. S00 masih Terblokir. Jangan mulai S00. Saat PRE-03 lulus, ubah S00 menjadi Lanjut dan ikuti [kontrak cloud](cloud.md). Pindah penuh ke cloud tidak memberi izin menghapus folder lokal. Jangan mulai S01–S38.
+## Kondisi untuk agen berikutnya
+
+PRE-03 masih Lanjut sampai isi dan pemulihan lengkap. Antrean harian Firestore tetap berjalan sesuai kuota. Jangan jalankan pengisian di luar jadwal tanpa izin.
+
+S00 boleh dikerjakan di cabang. Cabang saat ini adalah `cursor/s00-lanjut-cabang-8ea5`. PR saat ini adalah [PR 6](https://github.com/arumiworks/edumuria/pull/6). Jika PR itu masih terbuka, lanjutkan dari cabang itu. Lanjutkan sisa pekerjaan pada [serah terima S00](bukti/S00.md). Jangan nyatakan S00 lulus. Jangan gabungkan S00 ke `main` sebelum PRE-03 lulus dan tes wajib hijau. Jangan tutup akses klien Firestore. Jangan hapus Pages. Jangan mulai S01–S38. Pindah penuh ke cloud tidak memberi izin menghapus folder lokal.
 
 Sejak S00, simpan bukti tes dan nomor PR dalam laporan sesi. Setelah penggabungan, catat revisi, tautan alur GitHub Actions dan hasil pemeriksaan Worker pada PR. Jika rilis gagal, tahan kartu berikutnya dan lanjutkan perbaikan dalam sesi yang sama.
 

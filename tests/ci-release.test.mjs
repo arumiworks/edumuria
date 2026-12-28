@@ -14,7 +14,9 @@ const packageJson = JSON.parse(read('package.json'))
 
 const PR_EVENT = { event_name: 'pull_request', ref: 'refs/pull/1/merge', sha: 'pr-sha' }
 const MAIN_EVENT = { event_name: 'push', ref: 'refs/heads/main', sha: 'main-sha' }
+const BRANCH_PUSH_EVENT = { event_name: 'push', ref: 'refs/heads/cursor/s00-lanjut-cabang-8ea5', sha: 'branch-sha' }
 const DISPATCH_EVENT = { event_name: 'workflow_dispatch', ref: 'refs/heads/main', sha: 'dispatch-sha' }
+const MAIN_ONLY_IF = "github.event_name == 'push' && github.ref == 'refs/heads/main'"
 
 function indentOf(line) {
   const match = line.match(/^ */)
@@ -188,6 +190,22 @@ test('PR path verifies without production secrets, deploy, staging, or Worker pr
   assert.deepEqual(pr.ranJobs, ['verify-ci'])
   assert.equal(liveWranglerDeploys(pr.commands).length, 0)
   assert.ok(pr.commands.some(step => step.run.includes('npm run verify')))
+  assert.ok(!pr.ranJobs.includes('deploy-cloudflare'))
+  assert.ok(!pr.ranJobs.includes('deploy-firebase-firestore'))
+})
+
+test('deploy jobs run only on push to main', () => {
+  const parsed = parseWorkflow(deployWorkflow)
+  const deployJob = parsed.jobs.find(job => job.id === 'deploy-cloudflare')
+  const firestoreJob = parsed.jobs.find(job => job.id === 'deploy-firebase-firestore')
+  assert.ok(deployJob, 'deploy-cloudflare job harus ada')
+  assert.ok(firestoreJob, 'deploy-firebase-firestore job harus ada')
+  assert.equal(deployJob.if, MAIN_ONLY_IF)
+  assert.equal(firestoreJob.if, MAIN_ONLY_IF)
+
+  const branchPush = simulate(deployWorkflow, BRANCH_PUSH_EVENT)
+  assert.deepEqual(branchPush.ranJobs, ['verify-ci'])
+  assert.equal(liveWranglerDeploys(branchPush.commands).length, 0)
 })
 
 test('main path still deploys Worker after CI and keeps Firestore rules job', () => {
@@ -215,5 +233,6 @@ test('daily reminder does not send messages and PRE-02 sync stays scheduled', ()
   assert.match(reminderWorkflow, /Tidak ada pesan yang dikirim/)
   assert.match(pre02Workflow, /^\s+schedule:/m)
   assert.match(pre02Workflow, /cron: '15 8 \* \* \*'/)
+  assert.match(pre02Workflow, /^\s+workflow_dispatch:/m)
   assert.match(pre02Workflow, /cloud-r2-to-firestore\.mjs run/)
 })

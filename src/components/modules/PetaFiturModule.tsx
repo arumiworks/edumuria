@@ -258,7 +258,7 @@ export function PetaFiturModule({ isSuperAdmin, onSelectModule }: PetaFiturModul
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <Badge variant="default">{FEATURES_CATALOG.length} Modul &amp; Fitur Aktif</Badge>
+          <Badge variant="solid">{FEATURES_CATALOG.length} Modul &amp; Fitur Aktif</Badge>
           <Badge variant="outline">{newCount} Baru di v2.0</Badge>
         </div>
       </div>
@@ -311,7 +311,7 @@ export function PetaFiturModule({ isSuperAdmin, onSelectModule }: PetaFiturModul
                         <h2 className="text-sm font-bold text-[var(--color-ink)]">{feat.name}</h2>
                       </div>
                     </div>
-                    <Badge variant={feat.status === 'Baru v2.0' ? 'default' : 'outline'}>
+                    <Badge variant={feat.status === 'Baru v2.0' ? 'solid' : 'outline'}>
                       {feat.status}
                     </Badge>
                   </div>

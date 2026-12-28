@@ -468,7 +468,7 @@ export function PenilaianModule({
                             )}
                           </td>
                           <td className="px-4 py-3">
-                            <Badge variant={g.tuntas ? 'default' : 'outline'}>
+                            <Badge variant={g.tuntas ? 'solid' : 'outline'}>
                               {g.tuntas ? 'Tuntas' : 'Perlu Remedial'}
                             </Badge>
                           </td>
@@ -711,7 +711,7 @@ export function PenilaianModule({
                             {item.mapel} · {item.targetKode} · Awal: {item.nilai} (KKTP {item.kktp})
                           </p>
                         </div>
-                        <Badge variant={item.tuntas ? 'default' : 'outline'}>
+                        <Badge variant={item.tuntas ? 'solid' : 'outline'}>
                           {item.tuntas ? 'Tuntas Rem.' : 'Belum Tuntas'}
                         </Badge>
                       </div>

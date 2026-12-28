@@ -295,9 +295,46 @@ export interface GlobalLegacySummaryBundle {
   }>
 }
 
+const BLOCKED_ARCHIVE_TAGS = /<\/?(?:script|iframe|object|embed|link|meta|base)\b[^>]*>/gi
+const PAIRED_ARCHIVE_TAGS = /<(script|iframe|object)\b[\s\S]*?<\/\1>/gi
+const EVENT_HANDLER_ATTR =
+  /(?:\s|\/)on[a-z][\w:-]*\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi
+const URL_ATTR =
+  /\s(?:href|src|xlink:href|formaction|action)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi
+
+function stripUntilStable(html: string, pattern: RegExp): string {
+  let prev = ''
+  let out = html
+  while (out !== prev) {
+    prev = out
+    out = out.replace(pattern, '')
+  }
+  return out
+}
+
+function decodeArchiveEntities(value: string): string {
+  return value
+    .replace(/&#x([0-9a-f]+);?/gi, (_, hex: string) => String.fromCharCode(parseInt(hex, 16)))
+    .replace(/&#(\d+);?/g, (_, dec: string) => String.fromCharCode(Number(dec)))
+    .replace(/&colon;/gi, ':')
+    .replace(/&tab;|&newline;/gi, '')
+}
+
+function neutralizeDangerousUrls(html: string): string {
+  return html.replace(URL_ATTR, (full, quoted: string, single: string, bare: string) => {
+    const raw = quoted ?? single ?? bare ?? ''
+    const decoded = decodeArchiveEntities(raw).replace(/[\u0000-\u001f\s]+/g, '').toLowerCase()
+    if (/^(javascript|vbscript):/.test(decoded) || decoded.startsWith('data:text/html')) return ''
+    return full
+  })
+}
+
 export function sanitizeRebrandHtml(html: string): string {
-  return html
-    .replace(/<script[\s\S]*?<\/script>/gi, '')
+  let out = stripUntilStable(html, PAIRED_ARCHIVE_TAGS)
+  out = stripUntilStable(out, BLOCKED_ARCHIVE_TAGS)
+  out = stripUntilStable(out, EVENT_HANDLER_ATTR)
+  out = neutralizeDangerousUrls(out)
+  return out
     .replace(/EDUNEXA/g, 'EDUMURIA')
     .replace(/EduNexa/g, 'EduMuria')
     .replace(/Edunexa/g, 'EduMuria')

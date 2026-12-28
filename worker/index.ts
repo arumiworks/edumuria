@@ -1,6 +1,6 @@
 import { Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
-import { verifyIdentity, serviceToken, toPrincipal } from './auth.ts'
+import { verifyIdentity, serviceToken, toPrincipal, expandSupervisorSchools } from './auth.ts'
 import { ConflictError, firestore } from './firestore.ts'
 import { schoolData } from './data.ts'
 import { storage } from './storage.ts'
@@ -56,7 +56,16 @@ app.all('/api/*', async c => {
   const access = await serviceToken(env.FIREBASE_SERVICE_ACCOUNT,env.VITE_FIREBASE_PROJECT_ID)
   const db = firestore(env.VITE_FIREBASE_PROJECT_ID,env.VITE_FIREBASE_DATABASE_ID,access)
   const [profile,bootstrap] = await Promise.all([db.get('users',uid),db.get('system_config','bootstrap')])
-  const user = toPrincipal(uid,profile?.data,bootstrap?.data)
+  let user = toPrincipal(uid,profile?.data,bootstrap?.data)
+  const kecamatan = typeof profile?.data?.kecamatan === 'string' ? profile.data.kecamatan.trim() : ''
+  if (user.approved && user.role === 'Pengawas' && kecamatan) {
+    try {
+      const institutions = await db.list('institutions', { limit: 1500 })
+      user = expandSupervisorSchools(user, profile?.data, institutions)
+    } catch {
+      // Keep npsn and binaan scope when the directory cannot be listed.
+    }
+  }
   if (path === '/api/data') {
     const body = await c.req.json().catch(() => null)
     return schoolData(body,user,db,profile,bootstrap)

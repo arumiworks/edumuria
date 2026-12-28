@@ -7,76 +7,56 @@ import type {
   TextareaHTMLAttributes,
 } from 'react'
 import { cn } from '../../lib/utils'
+import { Button as ShadcnButton } from './button'
+import { Input as ShadcnInput } from './input'
 
-const buttonVariants = cva(
-  'inline-flex items-center justify-center gap-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ink)]/30 disabled:pointer-events-none disabled:opacity-50 cursor-pointer',
-  {
-    variants: {
-      variant: {
-        default:
-          'bg-[var(--color-brand)] text-[var(--color-brand-ink)] hover:bg-[var(--color-brand-hover)] shadow-2xs',
-        outline:
-          'border border-[var(--color-line)] bg-[var(--color-surface)] text-[var(--color-ink)] hover:bg-[var(--color-surface-muted)]',
-        secondary:
-          'bg-[var(--color-surface-muted)] text-[var(--color-ink)] hover:opacity-85',
-        ghost:
-          'text-[var(--color-ink-muted)] hover:bg-[var(--color-surface-muted)] hover:text-[var(--color-ink)]',
-      },
-      size: {
-        sm: 'h-8 px-3 text-xs',
-        md: 'h-9 px-3.5 text-xs',
-        lg: 'h-10 px-4 text-sm',
-        icon: 'h-8 w-8 p-0',
-      },
+const buttonVariants = cva('', {
+  variants: {
+    variant: {
+      solid: '',
+      outline: '',
+      secondary: '',
+      ghost: '',
     },
-    defaultVariants: {
-      variant: 'default',
-      size: 'md',
+    size: {
+      sm: '',
+      md: '',
+      lg: '',
+      icon: '',
     },
   },
-)
+  defaultVariants: { // pragma: allowlist secret
+    variant: 'solid',
+    size: 'md',
+  },
+})
 
 export interface ButtonProps
   extends ButtonHTMLAttributes<HTMLButtonElement>,
     VariantProps<typeof buttonVariants> {}
 
-export function Button({ className, variant, size, ...props }: ButtonProps) {
-  return (
-    <button className={cn(buttonVariants({ variant, size }), className)} {...props} />
-  )
+export function Button({ className, variant = 'solid', size = 'md', ...props }: ButtonProps) {
+  const mappedVariant =
+    variant === 'outline' ? 'outline' : variant === 'secondary' ? 'secondary' : variant === 'ghost' ? 'ghost' : 'solid'
+  const mappedSize = size === 'sm' ? 'sm' : size === 'lg' ? 'lg' : size === 'icon' ? 'icon' : 'md'
+  return <ShadcnButton variant={mappedVariant} size={mappedSize} className={className} {...props} />
 }
 
 export function Card({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={cn(
-        'rounded-xl border border-[var(--color-line)] bg-[var(--color-surface)] text-[var(--color-ink)] shadow-2xs',
-        className,
-      )}
+      className={cn('rounded-xl border bg-card text-card-foreground shadow-sm', className)}
       {...props}
     />
   )
 }
 
 export function CardHeader({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
-  return (
-    <div
-      className={cn(
-        'flex flex-col gap-1 border-b border-[var(--color-line)] px-4 py-3.5 sm:px-5',
-        className,
-      )}
-      {...props}
-    />
-  )
+  return <div className={cn('flex flex-col gap-1 border-b px-4 py-3.5 sm:px-5', className)} {...props} />
 }
 
 export function CardTitle({ className, ...props }: HTMLAttributes<HTMLHeadingElement>) {
-  return (
-    <h2
-      className={cn('text-sm font-semibold tracking-tight text-[var(--color-ink)]', className)}
-      {...props}
-    />
-  )
+  return <h2 className={cn('text-sm font-semibold tracking-tight', className)} {...props} />
 }
 
 export function CardContent({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
@@ -88,15 +68,12 @@ const badgeVariants = cva(
   {
     variants: {
       variant: {
-        default:
-          'border-[var(--color-ink)] bg-[var(--color-brand)] text-[var(--color-brand-ink)]',
-        outline:
-          'border-[var(--color-line)] bg-[var(--color-surface)] text-[var(--color-ink)]',
-        muted:
-          'border-[var(--color-line)] bg-[var(--color-surface-muted)] text-[var(--color-ink-muted)]',
+        solid: 'border-transparent bg-primary text-primary-foreground',
+        outline: 'border-border bg-card text-foreground',
+        muted: 'border-transparent bg-muted text-muted-foreground',
       },
     },
-    defaultVariants: {
+    defaultVariants: { // pragma: allowlist secret
       variant: 'muted',
     },
   },
@@ -111,22 +88,14 @@ export function Badge({ className, variant, ...props }: BadgeProps) {
 }
 
 export function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElement>) {
-  return (
-    <input
-      className={cn(
-        'w-full rounded-lg border border-[var(--color-line)] bg-[var(--color-canvas)] px-3 py-2 text-sm text-[var(--color-ink)] outline-none transition placeholder:text-[var(--color-ink-subtle)] focus:border-[var(--color-ink)]',
-        className,
-      )}
-      {...props}
-    />
-  )
+  return <ShadcnInput className={className} {...props} />
 }
 
 export function Select({ className, ...props }: SelectHTMLAttributes<HTMLSelectElement>) {
   return (
     <select
       className={cn(
-        'w-full rounded-lg border border-[var(--color-line)] bg-[var(--color-canvas)] px-3 py-2 text-sm text-[var(--color-ink)] outline-none transition focus:border-[var(--color-ink)]',
+        'flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50',
         className,
       )}
       {...props}
@@ -134,14 +103,11 @@ export function Select({ className, ...props }: SelectHTMLAttributes<HTMLSelectE
   )
 }
 
-export function Textarea({
-  className,
-  ...props
-}: TextareaHTMLAttributes<HTMLTextAreaElement>) {
+export function Textarea({ className, ...props }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
   return (
     <textarea
       className={cn(
-        'w-full rounded-lg border border-[var(--color-line)] bg-[var(--color-canvas)] px-3 py-2 text-sm text-[var(--color-ink)] outline-none transition placeholder:text-[var(--color-ink-subtle)] focus:border-[var(--color-ink)]',
+        'flex min-h-20 w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-xs outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50',
         className,
       )}
       {...props}
@@ -150,13 +116,5 @@ export function Textarea({
 }
 
 export function Skeleton({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
-  return (
-    <div
-      className={cn(
-        'animate-pulse rounded-lg bg-[var(--color-surface-muted)]',
-        className,
-      )}
-      {...props}
-    />
-  )
+  return <div className={cn('animate-pulse rounded-md bg-muted', className)} {...props} />
 }

@@ -375,7 +375,7 @@ export function AdministrasiModule({
         </div>
 
         <Button
-          variant={showBookGrid ? 'default' : 'outline'}
+          variant={showBookGrid ? 'solid' : 'outline'}
           size="sm"
           className="no-print"
           onClick={() => setShowBookGrid((prev) => !prev)}

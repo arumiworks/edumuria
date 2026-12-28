@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { exportJWK, exportPKCS8, generateKeyPair, jwtVerify, SignJWT } from 'jose'
-import { serviceToken, toPrincipal, verifyIdentity } from '../worker/auth.ts'
+import { expandSupervisorSchools, serviceToken, toPrincipal, verifyIdentity } from '../worker/auth.ts'
 
 const project = 'demo-school'
 const provider = 'https://securetoken.google.com/' + project
@@ -130,5 +130,28 @@ test('supervisor kecamatan text does not add schools beyond npsn and binaan list
     approvalStatus: 'approved', role: 'Pengawas', npsn: 'A', kecamatan: 'Bae',
     binaanNpsn: ['C'], excludedBinaanNpsn: ['C'],
   }
-  assert.deepEqual(toPrincipal('pengawas', profile).schools, ['A'])
+  const principal = toPrincipal('pengawas', profile)
+  assert.deepEqual(principal.schools, ['A'])
+  assert.deepEqual(expandSupervisorSchools(principal, profile, []).schools, ['A'])
+})
+
+test('supervisor kecamatan expands schools when a directory is provided', () => {
+  const profile = {
+    approvalStatus: 'approved', role: 'Pengawas', npsn: 'A', kecamatan: ' Bae ',
+    binaanNpsn: ['C'], excludedBinaanNpsn: ['D'],
+    kelasAmpuan: 'Kelas 4A', mataPelajaran: 'Matematika',
+  }
+  const principal = toPrincipal('pengawas', profile)
+  assert.equal(principal.kelasAmpuan, 'Kelas 4A')
+  assert.equal(principal.mataPelajaran, 'Matematika')
+  const directory = [
+    { npsn: 'A', kecamatan: 'Bae' },
+    { id: 'B', data: { npsn: 'B', kecamatan: 'bae' } },
+    { npsn: 'C', kecamatan: 'Jati' },
+    { npsn: 'D', kecamatan: 'Bae' },
+    { npsn: 'E', kecamatan: 'Jati' },
+  ]
+  assert.deepEqual(expandSupervisorSchools(principal, profile, directory).schools.sort(), ['A', 'B', 'C'])
+  const admin = toPrincipal('root', { approvalStatus: 'approved', role: 'Super Admin', npsn: 'A' })
+  assert.deepEqual(expandSupervisorSchools(admin, { ...profile, role: 'Super Admin' }, directory), admin)
 })

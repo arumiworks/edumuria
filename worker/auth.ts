@@ -81,6 +81,8 @@ export type Principal = {
   role: string
   npsn: string
   schools: string[]
+  kelasAmpuan: string
+  mataPelajaran: string
 }
 
 type Fields = Record<string, unknown>
@@ -111,5 +113,45 @@ export function toPrincipal(uid: string, profile: Fields | undefined, bootstrap:
     for (const id of schoolsOf(profile?.binaanNpsn)) schools.add(id)
     for (const id of schoolsOf(profile?.excludedBinaanNpsn)) schools.delete(id)
   }
-  return { uid, admin, status, approved, role: approved ? role : '', npsn: schools.has(npsn) ? npsn : '', schools: [...schools] }
+  const kelasAmpuan = approved ? text(profile?.kelasAmpuan).trim() : ''
+  const mataPelajaran = approved ? text(profile?.mataPelajaran).trim() : ''
+  return {
+    uid, admin, status, approved, role: approved ? role : '',
+    npsn: schools.has(npsn) ? npsn : '', schools: [...schools],
+    kelasAmpuan, mataPelajaran,
+  }
+}
+
+function institutionFields(item: unknown): Fields | undefined {
+  if (!item || typeof item !== 'object' || Array.isArray(item)) return undefined
+  const row = item as Fields
+  if (row.data && typeof row.data === 'object' && !Array.isArray(row.data)) return row.data as Fields
+  return row
+}
+
+// Adds schools in the same kecamatan. Call only with a server-side directory.
+export function expandSupervisorSchools(
+  principal: Principal,
+  profile: Fields | undefined,
+  institutions: readonly unknown[],
+): Principal {
+  if (principal.admin || !principal.approved || principal.role !== 'Pengawas') return principal
+  const kecamatan = text(profile?.kecamatan).trim().toLowerCase()
+  if (!kecamatan) return principal
+  const schools = new Set(principal.schools)
+  const excluded = new Set(schoolsOf(profile?.excludedBinaanNpsn))
+  for (const item of institutions) {
+    const data = institutionFields(item)
+    if (!data) continue
+    const row = item as Fields
+    const npsn = school(data.npsn) || school(row.id)
+    const same = text(data.kecamatan).trim().toLowerCase() === kecamatan
+    if (npsn && same && !excluded.has(npsn)) schools.add(npsn)
+  }
+  for (const id of excluded) schools.delete(id)
+  return {
+    ...principal,
+    npsn: schools.has(principal.npsn) ? principal.npsn : '',
+    schools: [...schools],
+  }
 }

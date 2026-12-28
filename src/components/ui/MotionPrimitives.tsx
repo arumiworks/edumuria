@@ -100,7 +100,7 @@ export function NanoVisualStage({
   return (
     <div
       className={cn(
-        'relative overflow-hidden rounded-2xl border border-[var(--color-line)] bg-[#060606]',
+        'relative overflow-hidden rounded-2xl border border-border bg-primary',
         className,
       )}
     >
