@@ -15,7 +15,7 @@ Baca [hasil audit](temuan.md). Pembuatan kartu belum membuktikan pelaksanaan. Mu
 
 Ikuti seluruh [Aturan tetap](../../AGENTS.md#aturan-tetap) sebelum mulai bekerja.
 
-- Cabang `main` saat ini berada pada revisi `3f3a8f1a04bba1139001b14f2a11fd7e5c78743d` (PR [17](https://github.com/arumiworks/edumuria/pull/17)), setelah PR [14](https://github.com/arumiworks/edumuria/pull/14) (`779b1ea`), PR [15](https://github.com/arumiworks/edumuria/pull/15) (`f726848`), dan PR [16](https://github.com/arumiworks/edumuria/pull/16) (`358e6f2`).
+- Cabang `main` saat ini berada pada revisi `f2f1e775ab4ec22b537f1e8206cc1b66799d5e9c` (PR [22](https://github.com/arumiworks/edumuria/pull/22)), setelah PR [18](https://github.com/arumiworks/edumuria/pull/18) (`d1f633e`) dan PR [17](https://github.com/arumiworks/edumuria/pull/17) (`3f3a8f1`).
 - Tidak ada PR S00 yang terbuka saat ini. Mulai pekerjaan S00 berikutnya dari `main` terbaru dan lanjutkan sisa daftar periksa pada [serah terima S00](bukti/S00.md) serta [uji login](bukti/S00-login.md).
 - PRE-03 tetap berstatus Lanjut sampai isi dan pemulihan lengkap. Antrean harian Firestore tetap berjalan sesuai kuota. Pindah penuh ke cloud tidak memberi izin menghapus folder lokal.
 - Sejak S00, simpan bukti tes dan nomor PR dalam laporan sesi. Setelah penggabungan, catat revisi, tautan alur GitHub Actions, dan hasil pemeriksaan Worker pada PR. Jika rilis gagal, tahan kartu berikutnya dan lanjutkan perbaikan dalam sesi yang sama.
