@@ -204,10 +204,15 @@ async function listSchool(db:DB, user:Principal, col:string, q:RecordData, query
 }) {
   if (!q.npsn && user.role === 'Pengawas') {
     if (!user.schools.length) return [] as DbRow[]
+    const readable = user.schools.filter(npsn => canRead(user, npsn))
     const collected: DbRow[] = []
-    for (const npsn of user.schools) {
-      if (!canRead(user, npsn)) continue
-      collected.push(...await db.list(col, { ...query, npsn }))
+    const batchSize = 30
+    for (let offset = 0; offset < readable.length; offset += batchSize) {
+      const batch = readable.slice(offset, offset + batchSize)
+      const rows = batch.length === 1
+        ? await db.list(col, { ...query, npsn: batch[0] })
+        : await db.list(col, { ...query, npsnIn: batch, limit: 1500 })
+      collected.push(...rows)
       if (collected.length >= query.limit) break
     }
     return collected.slice(0, query.limit)
@@ -285,7 +290,38 @@ async function list(db:DB, user:Principal, q:RecordData, legacyUsername: string)
   return ok(rows.filter(r => visible(user,col,r.data,legacyUsername)).map(r => ({id:r.id,data:col === 'users' ? cleanUser(r.data) : r.data})))
 }
 
-async function authorizeChange(user: Principal, input: RecordData, db:DB): Promise<Change | null> {
+async function readExisting(db:DB, collection:string, id:string, cache?: Map<string, DbRow | null>) {
+  const key = collection + '/' + id
+  if (cache?.has(key)) return cache.get(key) ?? null
+  const row = await db.get(collection, id)
+  cache?.set(key, row)
+  return row
+}
+
+async function preloadExisting(db:DB, items: unknown[]) {
+  const cache = new Map<string, DbRow | null>()
+  const grouped = new Map<string, string[]>()
+  let reads = 0
+  for (const item of items) {
+    if (!object(item)) continue
+    const { collection:col, id, op } = item
+    if (typeof col !== 'string' || !validId(id) || op === 'create') continue
+    reads++
+    const ids = grouped.get(col) ?? []
+    if (!ids.includes(id)) ids.push(id)
+    grouped.set(col, ids)
+  }
+  if (reads < 2) return cache
+  for (const [col, ids] of grouped) {
+    const rows = ids.length > 1 && typeof db.getMany === 'function'
+      ? await db.getMany(col, ids)
+      : await Promise.all(ids.map(id => db.get(col, id)))
+    ids.forEach((id, index) => cache.set(col + '/' + id, rows[index] ?? null))
+  }
+  return cache
+}
+
+async function authorizeChange(user: Principal, input: RecordData, db:DB, cache?: Map<string, DbRow | null>): Promise<Change | null> {
   const {collection:col, id, op} = input
   if (typeof col !== 'string' || !validId(id) || typeof op !== 'string' || !ops.includes(op)) return null
   if (!school.has(col) && !central.has(col) && !['users','fcm_tokens',messages].includes(col)) return null
@@ -300,7 +336,7 @@ async function authorizeChange(user: Principal, input: RecordData, db:DB): Promi
   if (!user.admin && col === messages && op !== 'create') return null
   if (!user.admin && school.has(col) && !roles.slice(0,3).includes(user.role)) return null
   if (!user.admin && op === 'create' && !school.has(col) && col !== 'announcements' && col !== messages) return null
-  const old = op === 'create' ? null : await db.get(col,id)
+  const old = op === 'create' ? null : await readExisting(db, col, id, cache)
   if (!old && ['update','delete'].includes(op)) return null
   if (col === 'users') {
     if (user.admin) {
@@ -384,10 +420,11 @@ export async function schoolData(body:unknown, user:Principal, db:DB, profile:Db
   if (body.action === 'list') return list(db,user,body,legacyUsername)
   if (body.action !== 'commit' || !Array.isArray(body.changes) || body.changes.length < 1 || body.changes.length > 500) return bad()
   if (body.changes.length > 2 && !user.admin) return denied()
+  const cache = await preloadExisting(db, body.changes)
   const changes:Change[] = []
   for (const item of body.changes) {
     if (!object(item)) return bad()
-    const change = await authorizeChange(user,item,db)
+    const change = await authorizeChange(user,item,db,cache)
     if (!change) return denied()
     changes.push(change)
   }

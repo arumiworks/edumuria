@@ -17,6 +17,22 @@ export interface Env {
   RELEASE_SHA?: string
 }
 
+const INSTITUTION_PAGE = 1500
+const INSTITUTION_PAGE_CAP = 20
+
+async function listInstitutions(db: ReturnType<typeof firestore>) {
+  const institutions = []
+  let startAfter: string | undefined
+  for (let page = 0; page < INSTITUTION_PAGE_CAP; page++) {
+    const rows = await db.list('institutions', { limit: INSTITUTION_PAGE, order: '__name__', startAfter })
+    institutions.push(...rows)
+    if (rows.length < INSTITUTION_PAGE) return institutions
+    startAfter = rows[rows.length - 1]?.id
+    if (!startAfter) return institutions
+  }
+  return institutions
+}
+
 const app = new Hono<{ Bindings: Env }>()
 app.use('/api/*', async (c,next) => {
   c.header('X-Content-Type-Options','nosniff')
@@ -60,7 +76,7 @@ app.all('/api/*', async c => {
   const kecamatan = typeof profile?.data?.kecamatan === 'string' ? profile.data.kecamatan.trim() : ''
   if (user.approved && user.role === 'Pengawas' && kecamatan) {
     try {
-      const institutions = await db.list('institutions', { limit: 1500 })
+      const institutions = await listInstitutions(db)
       user = expandSupervisorSchools(user, profile?.data, institutions)
     } catch {
       // Keep npsn and binaan scope when the directory cannot be listed.

@@ -10,7 +10,7 @@ Bagian ini berlaku untuk setiap agen. Jangan andalkan percakapan lama.
 
 PRE-03 berstatus Lanjut. Isi dan pemulihan belum lengkap. Antrean harian Firestore tetap berjalan sesuai kuota. Jangan jalankan `pre02:daily` di luar jadwal tanpa izin. Jangan tulis data sekolah.
 
-S00 berstatus Lanjut. Pemilik mengizinkan S00 mulai di cabang sebelum PRE-03 lulus. PR [6](https://github.com/arumiworks/edumuria/pull/6) masuk `main`. Cabang `cursor/s00-lanjut-cabang-8ea5` tidak ada. Cabang kerja saat ini adalah `cursor/s00-sisa-kerja-0d71`. Ambil `main` terbaru. Jika PR S00 masih terbuka, agen berikutnya membaca berkas pada cabang PR itu. Lanjutkan sisa kotak centang pada [serah terima S00](docs/rencana-agen/bukti/S00.md).
+S00 berstatus Lanjut. Pemilik mengizinkan S00 mulai di cabang sebelum PRE-03 lulus. PR [10](https://github.com/arumiworks/edumuria/pull/10) masuk `main` pada revisi `32077705f464faf4176692be9d4660413a1111aa`. Cabang kerja saat ini adalah `cursor/s00-kotak-sisa-0d71`. Ambil `main` terbaru. Jika PR S00 masih terbuka, agen berikutnya membaca berkas pada cabang PR itu. Lanjutkan sisa kotak centang pada [serah terima S00](docs/rencana-agen/bukti/S00.md).
 
 Jangan nyatakan PRE-03 lulus sebelum isi dan pemulihan lengkap. Jangan nyatakan S00 lulus hanya karena merge. Jangan nyatakan S00 lulus sebelum syarat di S00.md terpenuhi. Setelah pekerjaan PR selesai dan CI hijau, gabungkan PR ke `main`. Jangan gabungkan jika CI belum hijau. Merge ke `main` merilis Worker. Jangan tutup akses klien Firestore. Jangan hapus Pages. Jangan mulai S01–S38.
 

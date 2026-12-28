@@ -12,6 +12,8 @@ type Snapshot = { docs: ReturnType<typeof snapshot>[]; empty: boolean }
 type Single = { exists: () => boolean; data: () => DocumentData }
 
 export const db = { api: '/api/data' } as const
+const DATA_CHANNEL = 'edumuria-school-data'
+let dataChannel: BroadcastChannel | undefined
 export const doc = (_client: typeof db, collection: string, id: string): Ref => ({ collection, id })
 export const collection = (_client: typeof db, collection: string): List => ({ collection })
 export const limit = (count: number) => ({ limit: count })
@@ -57,6 +59,28 @@ async function readList(q: List, signal?: AbortSignal): Promise<Snapshot> {
 }
 export const getDocs = (q: List) => readList(q)
 const refreshers = new Set<(changed: Set<string>) => void>()
+
+function ensureDataChannel() {
+  if (dataChannel || typeof BroadcastChannel !== 'function') return
+  dataChannel = new BroadcastChannel(DATA_CHANNEL)
+  dataChannel.addEventListener('message', (event: MessageEvent) => {
+    const collections = event.data?.collections
+    if (!Array.isArray(collections)) return
+    const changed = new Set(collections.filter((item: unknown) => typeof item === 'string'))
+    refreshers.forEach((refresh) => refresh(changed))
+  })
+}
+
+function closeDataChannelIfIdle() {
+  if (refreshers.size > 0 || !dataChannel) return
+  dataChannel.close()
+  dataChannel = undefined
+}
+
+function notifyOtherTabs(changed: Set<string>) {
+  ensureDataChannel()
+  dataChannel?.postMessage({ collections: [...changed] })
+}
 
 // Refresh after writes, on focus and at bounded intervals on visible pages.
 export function onSnapshot(q: Ref, next: (snapshot: Single) => void, fail: (e: Error) => void): Unsubscribe
@@ -104,6 +128,7 @@ export function onSnapshot(q: Ref | List, next: ((s: Single) => void) | ((s: Sna
   const visible = () => { if (!document.hidden) void load(); else clearTimeout(timer) }
   const refresh = (cols: Set<string>) => { if (cols.has(q.collection)) void load() }
   refreshers.add(refresh)
+  ensureDataChannel()
   document.addEventListener('visibilitychange', visible)
   window.addEventListener('online', visible)
   void load()
@@ -112,6 +137,7 @@ export function onSnapshot(q: Ref | List, next: ((s: Single) => void) | ((s: Sna
     clearTimeout(timer)
     controller?.abort()
     refreshers.delete(refresh)
+    closeDataChannelIfIdle()
     document.removeEventListener('visibilitychange', visible)
     window.removeEventListener('online', visible)
   }
@@ -122,6 +148,7 @@ async function write(changes: Change[]) {
   await call({ action: 'commit', changes })
   const changed = new Set(changes.map(item => item.collection))
   refreshers.forEach(f => f(changed))
+  notifyOtherTabs(changed)
 }
 export async function addDoc(q: List, data: DocumentData) {
   const ref = doc(db, q.collection, crypto.randomUUID())

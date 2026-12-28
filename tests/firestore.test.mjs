@@ -50,6 +50,12 @@ test('rejects malformed IDs, incomplete writes and invalid limits before any HTT
   }
   assert.throws(() => firestore('https://example.invalid', 'demo', 'stub'), TypeError)
   await assert.rejects(db.list('students', { limit: 0 }), RangeError)
+  await assert.rejects(db.list('students', { limit: 1501 }), RangeError)
+  await assert.rejects(db.list('institutions', { limit: 5, startAfter: 'bad/path' }), TypeError)
+  await assert.rejects(db.list('students', { limit: 5, npsn: 'A', npsnIn: ['A'] }), TypeError)
+  await assert.rejects(db.list('students', { limit: 5, npsnIn: [] }), RangeError)
+  await assert.rejects(db.list('students', { limit: 5, npsnIn: Array.from({ length: 31 }, (_, i) => 'S' + i) }), RangeError)
+  await assert.rejects(db.getMany('students', ['ok', 'bad/path']), TypeError)
   await assert.rejects(db.commit([
     { op: 'create', collection: 'students', id: 'first', data: {} },
     { op: 'update', collection: 'students', id: 'second', data: { times: [{ $serverTime: true }] } },
@@ -179,6 +185,18 @@ test('does not retry a missing document or a permanent read error', async t => {
   assert.equal(calls.length, 3)
 })
 
+test('list npsnIn reads up to 30 schools in one runQuery', async t => {
+  const calls = http(t, [[]])
+  await db.list('students', { limit: 1500, npsnIn: ['A', 'C'] })
+  assert.equal(calls.length, 1)
+  assert.deepEqual(calls[0].body.structuredQuery.where, {
+    fieldFilter: {
+      field: { fieldPath: 'npsn' }, op: 'IN',
+      value: { arrayValue: { values: [{ stringValue: 'A' }, { stringValue: 'C' }] } },
+    },
+  })
+})
+
 test('list uses one runQuery and keeps the caller limit, including the 1500 directory cap', async t => {
   const calls = http(t, [[], []])
   assert.deepEqual(await db.list('institutions', { limit: 1500 }), [])
@@ -187,6 +205,88 @@ test('list uses one runQuery and keeps the caller limit, including the 1500 dire
   await db.list('students', { npsn: 'A', limit: 500 })
   assert.equal(calls.length, 2)
   assert.equal(calls[1].body.structuredQuery.limit, 500)
+})
+
+test('list without startAfter keeps the previous unordered query', async t => {
+  const calls = http(t, [[]])
+  await db.list('institutions', { limit: 1500 })
+  assert.deepEqual(calls[0].body.structuredQuery, { from: [{ collectionId: 'institutions' }], limit: 1500 })
+})
+
+test('list can order by document name so the first directory page is a stable cursor', async t => {
+  const calls = http(t, [[]])
+  await db.list('institutions', { limit: 1500, order: '__name__' })
+  assert.deepEqual(calls[0].body.structuredQuery, {
+    from: [{ collectionId: 'institutions' }], limit: 1500,
+    orderBy: [{ field: { fieldPath: '__name__' }, direction: 'ASCENDING' }],
+  })
+})
+
+test('list startAfter pages by document name after the last id', async t => {
+  const calls = http(t, [[]])
+  await db.list('institutions', { limit: 1500, startAfter: 'batas-1500' })
+  assert.equal(calls.length, 1)
+  assert.equal(calls[0].body.structuredQuery.orderBy[0].field.fieldPath, '__name__')
+  assert.equal(calls[0].body.structuredQuery.startAt.before, false)
+  assert.equal(
+    calls[0].body.structuredQuery.startAt.values[0].referenceValue,
+    root + '/institutions/batas-1500',
+  )
+})
+
+test('list startAfter with a field order reads the cursor document first', async t => {
+  const cursor = {
+    name: root + '/class_books/sample', updateTime: version,
+    fields: { createdAt: { timestampValue: version } },
+  }
+  const calls = http(t, [cursor, []])
+  await db.list('class_books', { limit: 12, order: 'createdAt', dir: 'desc', startAfter: 'sample' })
+  assert.equal(calls.length, 2)
+  assert.equal(calls[0].method, 'GET')
+  assert.equal(calls[0].endpoint, url + '/class_books/sample')
+  assert.deepEqual(calls[1].body.structuredQuery.orderBy, [
+    { field: { fieldPath: 'createdAt' }, direction: 'DESCENDING' },
+    { field: { fieldPath: '__name__' }, direction: 'DESCENDING' },
+  ])
+  assert.deepEqual(calls[1].body.structuredQuery.startAt, {
+    values: [{ timestampValue: version }, { referenceValue: root + '/class_books/sample' }],
+    before: false,
+  })
+})
+
+test('getMany reads several documents in one batchGet and keeps caller order', async t => {
+  const calls = http(t, [[
+    { missing: root + '/students/hilang' },
+    { found: { ...doc, name: root + '/students/b' } },
+    { found: { ...doc, name: root + '/students/a' } },
+  ]])
+  const rows = await db.getMany('students', ['a', 'hilang', 'b', 'a'])
+  assert.equal(calls.length, 1)
+  assert.equal(calls[0].endpoint, url + ':batchGet')
+  assert.deepEqual(calls[0].body.documents, [
+    root + '/students/a', root + '/students/hilang', root + '/students/b',
+  ])
+  assert.equal(rows[0].id, 'a')
+  assert.equal(rows[1], null)
+  assert.equal(rows[2].id, 'b')
+  assert.equal(rows[3].id, 'a')
+})
+
+test('getMany splits more than 300 ids and retries a temporary batchGet error', async t => {
+  const ids = Array.from({ length: 301 }, (_, index) => 'id-' + index)
+  const first = ids.slice(0, 300).map(id => ({ missing: root + '/students/' + id }))
+  const second = [{ missing: root + '/students/id-300' }]
+  const calls = http(t, [
+    Response.json({ error: { message: 'quota' } }, { status: 429 }),
+    first,
+    second,
+  ])
+  const rows = await db.getMany('students', ids)
+  assert.equal(calls.length, 3)
+  assert.equal(calls[1].body.documents.length, 300)
+  assert.equal(calls[2].body.documents.length, 1)
+  assert.equal(rows.length, 301)
+  assert.equal(rows.every(row => row === null), true)
 })
 
 test('normalizeDatabaseId maps Firestore aliases', () => {

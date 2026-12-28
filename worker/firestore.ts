@@ -9,12 +9,14 @@ export type Change = {
 }
 type Query = {
   npsn?: string
+  npsnIn?: string[]
   dummy?: boolean
   sourceGroup?: string
   parentId?: string
   actorKey?: string
   order?: string
   dir?: 'asc' | 'desc'
+  startAfter?: string
   limit: number
 }
 type Fields = Record<string, Value>
@@ -25,6 +27,7 @@ type Value = {
   doubleValue?: number
   nullValue?: null
   timestampValue?: string
+  referenceValue?: string
   arrayValue?: { values?: Value[] }
   mapValue?: { fields?: Fields }
 }
@@ -151,7 +154,7 @@ export function firestore(project: string, database: string, token: string) {
   const url = 'https://firestore.googleapis.com/v1/' + root.split('/').map(encodeURIComponent).join('/')
   const retryable = new Set([429, 500, 502, 503])
   async function call(path: string, body?: unknown) {
-    const retryReads = body === undefined || path === ':runQuery'
+    const retryReads = body === undefined || path === ':runQuery' || path === ':batchGet'
     const attempts = retryReads ? 4 : 1
     for (let attempt = 1; attempt <= attempts; attempt++) {
       const response = await fetch(url + path, {
@@ -188,12 +191,66 @@ export function firestore(project: string, database: string, token: string) {
       const doc = await call('/' + path) as Document | null
       return doc ? row(doc) : null
     },
+    async getMany(collection: string, ids: string[]): Promise<(DbRow | null)[]> {
+      const collectionId = segment(collection)
+      if (!Array.isArray(ids)) throw new TypeError('Daftar ID tidak valid.')
+      if (!ids.length) return []
+      const unique: string[] = []
+      const seen = new Set<string>()
+      for (const id of ids) {
+        const safe = segment(id)
+        if (!seen.has(safe)) {
+          seen.add(safe)
+          unique.push(safe)
+        }
+      }
+      const found = new Map<string, DbRow>()
+      const chunkSize = 300
+      for (let offset = 0; offset < unique.length; offset += chunkSize) {
+        const chunk = unique.slice(offset, offset + chunkSize)
+        const payload = await call(':batchGet', {
+          documents: chunk.map(id => `${root}/${collectionId}/${id}`),
+        })
+        if (!Array.isArray(payload)) throw new Error('Firestore gagal merespons.')
+        const answered = new Set<string>()
+        for (const item of payload as { found?: Document; missing?: string }[]) {
+          if (item?.found) {
+            const parsed = row(item.found)
+            found.set(parsed.id, parsed)
+            answered.add(parsed.id)
+          } else if (typeof item?.missing === 'string') {
+            answered.add(item.missing.slice(item.missing.lastIndexOf('/') + 1))
+          }
+        }
+        for (const id of chunk) {
+          if (!answered.has(id)) throw new Error('Firestore gagal merespons.')
+        }
+      }
+      return ids.map(id => found.get(id) ?? null)
+    },
     async list(collection: string, query: Query): Promise<DbRow[]> {
-      if (!Number.isSafeInteger(query.limit) || query.limit < 1) throw new RangeError('Batas tidak valid.')
+      if (!Number.isSafeInteger(query.limit) || query.limit < 1 || query.limit > 1500) {
+        throw new RangeError('Batas tidak valid.')
+      }
+      const collectionId = segment(collection)
+      const startAfter = query.startAfter !== undefined ? segment(query.startAfter) : undefined
       const filters = []
+      if (query.npsn !== undefined && query.npsnIn !== undefined) {
+        throw new TypeError('Filter sekolah tidak valid.')
+      }
       if (query.npsn !== undefined) filters.push({ fieldFilter: {
         field: { fieldPath: 'npsn' }, op: 'EQUAL', value: { stringValue: query.npsn },
       } })
+      if (query.npsnIn !== undefined) {
+        if (!Array.isArray(query.npsnIn) || query.npsnIn.length < 1 || query.npsnIn.length > 30) {
+          throw new RangeError('Daftar sekolah tidak valid.')
+        }
+        const schools = query.npsnIn.map(id => segment(id))
+        filters.push({ fieldFilter: {
+          field: { fieldPath: 'npsn' }, op: 'IN',
+          value: { arrayValue: { values: schools.map(id => ({ stringValue: id })) } },
+        } })
+      }
       if (query.dummy !== undefined) filters.push({ fieldFilter: {
         field: { fieldPath: 'isDummy' }, op: 'EQUAL', value: { booleanValue: query.dummy },
       } })
@@ -206,13 +263,36 @@ export function firestore(project: string, database: string, token: string) {
       if (query.actorKey !== undefined) filters.push({ fieldFilter: {
         field: { fieldPath: 'actorKey' }, op: 'EQUAL', value: { stringValue: query.actorKey },
       } })
+      const direction = query.dir === 'desc' ? 'DESCENDING' : 'ASCENDING'
+      const orderName = query.order
+      const orderPath = orderName === '__name__' ? '__name__' : orderName ? field(orderName) : undefined
+      let orderBy: { field: { fieldPath: string }; direction: string }[] | undefined
+      if (orderPath) {
+        orderBy = [{ field: { fieldPath: orderPath }, direction }]
+        if (startAfter && orderPath !== '__name__') {
+          orderBy.push({ field: { fieldPath: '__name__' }, direction })
+        }
+      } else if (startAfter) {
+        orderBy = [{ field: { fieldPath: '__name__' }, direction }]
+      }
+      let startAt: { values: Value[]; before: false } | undefined
+      if (startAfter) {
+        const referenceValue = `${root}/${collectionId}/${startAfter}`
+        if (!orderPath || orderPath === '__name__') {
+          startAt = { values: [{ referenceValue }], before: false }
+        } else {
+          const cursorPath = [collectionId, startAfter].map(encodeURIComponent).join('/')
+          const cursorDoc = await call('/' + cursorPath) as Document | null
+          const cursorValue = cursorDoc?.fields?.[orderName as string]
+          if (!cursorDoc || !cursorValue) throw new TypeError('Kursor tidak valid.')
+          startAt = { values: [cursorValue, { referenceValue }], before: false }
+        }
+      }
       const structuredQuery = {
-        from: [{ collectionId: segment(collection) }], limit: query.limit,
+        from: [{ collectionId }], limit: query.limit,
         where: filters.length > 1 ? { compositeFilter: { op: 'AND', filters } } : filters[0],
-        orderBy: query.order ? [{
-          field: { fieldPath: field(query.order) },
-          direction: query.dir === 'desc' ? 'DESCENDING' : 'ASCENDING',
-        }] : undefined,
+        orderBy,
+        startAt,
       }
       const rows = await call(':runQuery', { structuredQuery }) as { document?: Document }[]
       return rows.flatMap(r => r.document ? [row(r.document)] : [])

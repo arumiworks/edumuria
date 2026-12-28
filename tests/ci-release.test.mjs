@@ -15,7 +15,7 @@ const wranglerToml = read('wrangler.toml')
 
 const PR_EVENT = { event_name: 'pull_request', ref: 'refs/pull/1/merge', sha: 'pr-sha' }
 const MAIN_EVENT = { event_name: 'push', ref: 'refs/heads/main', sha: 'main-sha' }
-const BRANCH_PUSH_EVENT = { event_name: 'push', ref: 'refs/heads/cursor/s00-sisa-kerja-0d71', sha: 'branch-sha' }
+const BRANCH_PUSH_EVENT = { event_name: 'push', ref: 'refs/heads/cursor/s00-kotak-sisa-0d71', sha: 'branch-sha' }
 const DISPATCH_EVENT = { event_name: 'workflow_dispatch', ref: 'refs/heads/main', sha: 'dispatch-sha' }
 const MAIN_ONLY_IF = "github.event_name == 'push' && github.ref == 'refs/heads/main'"
 const VITE_PUBLIC_ENV = [
@@ -276,6 +276,39 @@ test('deploy token checks stay limited to verify and Workers script access', () 
   assert.match(deployWorkflow, /accounts\/\$\{ACCOUNT\}\/workers\/subdomain/)
   assert.match(deployWorkflow, /Workers Scripts Edit/)
   assert.doesNotMatch(deployWorkflow, /pages\/projects/)
+})
+
+test('deploy token review records permission names and never prints token values', () => {
+  const deployText = deployWorkflow.slice(deployWorkflow.indexOf('  deploy-cloudflare:'), deployWorkflow.indexOf('  deploy-firebase-firestore:'))
+  const validateStart = deployText.indexOf('Validate Cloudflare credentials')
+  const validateEnd = deployText.indexOf('Deploy Worker')
+  assert.ok(validateStart >= 0 && validateEnd > validateStart, 'langkah validasi token harus ada')
+  const validateText = deployText.slice(validateStart, validateEnd)
+
+  assert.match(validateText, /Tinjauan izin token menurut nama/)
+  assert.match(validateText, /Workers Scripts Edit/)
+  assert.match(validateText, /Workers Scripts Read/)
+  assert.match(validateText, /Account Settings Read/)
+  assert.match(validateText, /user\/tokens\/\$\{TOKEN_ID\}/)
+  assert.match(validateText, /accounts\/\$\{ACCOUNT\}\/tokens\/\$\{TOKEN_ID\}/)
+  assert.match(validateText, /permission_names=/)
+  assert.match(validateText, /Daftar izin penuh tidak tersedia/)
+  assert.match(validateText, /Nilai token tidak dicetak/)
+  assert.match(validateText, /workers\/subdomain/)
+  assert.match(validateText, /accounts\/\$\{ACCOUNT\}"/)
+
+  assert.doesNotMatch(deployWorkflow, /echo\s+["']?\$\{?TOKEN\b/)
+  assert.doesNotMatch(deployWorkflow, /echo\s+["']?\$\{?CF_TOKEN\b/)
+  assert.doesNotMatch(deployWorkflow, /echo\s+["']?\$\{?CLOUDFLARE_API_TOKEN\b/)
+  assert.doesNotMatch(deployWorkflow, /echo\s+["']?\$\{?ACCOUNT\b/)
+  assert.doesNotMatch(deployWorkflow, /echo\s+["']?\$\{?CF_ACCOUNT\b/)
+  assert.doesNotMatch(deployWorkflow, /echo\s+["']?\$\{?CLOUDFLARE_ACCOUNT_ID\b/)
+  assert.doesNotMatch(deployWorkflow, /console\.log\([^)]*\$\{?TOKEN\b/)
+  assert.doesNotMatch(deployWorkflow, /console\.log\([^)]*\$\{?ACCOUNT\b/)
+  assert.doesNotMatch(validateText, /cat\s+"\$RUNNER_TEMP\/cf_api_token"/)
+  assert.doesNotMatch(validateText, /cat\s+"\$RUNNER_TEMP\/cf-verify-/)
+  assert.doesNotMatch(validateText, /cat\s+"\$RUNNER_TEMP\/cf-token-/)
+  assert.doesNotMatch(validateText, /wrangler\s+(deploy|secret)/)
 })
 
 test('daily reminder does not send messages and PRE-02 sync stays scheduled', () => {

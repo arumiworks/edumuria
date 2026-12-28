@@ -1,6 +1,6 @@
 import { onAuthStateChanged, signOut, type User } from 'firebase/auth'
 import { AnimatePresence, motion } from 'framer-motion'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Toaster, toast } from 'sonner'
 import { AuthView } from './components/AuthView'
 import { CommandPalette } from './components/CommandPalette'
@@ -286,6 +286,7 @@ export default function App() {
   const [commandOpen, setCommandOpen] = useState(false)
 
   const [user, setUser] = useState<User | null>(null)
+  const authUidRef = useRef<string | null>(null)
   const [authReady, setAuthReady] = useState(!isFirebaseConfigured)
   const [publicGuideOpen, setPublicGuideOpen] = useState(false)
 
@@ -416,40 +417,52 @@ export default function App() {
     })
   }, [])
 
+  function clearSchoolRows() {
+    setAllUsers([])
+    setRawStudents([])
+    setRawSchedules([])
+    setRawBookEntries([])
+    setRawAttendance([])
+    setRawJournals([])
+    setRawRpmModules([])
+    setRawQuestions([])
+    setRawGrades([])
+    setRawFormativeGrades([])
+    setRawAnnouncements([])
+    setRawCustomKaldik([])
+    setRawFaceProfiles([])
+    setRawLjkTemplates([])
+    setPushLogs([])
+    setChangelogEntries([])
+    setLoadedUid(null)
+  }
+
+  function clearSchoolSessionState() {
+    setBootstrap(null)
+    setBootstrapReady(false)
+    setBootstrapFailed(false)
+    setProfile(null)
+    setProfileExists(false)
+    setProfileReady(false)
+    clearSchoolRows()
+    setPreviewUserUid(null)
+    setPengawasSchoolFilter('ALL')
+    setSuperAdminSchoolFilter('ALL')
+    setLegacyCoreState({ npsn: '', data: null })
+    setGlobalLegacySummary(null)
+    clearLegacyBundleCaches()
+  }
+
   useEffect(() => {
     if (!isFirebaseConfigured || !auth) return
     return onAuthStateChanged(auth, (currentUser) => {
       setGeminiSession((session) => session?.uid === currentUser?.uid ? session : null)
+      const nextUid = currentUser?.uid ?? null
+      const previousUid = authUidRef.current
+      authUidRef.current = nextUid
       setUser(currentUser)
-      if (!currentUser) {
-        setBootstrap(null)
-        setBootstrapReady(false)
-        setBootstrapFailed(false)
-        setProfile(null)
-        setProfileExists(false)
-        setProfileReady(false)
-        setAllUsers([])
-        setRawStudents([])
-        setRawSchedules([])
-        setRawBookEntries([])
-        setRawAttendance([])
-        setRawJournals([])
-        setRawRpmModules([])
-        setRawQuestions([])
-        setRawGrades([])
-        setRawFormativeGrades([])
-        setRawAnnouncements([])
-        setRawCustomKaldik([])
-        setRawFaceProfiles([])
-        setRawLjkTemplates([])
-        setPushLogs([])
-        setChangelogEntries([])
-        setPreviewUserUid(null)
-        setPengawasSchoolFilter('ALL')
-        setLegacyCoreState({ npsn: '', data: null })
-        setGlobalLegacySummary(null)
-        clearLegacyBundleCaches()
-        setLoadedUid(null)
+      if (previousUid !== nextUid) {
+        clearSchoolSessionState()
       }
       setAuthReady(true)
     })

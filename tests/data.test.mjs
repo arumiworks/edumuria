@@ -28,7 +28,7 @@ const blocked = { ...pending, uid: 'blokir', status: 'rejected' }
 
 function memory(seed = {}) {
   const tables = new Map()
-  const log = { get: [], list: [], commit: [] }
+  const log = { get: [], getMany: [], list: [], commit: [] }
   let clock = 1
   const stamp = () => 'v' + clock++
   for (const [name, docs] of Object.entries(seed)) {
@@ -47,6 +47,14 @@ function memory(seed = {}) {
       const row = col(collection).get(id)
       return row ? { id, data: { ...row.data }, version: row.version } : null
     },
+    async getMany(collection, ids) {
+      log.getMany = log.getMany ?? []
+      log.getMany.push([collection, [...ids]])
+      return ids.map(id => {
+        const row = col(collection).get(id)
+        return row ? { id, data: { ...row.data }, version: row.version } : null
+      })
+    },
     async list(collection, query) {
       log.list.push({ collection, query: { ...query } })
       let rows = [...col(collection).entries()].map(([id, row]) => ({
@@ -54,11 +62,18 @@ function memory(seed = {}) {
       }))
       if (!db.leak) {
         if (query.npsn !== undefined) rows = rows.filter(row => row.data.npsn === query.npsn)
+        if (query.npsnIn !== undefined) rows = rows.filter(row => query.npsnIn.includes(row.data.npsn))
         if (query.dummy !== undefined) rows = rows.filter(row => row.data.isDummy === query.dummy)
       }
       if (query.order) {
         rows.sort((a, b) => String(a.data[query.order] ?? '').localeCompare(String(b.data[query.order] ?? '')))
         if (query.dir === 'desc') rows.reverse()
+      } else {
+        rows.sort((a, b) => a.id.localeCompare(b.id))
+      }
+      if (query.startAfter) {
+        const index = rows.findIndex(row => row.id === query.startAfter)
+        rows = index >= 0 ? rows.slice(index + 1) : rows
       }
       return rows.slice(0, query.limit)
     },
@@ -317,7 +332,7 @@ test('supervisor lists assigned schools, skips exclusions, and cannot read faces
   const listed = await call(db, supervisor, { action: 'list', collection: 'students' })
   assert.equal(listed.status, 200)
   assert.deepEqual(listed.json.rows.map(row => row.id).sort(), ['siswa-a', 'siswa-a5', 'siswa-c', 'siswa-dummy'])
-  assert.deepEqual(db.log.list.map(item => item.query.npsn), ['A', 'C'])
+  assert.deepEqual(db.log.list.map(item => item.query.npsnIn), [['A', 'C']])
   assert.equal((await call(db, supervisor, { action: 'list', collection: 'students', npsn: 'B' })).status, 403)
   assert.deepEqual((await call(db, supervisor, { action: 'list', collection: 'student_faces' })).json.rows, [])
   assert.deepEqual((await call(db, supervisor, { action: 'list', collection: 'class_books' })).json.rows, [])
@@ -603,7 +618,7 @@ test('supervisor without npsn lists every school in user.schools and stays isola
   const listed = await call(db, noHome, { action: 'list', collection: 'students' })
   assert.equal(listed.status, 200)
   assert.deepEqual(listed.json.rows.map(row => row.id).sort(), ['siswa-a', 'siswa-a5', 'siswa-c', 'siswa-dummy'])
-  assert.deepEqual(db.log.list.map(item => item.query.npsn), ['A', 'C'])
+  assert.deepEqual(db.log.list.map(item => item.query.npsnIn), [['A', 'C']])
   assert.equal((await call(db, noHome, { action: 'list', collection: 'students', npsn: 'B' })).status, 403)
   const messages = await call(db, noHome, { action: 'list', collection: 'admin_messages' })
   assert.deepEqual(messages.json.rows.map(row => row.id).sort(), ['pesan-a', 'pesan-c'])
@@ -674,7 +689,7 @@ test('blocked and missing accounts see bootstrap uid without email; missing boot
   assert.equal(teacherWrite.status, 403)
 })
 
-test('non-admin commit of three writes is denied; update authorization costs one get per document', async () => {
+test('non-admin commit of three writes is denied; update authorization batches existing documents', async () => {
   const db = memory(students)
   const tooMany = await call(db, teacherA, { action: 'commit', changes: [
     { collection: 'students', id: 'siswa-a', op: 'update', data: { nama: '1' } },
@@ -683,25 +698,89 @@ test('non-admin commit of three writes is denied; update authorization costs one
   ] })
   assert.equal(tooMany.status, 403)
   db.log.get.length = 0
+  db.log.getMany.length = 0
   const two = await call(db, teacherA, { action: 'commit', changes: [
     { collection: 'students', id: 'siswa-a', op: 'update', data: { nama: '1' } },
     { collection: 'students', id: 'siswa-a5', op: 'update', data: { nama: '2' } },
   ] })
   assert.equal(two.status, 200)
-  assert.equal(db.log.get.length, 2)
+  assert.equal(db.log.get.length, 0)
+  assert.deepEqual(db.log.getMany, [['students', ['siswa-a', 'siswa-a5']]])
   assert.equal(db.log.commit.length, 1)
   db.log.get.length = 0
+  db.log.getMany.length = 0
   const created = await call(db, teacherA, { action: 'commit', changes: [{
     collection: 'students', id: 'tanpa-get', op: 'create', data: { npsn: 'A', nama: 'Baru' },
   }] })
   assert.equal(created.status, 200)
   assert.equal(db.log.get.length, 0)
-  db.log.get.length = 0
+  assert.equal(db.log.getMany.length, 0)
+  db.log.getMany.length = 0
   const adminUpdates = await call(db, admin, { action: 'commit', changes: [
     { collection: 'students', id: 'siswa-a', op: 'update', data: { nama: 'A1' } },
     { collection: 'students', id: 'siswa-a5', op: 'update', data: { nama: 'A2' } },
     { collection: 'students', id: 'siswa-b', op: 'update', data: { nama: 'B1' } },
   ] })
   assert.equal(adminUpdates.status, 200)
-  assert.equal(db.log.get.length, 3)
+  assert.deepEqual(db.log.getMany, [['students', ['siswa-a', 'siswa-a5', 'siswa-b']]])
+})
+
+test('repeated updates of the same document read it once and still enforce school scope', async () => {
+  const db = memory(students)
+  db.log.get.length = 0
+  db.log.getMany.length = 0
+  await assert.rejects(schoolData({
+    action: 'commit',
+    changes: [
+      { collection: 'students', id: 'siswa-a', op: 'update', data: { nama: 'Satu' } },
+      { collection: 'students', id: 'siswa-a', op: 'update', data: { nama: 'Dua' } },
+    ],
+  }, teacherA, db, null, null), error => error instanceof ConflictError)
+  assert.equal(db.log.get.length, 1)
+  assert.equal(db.log.getMany.length, 0)
+  db.log.get.length = 0
+  db.log.getMany.length = 0
+  const mixed = await call(db, teacherA, { action: 'commit', changes: [
+    { collection: 'students', id: 'siswa-a', op: 'update', data: { nama: 'A' } },
+    { collection: 'students', id: 'siswa-b', op: 'update', data: { nama: 'B' } },
+  ] })
+  assert.equal(mixed.status, 403)
+  assert.deepEqual(db.log.getMany, [['students', ['siswa-a', 'siswa-b']]])
+  assert.equal(db.snapshot('students')['siswa-b'].nama, 'Siswa B')
+})
+
+test('supervisor lists many schools in batches of 30 to stay under Worker subrequests', async () => {
+  const seed = { students: {} }
+  const schools = []
+  for (let index = 0; index < 40; index++) {
+    const npsn = 'S' + String(index).padStart(2, '0')
+    schools.push(npsn)
+    seed.students['siswa-' + npsn] = { npsn, nama: 'Siswa ' + npsn, kelas: 'Kelas 4A' }
+  }
+  const db = memory(seed)
+  const many = { ...supervisor, npsn: schools[0], schools }
+  const listed = await call(db, many, { action: 'list', collection: 'students', limit: 1500 })
+  assert.equal(listed.status, 200)
+  assert.equal(listed.json.rows.length, 40)
+  assert.equal(db.log.list.length, 2)
+  assert.equal(db.log.list[0].query.npsnIn.length, 30)
+  assert.equal(db.log.list[1].query.npsnIn.length, 10)
+  assert.equal(listed.json.rows.some(row => row.data.npsn === 'S39'), true)
+})
+
+test('admin can authorize 500 updates with one getMany per collection', async () => {
+  const seed = { students: {} }
+  const changes = []
+  for (let index = 0; index < 500; index++) {
+    const id = 'baris-' + index
+    seed.students[id] = { npsn: 'A', nama: 'Awal' }
+    changes.push({ collection: 'students', id, op: 'update', data: { nama: 'Baru' } })
+  }
+  const db = memory(seed)
+  const saved = await call(db, admin, { action: 'commit', changes })
+  assert.equal(saved.status, 200)
+  assert.equal(db.log.get.length, 0)
+  assert.equal(db.log.getMany.length, 1)
+  assert.equal(db.log.getMany[0][1].length, 500)
+  assert.equal(db.log.commit[0].length, 500)
 })
