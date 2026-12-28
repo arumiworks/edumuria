@@ -36,15 +36,15 @@ Pada proses mesin ini, nama `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, dan
 
 ## Worker, Pages, pengingat dan Gemini
 
-Desain Worker memakai binding `EDUMURIA_BUCKET` dan `NOTICE_LIMIT`. Kode membaca `RELEASE_SHA`, tetapi `wrangler.toml` belum memasang nama itu. Izin runtime, akses layanan, dan pemasangan rahasia Worker menjadi tugas S00.
+Desain Worker memakai binding `EDUMURIA_BUCKET` dan `NOTICE_LIMIT`. Kode membaca `RELEASE_SHA`. `wrangler.toml` tidak memasang nama itu. Setelah merge PR 4, CI rilis memasang `RELEASE_SHA` lewat `--var`. Health produksi mengembalikan revisi `7049645`.
 
 `CLOUDFLARE_PAGES_PROJECT` masih menjadi cadangan nama Worker. Folder `functions/api/` masih ada.
 
-Pengingat harian di `main` melewati kiriman karena `EDUMURIA_SITE_URL` dan `CRON_PUSH_SECRET` kosong. Tahan pengingat sampai S35. Jadwalkan `VITE_FIREBASE_VAPID_KEY` pada S35.
+Alur pengingat harian di `main` tidak punya jadwal. Job itu hanya menulis bahwa pengingat nonaktif sampai S35. Kiriman terakhir yang terjadwal, run `52195894184` pada 28 Desember 2026 pukul 07:34 WIB, melewati kiriman karena `SITE_URL` dan `CRON_SECRET` kosong. Itu catatan historis. Jangan mengaktifkan `EDUMURIA_SITE_URL` untuk mengirim pengingat. Tahan pengingat sampai S35. Jadwalkan `VITE_FIREBASE_VAPID_KEY` pada S35.
 
 Kunci Gemini tinggal di memori tab. Keluar akun menghapus kunci. Profil selalu mengosongkan `geminiApiKey`. Tidak ada kunci bersama di Worker.
 
-Alur PRE-02 harian ada di SHA kontrak. Alur itu belum ada di `main`, jadi GitHub belum menjalankannya.
+Alur PRE-02 harian ada di `main` setelah PR 4. GitHub Actions mencatat 0 run alur itu pada 28 Desember 2026 sekitar 14:15 WIB.
 
 C1 membandingkan SHA `main`, cabang kerja, dan kontrak. Hasil Lulus. S00 harus menjaga tiga hasil `main`.
 

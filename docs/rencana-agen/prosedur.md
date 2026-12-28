@@ -4,7 +4,7 @@
 
 ## Aturan khusus PRE dan S00
 
-Ikuti [status](status.md) dan [temuan awal](temuan.md). Sebelum S00 digabung, gunakan `codex/edumuria-cloud-ready` untuk integrasi. Mulai tiap sesi dari revisi terbaru cabang ini. Perintah memulai dari main dan langkah PR rutin di bawah berlaku untuk S01–S38. Untuk rilis S00, ikuti [serah terima](bukti/S00.md).
+Ikuti [status](status.md) dan [temuan awal](temuan.md). Mulai tiap sesi dari `main` terbaru. PR 4 masuk `main`. Jangan memakai cabang `codex/edumuria-cloud-ready`. PRE-03 masih Lanjut. S00 masih Terblokir sampai PRE-03 lulus. Perintah memulai dari main dan langkah PR rutin di bawah berlaku untuk S01–S38. Untuk sisa S00, ikuti [serah terima](bukti/S00.md). Jangan mulai S01–S38.
 
 1. Jalankan `npm run plan -- PRE-01` dengan ID yang dipilih. Jika prasyarat belum lulus, kembali ke prasyarat paling awal yang terbuka. Jika perlu membuka kembali sesi, ubah status sesi yang bergantung padanya menjadi Terblokir. Pertahankan laporan terdahulu.
 2. Pisahkan jalur LOKAL dan CLOUD sesuai kartu. Untuk PRE-01, A dan B hanya membaca kode atau dokumentasi yang diizinkan. Untuk PRE-02, integrator mengikuti [kontrak migrasi seluruh data](migrasi-data.md). Pisahkan inventaris, simulasi dan penerapan nyata berizin khusus. Subagen menerima hasil agregat dan contoh rekaan. Berikan permintaan pengukuran ke integrator tanpa membuka rekaman individual. PRE-03 berjalan sepenuhnya di Codex Cloud.
