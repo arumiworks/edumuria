@@ -152,7 +152,7 @@ jobs:
               if (val) {
                 out[name] = val;
               } else {
-                console.error(`Melewati secret ${name} karena nilainya kosong.`);
+                console.error("Melewati secret " + name + " karena nilainya kosong.");
               }
             }
             fs.writeFileSync(process.argv[1], JSON.stringify(out), { mode: 0o600 });
