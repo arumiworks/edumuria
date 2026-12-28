@@ -68,7 +68,7 @@ Alur sinkron harian ada di `main`. Pemilik operasi PRE-02. Biarkan jadwal harian
 
 `wrangler.toml` tidak memuat `RELEASE_SHA`. CI rilis memasang nama itu lewat `--var`. Health produksi mengembalikan revisi `7049645`.
 
-Folder `functions/api/` dan nama `CLOUDFLARE_PAGES_PROJECT` masih ada. Pemilik S00. Tinjau peninggalan Pages. Jangan hapus proyek Pages tanpa izin.
+Folder `functions/api/` dan nama `CLOUDFLARE_PAGES_PROJECT` masih ada. Pemilik S00. Tinjau peninggalan Pages. Proyek Pages `edumuria` tidak ada. Pemilik menghapusnya lewat web. Jangan buat ulang Pages.
 
 Pengingat harian dan `VITE_FIREBASE_VAPID_KEY` tetap ditahan. Pemilik S35.
 
@@ -86,6 +86,6 @@ Untuk membatalkan, hapus bukti PRE-03 dan tes `tests/PRE-03/`.
 
 Jangan ubah data sekolah.
 
-PRE-03 tetap Lanjut. S00 boleh mulai di cabang. Jangan nyatakan S00 lulus. Jangan tutup akses klien Firestore. Jangan hapus Pages. PR 4 masuk `main`. Jangan mulai S01.
+PRE-03 tetap Lanjut. S00 boleh mulai di cabang. Jangan nyatakan S00 lulus. Jangan tutup akses klien Firestore. Proyek Pages `edumuria` tidak ada. Jangan buat ulang Pages. PR 4 masuk `main`. Jangan mulai S01.
 
 Percakapan baru: ulangi pembacaan cloud PRE-03-A. Jika data cloud lengkap dan selisih terbuka nol atau terjelaskan, tandai PRE-03 Lulus. Jika PR S00 masih terbuka, lanjutkan S00 dari cabang PR itu. S00 tetap di cabang sampai PRE-03 lulus dan tes wajib hijau.
