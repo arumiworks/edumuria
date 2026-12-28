@@ -14,6 +14,8 @@ S00 berstatus Lanjut. Pemilik mengizinkan S00 mulai di cabang sebelum PRE-03 lul
 
 Jangan nyatakan PRE-03 lulus sebelum isi dan pemulihan lengkap. Jangan nyatakan S00 lulus sebelum PRE-03 lulus dan tes wajib hijau. Jangan gabungkan S00 ke `main` sebelum syarat itu. Merge ke `main` merilis Worker. Jangan tutup akses klien Firestore. Jangan hapus Pages. Jangan mulai S01–S38.
 
-Kerjakan satu sesi per percakapan. Gunakan tiga subagen paralel dengan hak edit terpisah dan satu integrator. Gunakan [simple-indonesia](.agents/skills/simple-indonesia/SKILL.md). Batasi konteks gabungan di bawah 400.000 token. Simpan hasil dan pekerjaan tersisa di repo.
+Kerjakan satu sesi per percakapan. Gunakan tiga subagen paralel dengan hak edit terpisah dan satu integrator. Gunakan [simple-indonesia](.agents/skills/simple-indonesia/SKILL.md). Jika Anda membangun atau merapikan antarmuka, gunakan [deslop-ui](.agents/skills/deslop-ui/SKILL.md). Batasi konteks gabungan di bawah 400.000 token. Simpan hasil dan pekerjaan tersisa di repo.
+
+Jangan buat tangkapan layar atau video pada pekerjaan apa pun di repo ini. Jangan buat pratinjau layar, preview deploy, atau preview desain. Agen tetap boleh merapikan tampilan di kode.
 
 Hanya pekerjaan LOKAL pada PRE-01 dan PRE-02 yang memerlukan sumber pembanding asal. Gunakan hasil agregat tanpa identitas. Sejak PRE-03, gunakan salinan GitHub bersih dan layanan yang diizinkan. Jangan melihat ulang visibilitas GitHub, menyalin data siswa ke repo, menampilkan nilai secret atau menjalankan skrip migrasi lama. Kartu tugas tidak memberi izin mengubah data produksi.
