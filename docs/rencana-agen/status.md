@@ -1,6 +1,6 @@
 # Status pelaksanaan
 
-[Daftar sesi](README.md) · [Templat bukti](bukti/README.md)
+[Daftar sesi](README.md) · [Templat bukti](bukti/README.md) · [Aturan tetap](../../AGENTS.md#aturan-tetap)
 
 Baca [hasil audit](temuan.md). Pembuatan kartu belum membuktikan pelaksanaan. Mulai dari sesi pertama yang siap. Jika ada pekerjaan LOKAL yang belum tuntas, catat sumber dan penanggung jawab tanpa identitas.
 
@@ -13,13 +13,14 @@ Baca [hasil audit](temuan.md). Pembuatan kartu belum membuktikan pelaksanaan. Mu
 
 ## Kondisi untuk agen berikutnya
 
-PRE-03 masih Lanjut sampai isi dan pemulihan lengkap. Antrean harian Firestore tetap berjalan sesuai kuota. Jangan jalankan pengisian di luar jadwal tanpa izin.
+Ikuti seluruh [Aturan tetap](../../AGENTS.md#aturan-tetap) sebelum mulai bekerja.
 
-S00 boleh dikerjakan di cabang. PR [13](https://github.com/arumiworks/edumuria/pull/13) masuk `main` pada revisi `0ec1231b35b8dfb1b50c957dda0bcbaa8ce5749d`. Cabang saat ini adalah `cursor/s00-login-produksi-eaef`. Jika PR S00 masih terbuka, lanjutkan dari cabang itu. Lanjutkan sisa pekerjaan pada [serah terima S00](bukti/S00.md) dan [uji login](bukti/S00-login.md). Jangan nyatakan S00 lulus hanya karena merge. Setelah pekerjaan PR selesai dan CI hijau, gabungkan PR ke `main`. Jangan gabungkan jika CI belum hijau. Merge merilis Worker. Jangan tutup akses klien Firestore. Proyek Pages `edumuria` tidak ada. Pemilik menghapusnya lewat web. Jangan buat ulang Pages. Jangan hapus Worker. Jangan mulai S01–S38. Pindah penuh ke cloud tidak memberi izin menghapus folder lokal.
+- Cabang `main` saat ini berada pada revisi `3f3a8f1a04bba1139001b14f2a11fd7e5c78743d` (PR [17](https://github.com/arumiworks/edumuria/pull/17)), setelah PR [14](https://github.com/arumiworks/edumuria/pull/14) (`779b1ea`), PR [15](https://github.com/arumiworks/edumuria/pull/15) (`f726848`), dan PR [16](https://github.com/arumiworks/edumuria/pull/16) (`358e6f2`).
+- Tidak ada PR S00 yang terbuka saat ini. Mulai pekerjaan S00 berikutnya dari `main` terbaru dan lanjutkan sisa daftar periksa pada [serah terima S00](bukti/S00.md) serta [uji login](bukti/S00-login.md).
+- PRE-03 tetap berstatus Lanjut sampai isi dan pemulihan lengkap. Antrean harian Firestore tetap berjalan sesuai kuota. Pindah penuh ke cloud tidak memberi izin menghapus folder lokal.
+- Sejak S00, simpan bukti tes dan nomor PR dalam laporan sesi. Setelah penggabungan, catat revisi, tautan alur GitHub Actions, dan hasil pemeriksaan Worker pada PR. Jika rilis gagal, tahan kartu berikutnya dan lanjutkan perbaikan dalam sesi yang sama.
 
-Sejak S00, simpan bukti tes dan nomor PR dalam laporan sesi. Setelah penggabungan, catat revisi, tautan alur GitHub Actions dan hasil pemeriksaan Worker pada PR. Jika rilis gagal, tahan kartu berikutnya dan lanjutkan perbaikan dalam sesi yang sama.
-
-Implementasi S01 sampai S38 belum dimulai. Pilih sesi pertama yang siap. Integrator memperbarui tabel setelah memeriksa prasyarat dan bukti. Status yang tersedia meliputi Menunggu, Siap, Berjalan, Lanjut, Terblokir dan Lulus. Tautkan bukti hanya setelah berkas dibuat.
+Implementasi S01 sampai S38 belum dimulai. Integrator memperbarui tabel setelah memastikan prasyarat dan bukti. Status yang tersedia meliputi Menunggu, Siap, Berjalan, Lanjut, Terblokir, dan Lulus. Tautkan bukti hanya setelah berkas dibuat.
 
 | Sesi | Pekerjaan | Status | Bukti atau hambatan |
 |---|---|---|---|
