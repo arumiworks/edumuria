@@ -9,7 +9,7 @@ Baca [hasil audit](temuan.md). Pembuatan kartu belum membuktikan pelaksanaan. Mu
 | [PRE-01](sesi/PRE-01.md) | Kelengkapan spesifikasi | Lulus | [Bukti PRE-01](bukti/PRE-01.md) dan [spesifikasi cloud](spesifikasi/README.md). 179 butir dan 23 rincian |
 | [PRE-02](sesi/PRE-02.md) | Rekonsiliasi data | Lulus | [Bukti PRE-02](bukti/PRE-02.md) dan [prosedur cloud harian](prosedur-migrasi-harian.md). 132.383 dokumen terverifikasi 100% di staging R2, 19.600 di Firestore, sisa 112.783 diumpankan harian via GitHub Actions tanpa lokal |
 | [PRE-03](sesi/PRE-03.md) | Kemandirian cloud | Lanjut | [Bukti PRE-03](bukti/PRE-03.md). Build mandiri lulus. Pembacaan nyata Firestore dan R2 tertunda karena kredensial baca tidak ada |
-| [S00](bukti/S00.md) | Migrasi Workers dan Hono | Terblokir | Pekerjaan tersimpan. Lanjutkan setelah PRE-03 lulus |
+| [S00](bukti/S00.md) | Migrasi Workers dan Hono | Terblokir | [Serah terima S00](bukti/S00.md). Pekerjaan tersimpan di [PR 4](https://github.com/arumiworks/edumuria/pull/4). Lanjutkan setelah PRE-03 lulus |
 
 Selama PRE, catat revisi cabang kerja tanpa PR. Saat PRE-03 lulus, ubah S00 menjadi Lanjut dan ikuti [kontrak cloud](cloud.md). Pindah penuh ke cloud tidak memberi izin menghapus folder lokal.
 

@@ -80,7 +80,7 @@ Build dan tes tidak menjalankannya.
 
 Tidak ada perubahan jarak jauh pada layanan.
 
-Tidak ada PR pada tahap PRE ini.
+PRE-03 sendiri tidak membuka PR. Setelah status Lanjut, koordinator membuka PR gerbang agar pekerjaan tersimpan. Jangan gabungkan PR itu.
 
 Untuk membatalkan, hapus bukti PRE-03 dan tes `tests/PRE-03/`.
 
