@@ -53,11 +53,12 @@ export function ArsipSekolahModule({
     data: SchoolLegacyArchiveBundle | null
   }>({ npsn: '', data: null })
 
+  const canReadArchive = isSuperAdmin || profile.role === 'Kepala Sekolah'
   const loading = Boolean(targetNpsn) && archiveState.npsn !== targetNpsn
   const archive = archiveState.npsn === targetNpsn ? archiveState.data : null
 
   useEffect(() => {
-    if (!targetNpsn || (!isSuperAdmin && profile.role !== 'Kepala Sekolah')) return
+    if (!targetNpsn || !canReadArchive) return
     let active = true
     fetchSchoolLegacyArchive(targetNpsn)
       .then((res) => {
@@ -72,7 +73,7 @@ export function ArsipSekolahModule({
     return () => {
       active = false
     }
-  }, [targetNpsn, isSuperAdmin, profile.role])
+  }, [targetNpsn, canReadArchive])
 
   const filteredPengesahan = useMemo(() => {
     const list = archive?.pengesahanDokumen ?? []
@@ -172,6 +173,17 @@ export function ArsipSekolahModule({
       icon: Mail,
     },
   ]
+
+  if (!canReadArchive) {
+    return (
+      <div className="rounded-2xl border border-dashed border-[var(--color-line)] bg-[var(--color-surface)] p-8 text-center">
+        <p className="text-sm font-semibold text-[var(--color-ink)]">Akses arsip dibatasi</p>
+        <p className="mt-1 text-xs text-[var(--color-ink-muted)]">
+          Arsip sekolah hanya terbuka untuk Kepala Sekolah dan Super Admin.
+        </p>
+      </div>
+    )
+  }
 
   return (
     <div className="space-y-5 animate-fade-in">

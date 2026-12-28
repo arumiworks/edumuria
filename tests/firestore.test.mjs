@@ -164,6 +164,31 @@ test('stops retrying GET and runQuery after three extra attempts', async t => {
   assert.equal(calls.length, 8)
 })
 
+test('does not retry a missing document or a permanent read error', async t => {
+  const calls = http(t, [
+    new Response(null, { status: 404 }),
+    Response.json({ error: { message: 'bad' } }, { status: 400 }),
+    Response.json({ error: { message: 'quota' } }, { status: 429 }),
+  ])
+  assert.equal(await db.get('students', 'hilang'), null)
+  assert.equal(calls.length, 1)
+  await assert.rejects(db.get('students', 'rusak'), /Firestore gagal/)
+  assert.equal(calls.length, 2)
+  await assert.rejects(db.commit([{ op: 'delete', collection: 'students', id: 'x', version }]),
+    /Firestore gagal/)
+  assert.equal(calls.length, 3)
+})
+
+test('list uses one runQuery and keeps the caller limit, including the 1500 directory cap', async t => {
+  const calls = http(t, [[], []])
+  assert.deepEqual(await db.list('institutions', { limit: 1500 }), [])
+  assert.equal(calls.length, 1)
+  assert.equal(calls[0].body.structuredQuery.limit, 1500)
+  await db.list('students', { npsn: 'A', limit: 500 })
+  assert.equal(calls.length, 2)
+  assert.equal(calls[1].body.structuredQuery.limit, 500)
+})
+
 test('normalizeDatabaseId maps Firestore aliases', () => {
   assert.equal(normalizeDatabaseId('default'), 'default') // pragma: allowlist secret
   assert.equal(normalizeDatabaseId('Default'), 'default') // pragma: allowlist secret
