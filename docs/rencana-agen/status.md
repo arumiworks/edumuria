@@ -11,7 +11,7 @@ Baca [hasil audit](temuan.md). Pembuatan kartu belum membuktikan pelaksanaan. Mu
 | [PRE-03](sesi/PRE-03.md) | Kemandirian cloud | Lanjut | [Bukti PRE-03](bukti/PRE-03.md). Build mandiri lulus. Pembacaan nyata Firestore dan R2 tertunda karena kredensial baca tidak ada |
 | [S00](bukti/S00.md) | Migrasi Workers dan Hono | Terblokir | [Serah terima S00](bukti/S00.md). [PR 4](https://github.com/arumiworks/edumuria/pull/4) masuk `main` `7049645`. Worker produksi aktif. S00 tetap Terblokir sampai PRE-03 lulus |
 
-PRE-03 masih Lanjut. S00 masih Terblokir. Saat PRE-03 lulus, ubah S00 menjadi Lanjut dan ikuti [kontrak cloud](cloud.md). Pindah penuh ke cloud tidak memberi izin menghapus folder lokal. Jangan mulai S01–S38.
+PRE-03 masih Lanjut. S00 masih Terblokir. Jangan mulai S00. Saat PRE-03 lulus, ubah S00 menjadi Lanjut dan ikuti [kontrak cloud](cloud.md). Pindah penuh ke cloud tidak memberi izin menghapus folder lokal. Jangan mulai S01–S38.
 
 Sejak S00, simpan bukti tes dan nomor PR dalam laporan sesi. Setelah penggabungan, catat revisi, tautan alur GitHub Actions dan hasil pemeriksaan Worker pada PR. Jika rilis gagal, tahan kartu berikutnya dan lanjutkan perbaikan dalam sesi yang sama.
 

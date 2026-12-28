@@ -17,7 +17,7 @@ Buka [spesifikasi PRE-01](spesifikasi/README.md) untuk 18 rincian dan lima temua
 
 ## Perintah pembuka untuk PRE
 
-Mulai dari `main` terbaru. Jangan memakai cabang `codex/edumuria-cloud-ready`. Ganti ID sesuai status. PRE-03 masih Lanjut. S00 masih Terblokir. Jangan mulai S01–S38.
+Mulai dari `main` terbaru. Cabang kerja lama sudah dihapus. Ganti ID sesuai status. PRE-03 masih Lanjut. S00 masih Terblokir. Jangan mulai S00. Jangan mulai S01–S38.
 
 ```text
 Kerjakan EduMuria PRE-01 saja. Baca AGENTS.md, status, prosedur dan temuan di docs/rencana-agen. Jalankan npm run plan -- PRE-01. Pastikan prasyarat lulus. Sebagai integrator, bagi A, B, C ke tiga subagen paralel dengan konteks baru sesuai hak edit dan batas LOKAL atau CLOUD. Batasi total tim di bawah 400.000 token. Gunakan data rekaan untuk uji. Jangan memindahkan data nyata atas dasar kartu tugas. Catat bukti agregat, hambatan dan sisa ketergantungan lokal. Perbarui status, periksa dokumen dan simpan ke cabang kerja. Jangan membuka PR, menggabungkan, merilis atau menghapus sumber. Berhenti setelah satu sesi.

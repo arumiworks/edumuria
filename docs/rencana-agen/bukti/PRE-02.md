@@ -2,7 +2,7 @@
 
 [Kartu PRE-02](../sesi/PRE-02.md) · [Status](../status.md) · [Kontrak migrasi](../migrasi-data.md) · [Prosedur sinkronisasi cloud harian](../prosedur-migrasi-harian.md)
 
-27 Desember 2026 · **Lulus** pada cabang `codex/edumuria-cloud-ready` (revisi awal `4664863`). Seluruh kebutuhan data sumber lokal telah terpetakan, dicadangkan, disaring dari kredensial, diunggah penuh ke cloud, serta diverifikasi unduh balik SHA-256 100 persen sehingga menyisakan **nol ketergantungan pada komputer asal**. Firestore `edumuriaapp` (`default`) ditetapkan sebagai satu-satunya basis data terstruktur aplikasi, dengan 19.600 dokumen baru sudah tertulis pada siklus pertama dan 112.783 dokumen sisanya berada dalam antrean staging privat R2 `edumuria-assets/pre02_staging/v1/` yang diumpankan otomatis setiap hari ke Firestore oleh GitHub Actions. `PRE-03` kini berstatus **Siap** untuk dijalankan sepenuhnya di Codex Cloud.
+27 Desember 2026 · **Lulus** pada revisi awal `4664863`. Seluruh kebutuhan data sumber lokal telah terpetakan, dicadangkan, disaring dari kredensial, diunggah penuh ke cloud, serta diverifikasi unduh balik SHA-256 100 persen sehingga menyisakan **nol ketergantungan pada komputer asal**. Firestore pada proyek dan basis data yang ditetapkan menjadi satu-satunya basis data terstruktur aplikasi, dengan 19.600 dokumen baru sudah tertulis pada siklus pertama dan 112.783 dokumen sisanya berada dalam antrean staging privat R2 `edumuria-assets/pre02_staging/v1/` yang diumpankan otomatis setiap hari ke Firestore oleh GitHub Actions. `PRE-03` kini berstatus **Siap** untuk dijalankan sepenuhnya di Codex Cloud.
 
 ## Keputusan wawancara pemilik
 
@@ -10,7 +10,7 @@
 2. **Perlindungan koleksi privat sebelum S00**: Seluruh rekaman sumber lengkap, kolom pribadi terpisah, riwayat koreksi, rincian aktivitas, serta antrean tinjauan masuk ke tujuh koleksi privat `pre02_*` yang otomatis tertutup aturan tolak bawaan pada `firestore.rules` bagi SDK klien langsung dan hanya dilayani baca saja lewat Hono `/api/data` sesuai peran serta `npsn`. Seluruh 18 koleksi operasional aktif (18.513 dokumen) dipertahankan utuh sampai akses SDK klien ditutup penuh pada S00.
 3. **Satu metadata RPM tanpa berkas fisik di sumber asal**: Setelah seluruh salinan lokal dan R2 memastikan berkas fisik memang tidak ada di sumber asal, metadata aslinya dimigrasikan utuh dengan penanda `hilang_di_sumber_asal` dan `contentAvailable: false` tanpa isi rekaan di produksi, sedangkan [mockup-rpm.md](../../../tests/PRE-02/b/mockup-rpm.md) tetap disimpan khusus di folder uji.
 4. **Rekaman sumber ambigu atau berkonflik**: Seluruh 95 baris siswa bernama satu huruf, 16 profil historis tanpa pasangan pasti, 1 pasangan profil berbeda instansi, 8 revisi RPM berselisih hash, dan 375 selisih entri indeks dimigrasikan 100 persen beserta penanda tinjauan di `pre02_review_queue` tanpa mengarang nama, tanpa menggabungkan paksa, dan tanpa mengaktifkan akun lama.
-5. **Kemandirian penuh sesi cloud berikutnya**: Setelah staging R2 terverifikasi 100 persen dan alur GitHub Actions terpasang di cabang `codex/edumuria-cloud-ready`, `PRE-02` dinyatakan `Lulus` dan `PRE-03` dibuka menjadi `Siap` untuk sesi agen cloud murni.
+5. **Kemandirian penuh sesi cloud berikutnya**: Setelah staging R2 terverifikasi 100 persen dan alur GitHub Actions terpasang, `PRE-02` dinyatakan `Lulus` dan `PRE-03` dibuka menjadi `Siap` untuk sesi agen cloud murni.
 
 ## Bukti pencadangan R2, pemulihan terisolasi dan staging cloud 100 persen
 

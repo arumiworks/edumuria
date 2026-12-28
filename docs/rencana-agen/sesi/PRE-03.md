@@ -8,7 +8,7 @@
 
 **CLOUD** Jalankan seluruh sesi di Codex Cloud dari GitHub. Buktikan bahwa agen berikutnya dapat bekerja tanpa komputer asal. Jangan membuka folder OPENCODE, meminta salinan data, mengimpor, membuat PR, menggabungkan cabang atau merilis aplikasi. CI pada PR hanya menjalankan verify.
 
-Catatan 28 Desember 2026: mulai sisa PRE-03 dari `main` terbaru. Jangan memakai cabang `codex/edumuria-cloud-ready`. Status tetap Lanjut.
+Catatan 28 Desember 2026: mulai sisa PRE-03 dari `main` terbaru. Cabang kerja lama sudah dihapus. Status tetap Lanjut. Jangan mulai S00.
 
 ```sh
 node docs/rencana-agen/periksa.mjs PRE-03
@@ -16,7 +16,7 @@ node docs/rencana-agen/periksa.mjs PRE-03
 
 ## Kontrak awal integrator
 
-1. Mulai dari `main` terbaru di `arumiworks/edumuria`. Catat SHA, yaitu penanda revisi Git. Jangan memeriksa visibilitas repo. Jangan memakai cabang `codex/edumuria-cloud-ready`.
+1. Mulai dari `main` terbaru di `arumiworks/edumuria`. Catat SHA, yaitu penanda revisi Git. Jangan memeriksa visibilitas repo.
 2. Pastikan PRE-01 dan PRE-02 lulus. Baca kedua laporan di `docs/rencana-agen/bukti/`. Pastikan [syarat migrasi](../migrasi-data.md#uji-dan-syarat-kelulusan) terpenuhi. Jangan menerima kehilangan data sebagai pengecualian.
 3. Siapkan daftar pembanding dari PRE-02. Sertakan waktu pengukuran, versi skema, jumlah, metode pembandingan dan perubahan sah sejak audit awal.
 4. Berikan SHA yang sama kepada tiga subagen dengan konteks baru. Jalankan A, B dan C bersamaan. Gunakan anggaran tim 310.000 token.

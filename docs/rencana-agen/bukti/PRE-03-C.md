@@ -2,7 +2,7 @@
 
 28 Desember 2026. Revisi kontrak `f5ccd4717c8847240245b20cdbe22cc230c9b654`. Cabang tugas `cursor/pre03-c-6e36`. Status Lanjut. CLOUD. Subagen C hanya mengubah berkas ini dan `tests/PRE-03/c/`. Tidak ada PR.
 
-SHA (penanda revisi Git) `main` adalah `01fe7f2d49f47207291c9f14d700cfa4fa437fe6`. SHA cabang `codex/edumuria-cloud-ready` adalah `30724b319f89d376231ec85113b35efe8fe3472e`. Commit kontrak menggabungkan kedua induk itu.
+SHA (penanda revisi Git) `main` adalah `01fe7f2d49f47207291c9f14d700cfa4fa437fe6`. SHA kerja lama adalah `30724b319f89d376231ec85113b35efe8fe3472e`. Commit kontrak menggabungkan kedua induk itu.
 
 Saat S00, pertahankan tiga hasil dari `main`. Berkas `.agents/environment.json` identik dengan `main` dan tidak ada di cabang kerja lama. Fungsi `trimEnv` pada `src/lib/firebase.ts` berasal dari `main`. Jalur Hono tanpa Firestore klien berasal dari cabang kerja. Berkas `.github/workflows/deploy-cloudflare.yml` identik dengan `main` dan merilis Worker.
 

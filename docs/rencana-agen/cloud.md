@@ -17,7 +17,7 @@ Selama [persiapan](README.md), PRE-01 dan PRE-02 masih membutuhkan sebagian sumb
 
 ## Menyiapkan tugas cloud
 
-Pilih repo dan `main` terbaru. PR 4 masuk `main` pada revisi `7049645`. Jangan memakai cabang `codex/edumuria-cloud-ready`. Jangan mengandalkan berkas pengguna atau riwayat percakapan. Lihat [lingkungan Codex Cloud](https://learn.chatgpt.com/docs/environments/cloud-environments). PRE-03 masih Lanjut. S00 masih Terblokir.
+Pilih repo dan `main` terbaru. PR 4 masuk `main` pada revisi `7049645`. Cabang kerja lama sudah dihapus. Jangan mengandalkan berkas pengguna atau riwayat percakapan. Lihat [lingkungan Codex Cloud](https://learn.chatgpt.com/docs/environments/cloud-environments). PRE-03 masih Lanjut. S00 masih Terblokir. Jangan mulai S00.
 
 Jalankan `npm ci`, lalu `npm run verify` dari akar repo dengan konfigurasi rekaan. Periksa berkas `.env.example`. Jangan berikan akses produksi ke subagen atau tes PR. Semua laporan memakai bukti tanpa identitas. Untuk memuat satu kartu saja, gunakan `npm run plan -- S01` setelah S00 selesai.
 
