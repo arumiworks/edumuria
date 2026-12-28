@@ -434,18 +434,22 @@ export function AbsensiKiosModule({
       return
     }
     const avg = averageEmbeddings(enrollSamples)
-    await onSaveFaceProfile({
-      studentId: target.id,
-      nis: target.nis,
-      nama: target.nama,
-      kelas: target.kelas,
-      npsn: target.npsn || profile.npsn,
-      embedding: avg,
-      sampleCount: enrollSamples.length,
-      consentGiven: true,
-    })
-    setEnrollSamples([])
-    onNotify(`Profil wajah ${target.nama} berhasil disimpan (hanya vektor numerik).`)
+    try {
+      await onSaveFaceProfile({
+        studentId: target.id,
+        nis: target.nis,
+        nama: target.nama,
+        kelas: target.kelas,
+        npsn: target.npsn || profile.npsn,
+        embedding: avg,
+        sampleCount: enrollSamples.length,
+        consentGiven: true,
+      })
+      setEnrollSamples([])
+      onNotify(`Profil wajah ${target.nama} berhasil disimpan (hanya vektor numerik).`)
+    } catch (err) {
+      onNotify(err instanceof Error ? err.message : 'Gagal menyimpan profil wajah.', 'error')
+    }
   }
 
   function switchMode(next: KiosMode) {

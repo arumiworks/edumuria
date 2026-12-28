@@ -397,6 +397,12 @@ export default function App() {
   }, [theme])
 
   useEffect(() => {
+    const dropGeminiKey = () => setGeminiSession(null)
+    window.addEventListener('pagehide', dropGeminiKey)
+    return () => window.removeEventListener('pagehide', dropGeminiKey)
+  }, [])
+
+  useEffect(() => {
     loadKudusSchools()
       .then(setKudusSchools)
       .catch(() => {})
@@ -973,6 +979,17 @@ export default function App() {
         // Lanjutkan baris berikutnya
       }
     }
+    if (successCount === 0) {
+      showToast('Tidak ada siswa yang berhasil diimpor dari Excel.', 'error')
+      return
+    }
+    if (successCount < rows.length) {
+      showToast(
+        `${successCount} dari ${rows.length} siswa berhasil diimpor dari Excel. Sebagian baris gagal disimpan.`,
+        'error',
+      )
+      return
+    }
     showToast(`${successCount} dari ${rows.length} siswa berhasil diimpor dari Excel.`)
   }
 
@@ -996,15 +1013,22 @@ export default function App() {
       showToast(`Jadwal ${input.mapel} (${input.hari}) disimpan.`)
     } catch (error) {
       showToast(getFriendlyErrorMessage(error), 'error')
+      throw error
     }
   }
 
   async function handleDeleteSchedule(id: string) {
+    const live = rawSchedules.some((item) => item.id === id)
     try {
+      await deleteSchedule(id)
       markLegacyDeleted(id)
-      await deleteSchedule(id).catch(() => {})
       showToast('Jadwal dihapus.')
     } catch (error) {
+      if (!live) {
+        markLegacyDeleted(id)
+        showToast('Jadwal dihapus.')
+        return
+      }
       showToast(getFriendlyErrorMessage(error), 'error')
     }
   }
@@ -1019,6 +1043,7 @@ export default function App() {
       showToast(`Daftar hadir kelas ${kelas} tanggal ${tanggal} tersimpan.`)
     } catch (error) {
       showToast(getFriendlyErrorMessage(error), 'error')
+      throw error
     }
   }
 
@@ -1039,15 +1064,22 @@ export default function App() {
       showToast('Jurnal mengajar berhasil disimpan.')
     } catch (error) {
       showToast(getFriendlyErrorMessage(error), 'error')
+      throw error
     }
   }
 
   async function handleDeleteJournal(id: string) {
+    const live = rawJournals.some((item) => item.id === id)
     try {
+      await deleteJournal(id)
       markLegacyDeleted(id)
-      await deleteJournal(id).catch(() => {})
       showToast('Jurnal mengajar dihapus.')
     } catch (error) {
+      if (!live) {
+        markLegacyDeleted(id)
+        showToast('Jurnal mengajar dihapus.')
+        return
+      }
       showToast(getFriendlyErrorMessage(error), 'error')
     }
   }
@@ -1058,15 +1090,22 @@ export default function App() {
       showToast(`Catatan "${input.judul}" berhasil disimpan.`)
     } catch (error) {
       showToast(getFriendlyErrorMessage(error), 'error')
+      throw error
     }
   }
 
   async function handleDeleteBookEntry(id: string) {
+    const live = rawBookEntries.some((item) => item.id === id)
     try {
+      await deleteClassBookEntry(id)
       markLegacyDeleted(id)
-      await deleteClassBookEntry(id).catch(() => {})
       showToast('Catatan berhasil dihapus.')
     } catch (error) {
+      if (!live) {
+        markLegacyDeleted(id)
+        showToast('Catatan berhasil dihapus.')
+        return
+      }
       showToast(getFriendlyErrorMessage(error), 'error')
     }
   }
@@ -1088,6 +1127,7 @@ export default function App() {
       showToast('Kenaikan / kelulusan siswa berhasil ditetapkan.')
     } catch (error) {
       showToast(getFriendlyErrorMessage(error), 'error')
+      throw error
     }
   }
 
@@ -1097,6 +1137,7 @@ export default function App() {
       showToast('Modul Ajar / RPM berhasil disimpan.')
     } catch (error) {
       showToast(getFriendlyErrorMessage(error), 'error')
+      throw error
     }
   }
 
@@ -1115,6 +1156,7 @@ export default function App() {
       showToast('Butir soal berhasil disimpan ke Bank Soal.')
     } catch (error) {
       showToast(getFriendlyErrorMessage(error), 'error')
+      throw error
     }
   }
 
@@ -1133,15 +1175,22 @@ export default function App() {
       showToast(`Nilai sumatif ${input.namaSiswa} (${input.mapel}) disimpan.`)
     } catch (error) {
       showToast(getFriendlyErrorMessage(error), 'error')
+      throw error
     }
   }
 
   async function handleDeleteGrade(id: string) {
+    const live = rawGrades.some((item) => item.id === id)
     try {
+      await deleteGrade(id)
       markLegacyDeleted(id)
-      await deleteGrade(id).catch(() => {})
       showToast('Nilai sumatif dihapus.')
     } catch (error) {
+      if (!live) {
+        markLegacyDeleted(id)
+        showToast('Nilai sumatif dihapus.')
+        return
+      }
       showToast(getFriendlyErrorMessage(error), 'error')
     }
   }
@@ -1152,15 +1201,22 @@ export default function App() {
       showToast(`Nilai formatif ${input.targetKode} (${input.namaSiswa}) disimpan.`)
     } catch (error) {
       showToast(getFriendlyErrorMessage(error), 'error')
+      throw error
     }
   }
 
   async function handleDeleteFormative(id: string) {
+    const live = rawFormativeGrades.some((item) => item.id === id)
     try {
+      await deleteFormativeGrade(id)
       markLegacyDeleted(id)
-      await deleteFormativeGrade(id).catch(() => {})
       showToast('Nilai formatif dihapus.')
     } catch (error) {
+      if (!live) {
+        markLegacyDeleted(id)
+        showToast('Nilai formatif dihapus.')
+        return
+      }
       showToast(getFriendlyErrorMessage(error), 'error')
     }
   }
@@ -1171,15 +1227,22 @@ export default function App() {
       showToast('Pemberitahuan berhasil dipublikasikan.')
     } catch (error) {
       showToast(getFriendlyErrorMessage(error), 'error')
+      throw error
     }
   }
 
   async function handleDeleteAnnouncement(id: string) {
+    const live = rawAnnouncements.some((item) => item.id === id)
     try {
+      await deleteAnnouncement(id)
       markLegacyDeleted(id)
-      await deleteAnnouncement(id).catch(() => {})
       showToast('Pemberitahuan dihapus.')
     } catch (error) {
+      if (!live) {
+        markLegacyDeleted(id)
+        showToast('Pemberitahuan dihapus.')
+        return
+      }
       showToast(getFriendlyErrorMessage(error), 'error')
     }
   }
@@ -1190,15 +1253,22 @@ export default function App() {
       showToast('Agenda Kaldik sekolah berhasil ditambahkan.')
     } catch (error) {
       showToast(getFriendlyErrorMessage(error), 'error')
+      throw error
     }
   }
 
   async function handleDeleteKaldikEvent(id: string) {
+    const live = rawCustomKaldik.some((item) => item.id === id)
     try {
+      await deleteCustomKaldikEvent(id)
       markLegacyDeleted(id)
-      await deleteCustomKaldikEvent(id).catch(() => {})
       showToast('Agenda Kaldik dihapus.')
     } catch (error) {
+      if (!live) {
+        markLegacyDeleted(id)
+        showToast('Agenda Kaldik dihapus.')
+        return
+      }
       showToast(getFriendlyErrorMessage(error), 'error')
     }
   }
@@ -1209,6 +1279,7 @@ export default function App() {
       showToast('Pengaturan profil EduMuria berhasil disimpan.')
     } catch (error) {
       showToast(getFriendlyErrorMessage(error), 'error')
+      throw error
     }
   }
 

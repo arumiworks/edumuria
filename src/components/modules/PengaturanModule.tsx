@@ -66,6 +66,8 @@ export function PengaturanModule({
     setSaving(true)
     try {
       await onSaveProfile(form)
+    } catch {
+      // App sudah menampilkan galat.
     } finally {
       setSaving(false)
     }

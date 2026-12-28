@@ -118,3 +118,15 @@ test('maps write conflicts to 409 and does not expose provider messages', async 
   }
   await assert.rejects(db.get('students', 'x'), error => !error.message.includes('private'))
 })
+
+test('does not retry a failed Firestore call, so a commit is attempted once', async t => {
+  const calls = http(t, [
+    Response.json({ error: { message: 'temporary' } }, { status: 503 }),
+    Response.json({ error: { status: 'ABORTED' } }, { status: 409 }),
+  ])
+  await assert.rejects(db.list('students', { npsn: 'A', limit: 5 }), /Firestore gagal/)
+  assert.equal(calls.length, 1)
+  await assert.rejects(db.commit([{ op: 'delete', collection: 'students', id: 'x', version }]),
+    error => error instanceof ConflictError)
+  assert.equal(calls.length, 2)
+})

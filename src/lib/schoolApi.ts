@@ -68,15 +68,22 @@ export function onSnapshot(q: Ref | List, next: ((s: Single) => void) | ((s: Sna
   let stopped = false
   let last = ''
   const interval = q.collection === 'users' || q.collection === 'attendance' ? 60000 : 300000
+  function stale(active: AbortController) {
+    return stopped || active.signal.aborted || user !== auth?.currentUser
+  }
   async function load() {
-    if (stopped || user !== auth?.currentUser) return
+    if (stopped) return
+    if (user !== auth?.currentUser) {
+      controller?.abort()
+      return
+    }
     clearTimeout(timer)
     controller?.abort()
     const active = controller = new AbortController()
     try {
       if ('id' in q) {
         const { rows } = await call({ action: 'get', ...q }, active.signal)
-        if (active.signal.aborted) return
+        if (stale(active)) return
         const stamp = JSON.stringify(rows)
         if (stamp !== last) {
           last = stamp
@@ -84,12 +91,14 @@ export function onSnapshot(q: Ref | List, next: ((s: Single) => void) | ((s: Sna
         }
       } else {
         const result = await readList(q, active.signal)
-        if (!active.signal.aborted) (next as (s: Snapshot) => void)(result)
+        if (!stale(active)) (next as (s: Snapshot) => void)(result)
       }
     } catch (e) {
-      if (!active.signal.aborted) fail(e instanceof Error ? e : new Error('Gagal memuat data.'))
+      if (stale(active)) return
+      if (e instanceof Error && e.name === 'AbortError') return
+      fail(e instanceof Error ? e : new Error('Gagal memuat data.'))
     } finally {
-      if (!active.signal.aborted && !stopped && !document.hidden) timer = window.setTimeout(load, interval)
+      if (!stale(active) && !document.hidden) timer = window.setTimeout(load, interval)
     }
   }
   const visible = () => { if (!document.hidden) void load(); else clearTimeout(timer) }

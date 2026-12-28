@@ -192,6 +192,8 @@ export function SuperAdminModule({
         nextRole ?? roleDrafts[u.uid] ?? u.requestedRole ?? u.role,
         noteDrafts[u.uid] ?? '',
       )
+    } catch {
+      // App sudah menampilkan galat.
     } finally {
       setBusyUid(null)
     }
@@ -246,6 +248,8 @@ export function SuperAdminModule({
           `Tercatat di papan pemberitahuan. Push HP: ${res.message || 'belum ada perangkat terdaftar.'}`,
         )
       }
+    } catch (err) {
+      onNotify(err instanceof Error ? err.message : 'Gagal mengirim pemberitahuan.', 'error')
     } finally {
       setSendingPush(false)
     }
@@ -299,6 +303,8 @@ export function SuperAdminModule({
       setClSummary('')
       setClChangesText('')
       onNotify('Catatan perubahan berhasil ditambahkan.')
+    } catch (err) {
+      onNotify(err instanceof Error ? err.message : 'Gagal menyimpan catatan perubahan.', 'error')
     } finally {
       setSavingCl(false)
     }

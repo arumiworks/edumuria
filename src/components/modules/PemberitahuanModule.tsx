@@ -38,6 +38,8 @@ export function PemberitahuanModule({
       })
       setJudul('')
       setIsi('')
+    } catch {
+      // App sudah menampilkan galat. Draf pemberitahuan tetap terisi.
     } finally {
       setSaving(false)
     }

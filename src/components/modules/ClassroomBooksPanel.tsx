@@ -397,6 +397,8 @@ export function ClassroomBooksPanel({
       setTindakLanjut('')
       setNominal(0)
       setJumlah(1)
+    } catch {
+      // App sudah menampilkan galat. Formulir catatan tetap terisi.
     } finally {
       setSaving(false)
     }
@@ -426,6 +428,8 @@ export function ClassroomBooksPanel({
         tindakLanjut: nextStatus === 'Lulus' ? 'Arsip kelulusan' : `Terdaftar di kelas ${nextKelas}`,
       })
       setPromoNote('')
+    } catch {
+      // App sudah menampilkan galat. Catatan kenaikan tetap ada.
     } finally {
       setSaving(false)
     }

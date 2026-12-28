@@ -96,3 +96,39 @@ test('supervisor scope includes own school and explicit grants, exclusions alway
   assert.deepEqual(toPrincipal('t', { ...profile, role: 'Guru Mapel' }).schools, ['A'])
   assert.deepEqual(toPrincipal('s', { ...profile, approvalStatus: 'rejected' }).schools, [])
 })
+
+test('empty school id, blocked status and missing profile grant no school scope', () => {
+  const empty = toPrincipal('guru', { approvalStatus: 'approved', role: 'Guru Kelas', npsn: '  ' })
+  assert.equal(empty.approved, true)
+  assert.equal(empty.npsn, '')
+  assert.deepEqual(empty.schools, [])
+  for (const approvalStatus of ['pending', 'rejected', 'disabled']) {
+    const user = toPrincipal('guru', { approvalStatus, role: 'Guru Kelas', npsn: 'A' })
+    assert.equal(user.approved, false)
+    assert.equal(user.admin, false)
+    assert.deepEqual(user.schools, [])
+  }
+  const absent = toPrincipal('guru', undefined, { superAdminUid: 'root' })
+  assert.equal(absent.status, 'missing')
+  assert.equal(absent.approved, false)
+  assert.equal(absent.admin, false)
+})
+
+test('ordinary approved Super Admin profile is trusted only after server-side role assignment', () => {
+  const claimed = toPrincipal('guru', { approvalStatus: 'approved', role: 'Super Admin', npsn: 'A' })
+  assert.equal(claimed.admin, true)
+  const pendingClaim = toPrincipal('guru', { approvalStatus: 'pending', role: 'Super Admin' })
+  assert.equal(pendingClaim.admin, false)
+  assert.equal(pendingClaim.approved, false)
+  const bootstrap = toPrincipal('root', undefined, { superAdminUid: 'root' })
+  assert.equal(bootstrap.admin, true)
+  assert.equal(toPrincipal('other', undefined, { superAdminUid: 'root' }).admin, false)
+})
+
+test('supervisor kecamatan text does not add schools beyond npsn and binaan lists', () => {
+  const profile = {
+    approvalStatus: 'approved', role: 'Pengawas', npsn: 'A', kecamatan: 'Bae',
+    binaanNpsn: ['C'], excludedBinaanNpsn: ['C'],
+  }
+  assert.deepEqual(toPrincipal('pengawas', profile).schools, ['A'])
+})

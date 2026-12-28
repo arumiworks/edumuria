@@ -1,26 +1,17 @@
 name: Pengingat Harian Absensi & Jurnal Guru
 
 on:
-  schedule:
-    # 00:00 UTC = 07:00 WIB (Senin sampai Jumat)
-    - cron: '0 0 * * 1-5'
   workflow_dispatch:
+
+# Jadwal pengiriman dinonaktifkan sampai S35. Jangan kirim pesan.
 
 jobs:
   send-daily-reminder:
-    name: Kirim Pengingat Pagi via /api/push
+    name: Pengingat harian dinonaktifkan sampai S35
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
-      - name: Kirim permintaan push pengingat harian
-        env:
-          SITE_URL: ${{ vars.EDUMURIA_SITE_URL || vars.MURIAEDU_SITE_URL || '' }}
-          CRON_SECRET: ${{ secrets.CRON_PUSH_SECRET || '' }}
+      - name: Lewati pengiriman pengingat
         run: |
-          if [ -z "$SITE_URL" ] || [ -z "$CRON_SECRET" ]; then
-            echo "Melewati pengiriman: atur variabel EDUMURIA_SITE_URL dan secret CRON_PUSH_SECRET terlebih dahulu."
-            exit 0
-          fi
-          curl -fsSL -X POST "${SITE_URL%/}/api/push" \
-            -H "Content-Type: application/json" \
-            -H "X-Cron-Secret: ${CRON_SECRET}" \
-            -d '{"mode":"daily_reminder","title":"Pengingat Pagi EduMuria","body":"Selamat pagi! Jangan lupa mencatat absensi siswa dan jurnal mengajar hari ini.","link":"/?modul=absensi-kios"}'
+          echo "Pengingat harian dinonaktifkan sampai S35. Tidak ada pesan yang dikirim."

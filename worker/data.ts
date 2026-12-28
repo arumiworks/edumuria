@@ -5,6 +5,7 @@ type DB = ReturnType<typeof firestore>
 const school = new Set(['students','attendance','journals','class_schedules','class_books',
   'rpm_modules','question_bank','grades','formative_grades','student_faces','ljk_templates','kaldik_events'])
 const central = new Set(['announcements','notifications_log','changelog_entries'])
+const messages = 'admin_messages'
 const pre02 = new Set([
   'pre02_source_records',
   'pre02_source_chunks',
@@ -136,13 +137,42 @@ function visible(user:Principal, col:string, data:RecordData, legacyUsername = '
   if (col === 'changelog_entries') return true
   if (!school.has(col) || !canRead(user,data.npsn)) return false
   if (user.role === 'Pengawas' && ['student_faces','class_books'].includes(col)) return false
+  if (col === 'student_faces' && data.consentGiven !== true) return false
   return true
+}
+
+function visibleMessage(user:Principal, data:RecordData) {
+  if (user.admin) return true
+  const own = [data.uid, data.senderUid, data.ownerUid, data.createdBy].includes(user.uid)
+  if (own && (!data.npsn || canRead(user, data.npsn))) return true
+  return canRead(user, data.npsn)
+}
+
+async function listSchool(db:DB, user:Principal, col:string, q:RecordData, query:{
+  limit:number
+  dummy?: boolean
+  order?: string
+  dir: 'asc' | 'desc'
+}) {
+  if (!q.npsn && user.role === 'Pengawas') {
+    if (!user.schools.length) return [] as DbRow[]
+    const collected: DbRow[] = []
+    for (const npsn of user.schools) {
+      if (!canRead(user, npsn)) continue
+      collected.push(...await db.list(col, { ...query, npsn }))
+      if (collected.length >= query.limit) break
+    }
+    return collected.slice(0, query.limit)
+  }
+  const npsn = q.npsn ?? user.npsn
+  if (typeof npsn !== 'string' || !canRead(user, npsn)) return null
+  return db.list(col, { ...query, npsn })
 }
 
 async function list(db:DB, user:Principal, q:RecordData, legacyUsername: string) {
   const col = q.collection
   if (!user.approved || typeof col !== 'string' ||
-      !(school.has(col) || central.has(col) || pre02.has(col) || col === 'users')) return denied()
+      !(school.has(col) || central.has(col) || pre02.has(col) || col === 'users' || col === messages)) return denied()
   if (!user.admin && (col === 'users' || q.dummy)) return denied()
   const limit = Number(q.limit ?? 500)
   if (!Number.isInteger(limit) || limit < 1 || limit > 1500) return bad()
@@ -157,18 +187,16 @@ async function list(db:DB, user:Principal, q:RecordData, legacyUsername: string)
         (actorKey !== undefined && !validId(actorKey))) return bad()
     if (!canQueryPre02Collection(user, col, sourceGroup)) return denied()
     if (!user.admin) {
-      const npsn = q.npsn ?? user.npsn
-      if (!npsn && user.role === 'Pengawas') return ok([])
-      if (typeof npsn !== 'string' || !canRead(user, npsn)) return denied()
-      const rows = await db.list(col, {
+      const query = {
         limit,
-        npsn,
         sourceGroup,
         parentId,
         actorKey,
         order: typeof q.order === 'string' ? q.order : undefined,
-        dir: q.dir === 'desc' ? 'desc' : 'asc',
-      })
+        dir: q.dir === 'desc' ? 'desc' as const : 'asc' as const,
+      }
+      const rows = await listSchool(db, user, col, q, query)
+      if (!rows) return denied()
       return ok(rows.filter(r => visiblePre02(user, col, r.data, legacyUsername)).map(r => ({ id: r.id, data: r.data })))
     }
     const adminNpsn = typeof q.npsn === 'string' && q.npsn ? q.npsn : undefined
@@ -189,11 +217,22 @@ async function list(db:DB, user:Principal, q:RecordData, legacyUsername: string)
   const query = { limit, dummy: q.dummy === true ? true : undefined,
     order: typeof q.order === 'string' ? q.order : undefined, dir: q.dir === 'desc' ? 'desc' as const : 'asc' as const }
   let rows: DbRow[]
+  if (col === messages) {
+    if (user.admin) {
+      const adminNpsn = typeof q.npsn === 'string' && q.npsn ? q.npsn : undefined
+      if (q.npsn !== undefined && q.npsn !== '' && !adminNpsn) return bad()
+      rows = await db.list(col, { ...query, npsn: adminNpsn })
+    } else {
+      const scoped = await listSchool(db, user, col, q, query)
+      if (!scoped) return denied()
+      rows = scoped
+    }
+    return ok(rows.filter(r => visibleMessage(user, r.data)).map(r => ({ id: r.id, data: r.data })))
+  }
   if (school.has(col) && (q.npsn || !user.admin)) {
-    const npsn = q.npsn ?? user.npsn
-    if (!npsn && user.role === 'Pengawas') return ok([])
-    if (typeof npsn !== 'string' || !canRead(user,npsn)) return denied()
-    rows = await db.list(col,{limit,npsn})
+    const scoped = await listSchool(db, user, col, q, query)
+    if (!scoped) return denied()
+    rows = scoped
   } else rows = await db.list(col,query)
   return ok(rows.filter(r => visible(user,col,r.data,legacyUsername)).map(r => ({id:r.id,data:col === 'users' ? cleanUser(r.data) : r.data})))
 }
@@ -201,7 +240,7 @@ async function list(db:DB, user:Principal, q:RecordData, legacyUsername: string)
 async function authorizeChange(user: Principal, input: RecordData, db:DB): Promise<Change | null> {
   const {collection:col, id, op} = input
   if (typeof col !== 'string' || !validId(id) || typeof op !== 'string' || !ops.includes(op)) return null
-  if (!school.has(col) && !central.has(col) && !['users','fcm_tokens'].includes(col)) return null
+  if (!school.has(col) && !central.has(col) && !['users','fcm_tokens',messages].includes(col)) return null
   if (!user.approved && !(col === 'users' && id === user.uid)) return null
   const deleting = op === 'delete'
   if (!deleting && !object(input.data)) return null
@@ -210,8 +249,9 @@ async function authorizeChange(user: Principal, input: RecordData, db:DB): Promi
   if (!user.admin && data.isDummy) return null
   if (!user.admin && (col === 'notifications_log' || col === 'changelog_entries')) return null
   if (!user.admin && col === 'announcements' && user.role !== 'Kepala Sekolah') return null
+  if (!user.admin && col === messages && op !== 'create') return null
   if (!user.admin && school.has(col) && !roles.slice(0,3).includes(user.role)) return null
-  if (!user.admin && op === 'create' && !school.has(col) && col !== 'announcements') return null
+  if (!user.admin && op === 'create' && !school.has(col) && col !== 'announcements' && col !== messages) return null
   const old = op === 'create' ? null : await db.get(col,id)
   if (!old && ['update','delete'].includes(op)) return null
   if (col === 'users') {
@@ -249,6 +289,13 @@ async function authorizeChange(user: Principal, input: RecordData, db:DB): Promi
         data.targetScope = 'school'
         data.targetValue = user.npsn
       }
+      if (col === messages) {
+        if (['uid','senderUid','ownerUid','createdBy'].some(k => k in data && data[k] !== user.uid)) return null
+        if (['balasan','reply'].some(k => k in data && data[k])) return null
+        data.uid = user.uid
+        data.senderUid = user.uid
+        data.createdBy = user.uid
+      }
       if (col === 'student_faces' && (data.studentId !== id || data.consentGiven !== true)) return null
       if ('createdBy' in data) data.createdBy = old?.data.createdBy ?? user.uid
       if ('updatedBy' in data) data.updatedBy = user.uid
@@ -266,7 +313,10 @@ export async function schoolData(body:unknown, user:Principal, db:DB, profile:Db
       return ok(profile ? [{id:user.uid, data:cleanUser(profile.data)}] : [])
     }
     if (body.collection === 'system_config' && body.id === 'bootstrap') {
-      return ok(bootstrap ? [{id:'bootstrap',data:{superAdminUid:bootstrap.data.superAdminUid}}] : [])
+      return ok(bootstrap ? [{id:'bootstrap',data:{
+        superAdminUid: bootstrap.data.superAdminUid,
+        superAdminEmail: bootstrap.data.superAdminEmail,
+      }}] : [])
     }
     if (typeof body.collection === 'string' && pre02.has(body.collection)) {
       if (!validId(body.id)) return bad()

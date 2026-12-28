@@ -84,6 +84,8 @@ export function RpmModuleView({
     try {
       await onCreate(form)
       setForm(EMPTY_RPM)
+    } catch {
+      // App sudah menampilkan galat. Draf RPM tetap terisi.
     } finally {
       setSaving(false)
     }

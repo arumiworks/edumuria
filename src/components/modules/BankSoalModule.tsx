@@ -104,6 +104,8 @@ export function BankSoalModule({
     try {
       await onCreate(form)
       setForm({ ...EMPTY_QUESTION, mapel: form.mapel, kelas: form.kelas })
+    } catch {
+      // App sudah menampilkan galat. Draf soal tetap terisi.
     } finally {
       setSaving(false)
     }
