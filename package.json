@@ -10,7 +10,7 @@
     "test:pre03": "node --test tests/PRE-03/a/*.test.mjs tests/PRE-03/b/*.test.mjs tests/PRE-03/c/*.test.mjs",
     "pre02:status": "node scripts/rekonsiliasi/cloud-r2-to-firestore.mjs status",
     "pre02:daily": "node scripts/rekonsiliasi/cloud-r2-to-firestore.mjs run",
-    "verify": "npm run plan && npm run lint && npm run check:worker && npm test && npm run test:pre03 && npm run build && wrangler deploy --dry-run",
+    "verify": "npm run plan && npm run lint && npm run check:worker && npm test && npm run test:pre02 && npm run test:pre03 && npm run build && wrangler deploy --dry-run",
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
@@ -65,6 +65,7 @@
     "tailwindcss": "^4.3.5",
     "typescript": "~7.0.2",
     "vite": "^8.4.3",
-    "wrangler": "^4.173.1"
+    "wrangler": "^4.173.1",
+    "yaml": "^2.9.1"
   }
 }
