@@ -1,22 +1,6 @@
-import {
-  Bell,
-  Building2,
-  Check,
-  Clock,
-  Database,
-  Eye,
-  FileText,
-  Plus,
-  Search,
-  Send,
-  Shield,
-  Trash2,
-  Users,
-  X,
-} from 'lucide-react'
+import { Icon, type IconName } from '../ui/Icon'
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { sendAdminPushNotification } from '../../lib/notifications'
-import { clearAllDummyData, seedCompleteDummyData } from '../../services/dummySeeder'
 import { loadKudusSchools, loadKudusWilayah } from '../../services/kudusData'
 import type { KudusSchool, KudusWilayahDataset } from '../../types/kudus'
 import {
@@ -258,6 +242,7 @@ export function SuperAdminModule({
   async function handleSeedDummy() {
     setSeedingDummy(true)
     try {
+      const { seedCompleteDummyData } = await import('../../services/dummySeeder')
       const sum = await seedCompleteDummyData(currentUid)
       onNotify(
         `Data contoh lengkap berhasil dimuat: ${sum.users} profil peran, ${sum.students} siswa (3 sekolah), ${sum.books} buku kelas, ${sum.rpm} RPM, ${sum.questions} soal, & ${sum.grades + sum.formative} nilai.`,
@@ -272,6 +257,7 @@ export function SuperAdminModule({
   async function handleClearDummy() {
     setClearingDummy(true)
     try {
+      const { clearAllDummyData } = await import('../../services/dummySeeder')
       const removed = await clearAllDummyData()
       onSetPreviewUser(null)
       onNotify(`Berhasil menghapus ${removed} dokumen Data Contoh tanpa menyentuh data asli.`)
@@ -315,7 +301,7 @@ export function SuperAdminModule({
       <div className="flex flex-col gap-3 border-b border-[var(--color-line)] pb-4">
         <div>
           <div className="flex items-center gap-1.5 text-xs font-semibold tracking-wider text-[var(--color-ink-subtle)] uppercase">
-            <Shield className="h-3.5 w-3.5" aria-hidden="true" />
+            <Icon name="shield" size={14} className="h-3.5 w-3.5" />
             Pusat Kendali Super Admin
           </div>
           <h1 className="mt-1 text-2xl font-bold tracking-tight text-[var(--color-ink)]">
@@ -329,14 +315,13 @@ export function SuperAdminModule({
 
         <div className="flex gap-1.5 overflow-x-auto pb-1">
           {[
-            { id: 'pending' as const, label: `Antrean (${pendingUsers.length})`, icon: Clock },
-            { id: 'users' as const, label: `Pengguna (${users.length - pendingUsers.length})`, icon: Users },
-            { id: 'notif' as const, label: 'Kirim Notif', icon: Bell },
-            { id: 'dummy' as const, label: `Data Contoh (${dummyCounts.total})`, icon: Database },
-            { id: 'changelog' as const, label: 'Catatan Perubahan', icon: FileText },
-            { id: 'schools' as const, label: `Sekolah (${schools.length})`, icon: Building2 },
+            { id: 'pending' as const, label: `Antrean (${pendingUsers.length})`, icon: 'clock' as IconName },
+            { id: 'users' as const, label: `Pengguna (${users.length - pendingUsers.length})`, icon: 'users' as IconName },
+            { id: 'notif' as const, label: 'Kirim Notif', icon: 'bell' as IconName },
+            { id: 'dummy' as const, label: `Data Contoh (${dummyCounts.total})`, icon: 'database' as IconName },
+            { id: 'changelog' as const, label: 'Catatan Perubahan', icon: 'file' as IconName },
+            { id: 'schools' as const, label: `Sekolah (${schools.length})`, icon: 'building' as IconName },
           ].map((item) => {
-            const IconComp = item.icon
             return (
               <button
                 key={item.id}
@@ -349,7 +334,7 @@ export function SuperAdminModule({
                     : 'border-[var(--color-line)] bg-[var(--color-surface)] text-[var(--color-ink-muted)] hover:text-[var(--color-ink)]'
                 }`}
               >
-                <IconComp className="h-3.5 w-3.5" aria-hidden="true" />
+                <Icon name={item.icon} size={14} className="h-3.5 w-3.5" />
                 {item.label}
               </button>
             )
@@ -446,7 +431,7 @@ export function SuperAdminModule({
                           onClick={() => void handleAction(u, 'approved', selectedRole)}
                           className="btn-primary inline-flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-semibold transition disabled:opacity-50"
                         >
-                          <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                          <Icon name="tick" size={14} className="h-3.5 w-3.5" />
                           Setujui (ACC)
                         </button>
                         <button
@@ -455,7 +440,7 @@ export function SuperAdminModule({
                           onClick={() => void handleAction(u, 'rejected', selectedRole)}
                           className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-[var(--color-line)] bg-[var(--color-surface)] px-3 text-xs font-semibold text-[var(--color-ink)] transition hover:bg-[var(--color-surface-muted)] disabled:opacity-50"
                         >
-                          <X className="h-3.5 w-3.5" aria-hidden="true" />
+                          <Icon name="close" size={14} className="h-3.5 w-3.5" />
                           Tolak
                         </button>
                       </div>
@@ -473,10 +458,7 @@ export function SuperAdminModule({
         <section className="overflow-hidden rounded-2xl border border-[var(--color-line)] bg-[var(--color-surface)]">
           <div className="flex flex-col gap-2 border-b border-[var(--color-line)] p-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="relative flex-1 max-w-md">
-              <Search
-                className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[var(--color-ink-subtle)]"
-                aria-hidden="true"
-              />
+              <Icon name="search" size={14} className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[var(--color-ink-subtle)]" />
               <input
                 type="search"
                 value={userSearch}
@@ -492,7 +474,7 @@ export function SuperAdminModule({
                 onClick={() => onSetPreviewUser(null)}
                 className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[var(--color-ink)] bg-[var(--color-surface-muted)] px-3 text-xs font-semibold"
               >
-                <X className="h-3.5 w-3.5" />
+                <Icon name="close" size={14} className="h-3.5 w-3.5" />
                 Hentikan Pratinjau Peran
               </button>
             )}
@@ -647,7 +629,7 @@ export function SuperAdminModule({
                                     : 'border-[var(--color-line)] hover:bg-[var(--color-surface-muted)]'
                                 }`}
                               >
-                                <Eye className="h-3 w-3" />
+                                <Icon name="eye" size={12} className="h-3 w-3" />
                                 {isPreviewing ? 'Aktif' : 'Pratinjau'}
                               </button>
                             )}
@@ -674,7 +656,7 @@ export function SuperAdminModule({
                               aria-label={`Hapus profil ${u.nama}`}
                               className="rounded p-1 text-[var(--color-ink-subtle)] hover:bg-[var(--color-surface-muted)] hover:text-[var(--color-ink)]"
                             >
-                              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                              <Icon name="trash" size={14} className="h-3.5 w-3.5" />
                             </button>
                           </div>
                         )}
@@ -799,7 +781,7 @@ export function SuperAdminModule({
               disabled={sendingPush}
               className="btn-primary inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold disabled:opacity-50"
             >
-              <Send className="h-4 w-4" />
+              <Icon name="send" size={16} className="h-4 w-4" />
               {sendingPush ? 'Mengirim Notifikasi...' : 'Kirim Notifikasi Sekarang'}
             </button>
           </form>
@@ -876,7 +858,7 @@ export function SuperAdminModule({
               onClick={() => void handleSeedDummy()}
               className="btn-primary inline-flex min-h-[44px] items-center gap-2 rounded-xl px-5 text-xs font-semibold disabled:opacity-50"
             >
-              <Plus className="h-4 w-4" />
+              <Icon name="plus" size={16} className="h-4 w-4" />
               {seedingDummy ? 'Memuat Data Contoh...' : 'Muat Data Contoh Lengkap'}
             </button>
 
@@ -886,7 +868,7 @@ export function SuperAdminModule({
               onClick={() => void handleClearDummy()}
               className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[var(--color-ink)] bg-[var(--color-surface)] px-5 text-xs font-semibold text-[var(--color-ink)] transition hover:bg-[var(--color-surface-muted)] disabled:opacity-40"
             >
-              <Trash2 className="h-4 w-4" />
+              <Icon name="trash" size={16} className="h-4 w-4" />
               {clearingDummy ? 'Menghapus...' : 'Hapus Semua Data Contoh'}
             </button>
           </div>
@@ -1023,10 +1005,7 @@ export function SuperAdminModule({
         <section className="overflow-hidden rounded-2xl border border-[var(--color-line)] bg-[var(--color-surface)]">
           <div className="flex flex-col gap-2.5 border-b border-[var(--color-line)] p-4 sm:flex-row sm:items-center">
             <div className="relative flex-1">
-              <Search
-                className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[var(--color-ink-subtle)]"
-                aria-hidden="true"
-              />
+              <Icon name="search" size={14} className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[var(--color-ink-subtle)]" />
               <input
                 type="search"
                 value={schoolSearch}

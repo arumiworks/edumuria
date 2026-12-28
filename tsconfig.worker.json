@@ -11,5 +11,5 @@
     "skipLibCheck": true,
     "erasableSyntaxOnly": true
   },
-  "include": ["worker/**/*.ts", "functions/**/*.ts"]
+  "include": ["worker/**/*.ts"]
 }

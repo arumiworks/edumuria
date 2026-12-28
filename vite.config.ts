@@ -1,5 +1,5 @@
 import { readdir, readFile, stat, writeFile } from 'node:fs/promises'
-import { extname, join } from 'node:path'
+import { extname, join, resolve } from 'node:path'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig, type Plugin } from 'vite'
@@ -71,6 +71,11 @@ function eduMuriaMinifyAndWatermark(): Plugin {
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react(), tailwindcss(), eduMuriaMinifyAndWatermark()],
+  resolve: {
+    alias: {
+      '@': resolve(import.meta.dirname, 'src'),
+    },
+  },
   build: {
     minify: true,
     cssMinify: true,
@@ -82,7 +87,9 @@ export default defineConfig({
             return 'firebase'
           }
           if (id.includes('node_modules/recharts')) return 'charts'
-          if (id.includes('node_modules/framer-motion')) return 'motion'
+          if (id.includes('node_modules/motion') || id.includes('node_modules/framer-motion')) {
+            return 'motion'
+          }
           if (
             id.includes('node_modules/jspdf') ||
             id.includes('node_modules/xlsx') ||

@@ -1,4 +1,4 @@
-import { Bell, Send, Trash2 } from 'lucide-react'
+import { Icon } from '../ui/Icon'
 import { useState, type FormEvent } from 'react'
 import {
   ANNOUNCEMENT_CATEGORIES,
@@ -116,7 +116,7 @@ export function PemberitahuanModule({
             disabled={saving}
             className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--color-brand)] px-4 py-2.5 text-sm font-semibold text-[var(--color-brand-ink)] transition hover:bg-[var(--color-brand-hover)] disabled:opacity-50"
           >
-            <Send className="h-4 w-4" aria-hidden="true" />
+            <Icon name="send" size={16} className="h-4 w-4" />
             {saving ? 'Mengirim...' : 'Publikasikan'}
           </button>
         </form>
@@ -124,7 +124,7 @@ export function PemberitahuanModule({
         <section className="space-y-3 lg:col-span-7">
           {announcements.length === 0 ? (
             <div className="rounded-2xl border border-[var(--color-line)] bg-[var(--color-surface)] p-10 text-center text-sm text-[var(--color-ink-muted)]">
-              <Bell className="mx-auto mb-2 h-6 w-6 opacity-50" aria-hidden="true" />
+              <Icon name="bell" size={24} className="mx-auto mb-2 h-6 w-6 opacity-50" />
               Belum ada pemberitahuan atau broadcast tersimpan.
             </div>
           ) : (
@@ -148,7 +148,7 @@ export function PemberitahuanModule({
                     aria-label={`Hapus ${item.judul}`}
                     className="rounded-lg p-1.5 text-[var(--color-ink-subtle)] hover:bg-rose-500/10 hover:text-rose-600"
                   >
-                    <Trash2 className="h-4 w-4" aria-hidden="true" />
+                    <Icon name="trash" size={16} className="h-4 w-4" />
                   </button>
                 </div>
                 <p className="mt-2 whitespace-pre-line text-sm text-[var(--color-ink-muted)]">

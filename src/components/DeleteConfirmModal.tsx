@@ -1,4 +1,4 @@
-import { Trash2 } from 'lucide-react'
+import { Icon } from './ui/Icon'
 import type { Student } from '../types/student'
 
 interface DeleteConfirmModalProps {
@@ -31,7 +31,7 @@ export function DeleteConfirmModal({
       <div className="animate-fade-in w-full max-w-md rounded-2xl border border-[var(--color-line)] bg-[var(--color-surface)] p-6 shadow-xl">
         <div className="flex items-start gap-3.5">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-100 text-rose-700">
-            <Trash2 className="h-5 w-5" aria-hidden="true" />
+            <Icon name="trash" size={20} className="h-5 w-5" />
           </div>
           <div>
             <h2

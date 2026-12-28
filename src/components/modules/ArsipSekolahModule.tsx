@@ -1,18 +1,4 @@
-import {
-  Activity,
-  Award,
-  BookOpen,
-  Building2,
-  CheckCircle2,
-  ClipboardCheck,
-  FileText,
-  Layers,
-  Loader2,
-  Mail,
-  RefreshCw,
-  Search,
-  Users,
-} from 'lucide-react'
+import { Icon, type IconName } from '../ui/Icon'
 import { useEffect, useMemo, useState } from 'react'
 import {
   fetchSchoolLegacyArchive,
@@ -124,12 +110,12 @@ export function ArsipSekolahModule({
     return globalSummary?.adminMessages ?? []
   }, [archive, targetNpsn, globalSummary])
 
-  const tabs: Array<{ id: ArchiveTab; label: string; count: number; icon: typeof FileText }> = [
+  const tabs: Array<{ id: ArchiveTab; label: string; count: number; icon: IconName }> = [
     {
       id: 'pengesahan',
       label: 'Pengesahan Digital',
       count: archive?.pengesahanDokumen.length ?? (isSuperAdmin ? globalSummary?.totals.pengesahan ?? 0 : 0),
-      icon: CheckCircle2,
+      icon: 'check',
     },
     {
       id: 'supervisi',
@@ -138,19 +124,19 @@ export function ArsipSekolahModule({
         (archive?.supervisionPrograms.length ?? 0) +
         (archive?.supervisionAssessments.length ??
           (isSuperAdmin ? globalSummary?.totals.supervisionAssessments ?? 0 : 0)),
-      icon: ClipboardCheck,
+      icon: 'checklist',
     },
     {
       id: 'kepsek',
       label: 'Dokumen Kepsek',
       count: archive?.principalRecords.length ?? (isSuperAdmin ? globalSummary?.totals.principalRecords ?? 0 : 0),
-      icon: FileText,
+      icon: 'file',
     },
     {
       id: 'kokurikuler',
       label: 'Kokurikuler',
       count: archive?.cocurricularPlans.length ?? (isSuperAdmin ? globalSummary?.totals.cocurricularPlans ?? 0 : 0),
-      icon: Layers,
+      icon: 'layers',
     },
     {
       id: 'aktivitas',
@@ -158,19 +144,19 @@ export function ArsipSekolahModule({
       count:
         archive?.dailyActivity.totalRecords ??
         (isSuperAdmin ? globalSummary?.totals.dailyActivityRecords ?? 0 : 0),
-      icon: Activity,
+      icon: 'activity',
     },
     {
       id: 'guru',
       label: 'Direktori Guru',
       count: archive?.members.length ?? 0,
-      icon: Users,
+      icon: 'users',
     },
     {
       id: 'pesan',
       label: 'Mutasi & Pesan Admin',
       count: transferList.length + adminMessageList.length,
-      icon: Mail,
+      icon: 'mail',
     },
   ]
 
@@ -203,10 +189,7 @@ export function ArsipSekolahModule({
         </div>
 
         <div className="relative w-full sm:w-72">
-          <Search
-            className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[var(--color-ink-subtle)]"
-            aria-hidden="true"
-          />
+          <Icon name="search" size={14} className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[var(--color-ink-subtle)]" />
           <input
             type="search"
             value={search}
@@ -223,7 +206,6 @@ export function ArsipSekolahModule({
       {/* Sub-tabs */}
       <div className="flex gap-1.5 overflow-x-auto pb-1">
         {tabs.map((item) => {
-          const IconComp = item.icon
           const active = tab === item.id
           return (
             <button
@@ -239,7 +221,7 @@ export function ArsipSekolahModule({
                   : 'border-[var(--color-line)] bg-[var(--color-surface)] text-[var(--color-ink-muted)] hover:text-[var(--color-ink)]'
               }`}
             >
-              <IconComp className="h-3.5 w-3.5" aria-hidden="true" />
+              <Icon name={item.icon} size={14} className="h-3.5 w-3.5" />
               <span>{item.label}</span>
               <span className="font-mono-num rounded bg-black/10 px-1.5 py-0.5 text-[10px]">
                 {item.count.toLocaleString('id-ID')}
@@ -251,7 +233,7 @@ export function ArsipSekolahModule({
 
       {!targetNpsn && tab !== 'pesan' ? (
         <div className="rounded-2xl border border-dashed border-[var(--color-line)] bg-[var(--color-surface)] p-8 text-center">
-          <Building2 className="mx-auto h-7 w-7 text-[var(--color-ink-subtle)]" />
+          <Icon name="building" size={28} className="mx-auto h-7 w-7 text-[var(--color-ink-subtle)]" />
           <p className="mt-2 text-sm font-semibold text-[var(--color-ink)]">
             Pilih Sekolah dari Filter Atas
           </p>
@@ -265,7 +247,7 @@ export function ArsipSekolahModule({
         </div>
       ) : loading ? (
         <div className="flex items-center justify-center gap-2 rounded-2xl border border-[var(--color-line)] bg-[var(--color-surface)] py-16 text-xs text-[var(--color-ink-muted)]">
-          <Loader2 className="h-4 w-4 animate-spin" />
+          <Icon name="loader" size={16} className="h-4 w-4 animate-spin" />
           Memuat arsip lengkap sekolah...
         </div>
       ) : (
@@ -400,7 +382,7 @@ export function ArsipSekolahModule({
                       <li key={item.id} className="space-y-1.5 px-4 py-3.5 text-xs">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex items-center gap-2">
-                            <Award className="h-4 w-4 text-[var(--color-brand)]" />
+                            <Icon name="award" size={16} className="h-4 w-4 text-[var(--color-brand)]" />
                             <span className="text-sm font-bold text-[var(--color-ink)]">
                               {item.teacherName || item.teacherUsername}
                             </span>
@@ -495,7 +477,7 @@ export function ArsipSekolahModule({
                   >
                     <div className="flex items-center justify-between gap-2 border-b border-[var(--color-line)] pb-2.5">
                       <h3 className="flex items-center gap-1.5 text-sm font-bold text-[var(--color-ink)]">
-                        <BookOpen className="h-4 w-4 text-[var(--color-brand)]" />
+                        <Icon name="book" size={16} className="h-4 w-4 text-[var(--color-brand)]" />
                         {plan.className} · TA {plan.academicYear}
                       </h3>
                       <span className="text-[11px] text-[var(--color-ink-subtle)]">
@@ -633,7 +615,7 @@ export function ArsipSekolahModule({
             <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
               <section className="overflow-hidden rounded-2xl border border-[var(--color-line)] bg-[var(--color-surface)]">
                 <div className="flex items-center gap-2 border-b border-[var(--color-line)] px-4 py-3 text-xs font-semibold text-[var(--color-ink-subtle)] uppercase">
-                  <RefreshCw className="h-3.5 w-3.5" />
+                  <Icon name="refresh" size={14} className="h-3.5 w-3.5" />
                   Riwayat Pindah Kelas / Instansi ({transferList.length})
                 </div>
                 {transferList.length === 0 ? (
@@ -664,7 +646,7 @@ export function ArsipSekolahModule({
 
               <section className="overflow-hidden rounded-2xl border border-[var(--color-line)] bg-[var(--color-surface)]">
                 <div className="flex items-center gap-2 border-b border-[var(--color-line)] px-4 py-3 text-xs font-semibold text-[var(--color-ink-subtle)] uppercase">
-                  <Mail className="h-3.5 w-3.5" />
+                  <Icon name="mail" size={14} className="h-3.5 w-3.5" />
                   Kotak Pesan Admin ({adminMessageList.length})
                 </div>
                 {adminMessageList.length === 0 ? (

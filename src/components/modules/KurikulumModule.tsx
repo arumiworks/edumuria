@@ -1,11 +1,4 @@
-import {
-  BookMarked,
-  Calendar,
-  Clock,
-  Layers,
-  Search,
-  Sparkles,
-} from 'lucide-react'
+import { Icon } from '../ui/Icon'
 import { useEffect, useMemo, useState } from 'react'
 import { LIBUR_NASIONAL_DATA } from '../../data/liburNasional'
 import { loadKurikulumDataset, loadStrukturAlokasi } from '../../services/kurikulum'
@@ -132,7 +125,7 @@ export function KurikulumModule({
                 : 'text-[var(--color-ink-muted)] hover:text-[var(--color-ink)]'
             }`}
           >
-            <Layers className="h-3.5 w-3.5" aria-hidden="true" />
+            <Icon name="layers" size={14} className="h-3.5 w-3.5" />
             CP / TP / ATP
           </button>
           <button
@@ -145,7 +138,7 @@ export function KurikulumModule({
                 : 'text-[var(--color-ink-muted)] hover:text-[var(--color-ink)]'
             }`}
           >
-            <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+            <Icon name="clock" size={14} className="h-3.5 w-3.5" />
             Prota &amp; Promes
           </button>
           <button
@@ -158,7 +151,7 @@ export function KurikulumModule({
                 : 'text-[var(--color-ink-muted)] hover:text-[var(--color-ink)]'
             }`}
           >
-            <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+            <Icon name="clock" size={14} className="h-3.5 w-3.5" />
             Alokasi JP
           </button>
           <button
@@ -171,7 +164,7 @@ export function KurikulumModule({
                 : 'text-[var(--color-ink-muted)] hover:text-[var(--color-ink)]'
             }`}
           >
-            <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
+            <Icon name="calendar" size={14} className="h-3.5 w-3.5" />
             Libur Nasional
           </button>
         </div>
@@ -197,10 +190,7 @@ export function KurikulumModule({
             <div className="space-y-4">
               <div className="flex flex-col gap-3 rounded-2xl border border-[var(--color-line)] bg-[var(--color-surface)] p-4 shadow-xs lg:flex-row lg:items-center">
                 <div className="relative flex-1">
-                  <Search
-                    className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[var(--color-ink-subtle)]"
-                    aria-hidden="true"
-                  />
+                  <Icon name="search" size={16} className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[var(--color-ink-subtle)]" />
                   <input
                     id="search-kurikulum-input"
                     type="search"
@@ -315,7 +305,7 @@ export function KurikulumModule({
                             onClick={() => onSendToRpm(item)}
                             className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--color-brand)] px-3 py-1.5 text-xs font-semibold text-[var(--color-brand-ink)] transition hover:bg-[var(--color-brand-hover)]"
                           >
-                            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                            <Icon name="sparkles" size={14} className="h-3.5 w-3.5" />
                             Pakai ke RPM
                           </button>
                           <button
@@ -323,7 +313,7 @@ export function KurikulumModule({
                             onClick={() => onSendToBankSoal(item)}
                             className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--color-line)] px-3 py-1.5 text-xs font-semibold text-[var(--color-ink)] transition hover:bg-[var(--color-surface-muted)]"
                           >
-                            <BookMarked className="h-3.5 w-3.5" aria-hidden="true" />
+                            <Icon name="bookMarked" size={14} className="h-3.5 w-3.5" />
                             Buat Soal
                           </button>
                         </div>

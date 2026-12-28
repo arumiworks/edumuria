@@ -1,5 +1,5 @@
 import { Command } from 'cmdk'
-import { AnimatePresence, motion } from 'framer-motion'
+import { AnimatePresence, motion } from 'motion/react'
 import { useEffect } from 'react'
 import type { MuriaModule } from '../types/muria'
 import { Icon, type IconName } from './ui/Icon'

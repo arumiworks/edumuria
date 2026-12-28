@@ -1,4 +1,4 @@
-import { Download, Printer, Sparkles, Trash2 } from 'lucide-react'
+import { Icon } from '../ui/Icon'
 import { useState, type FormEvent } from 'react'
 import { generateRpmWithGemini } from '../../services/gemini'
 import type { RpmModule, RpmModuleInput, UserProfile } from '../../types/muria'
@@ -113,7 +113,7 @@ export function RpmModuleView({
               }}
               className="btn-primary inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold"
             >
-              <Download className="h-4 w-4" aria-hidden="true" />
+              <Icon name="download" size={16} className="h-4 w-4" />
               Unduh PDF
             </button>
             <button
@@ -121,7 +121,7 @@ export function RpmModuleView({
               onClick={() => window.print()}
               className="inline-flex items-center gap-2 rounded-xl border border-[var(--color-line)] bg-[var(--color-surface)] px-3.5 py-2 text-xs font-semibold text-[var(--color-ink)] hover:bg-[var(--color-surface-muted)]"
             >
-              <Printer className="h-4 w-4" aria-hidden="true" />
+              <Icon name="printer" size={16} className="h-4 w-4" />
               Cetak
             </button>
           </div>
@@ -144,7 +144,7 @@ export function RpmModuleView({
               onClick={handleGenerateAi}
               className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--color-brand-soft)] px-3 py-1.5 text-xs font-semibold text-[var(--color-brand)] transition hover:opacity-85 disabled:opacity-50"
             >
-              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+              <Icon name="sparkles" size={14} className="h-3.5 w-3.5" />
               {generating ? 'Menyusun...' : 'Bantu AI'}
             </button>
           </div>
@@ -377,7 +377,7 @@ export function RpmModuleView({
                     aria-label={`Hapus modul ${item.judul}`}
                     className="rounded-lg p-1.5 text-[var(--color-ink-subtle)] hover:bg-rose-500/10 hover:text-rose-600"
                   >
-                    <Trash2 className="h-4 w-4" aria-hidden="true" />
+                    <Icon name="trash" size={16} className="h-4 w-4" />
                   </button>
                 </div>
               ))

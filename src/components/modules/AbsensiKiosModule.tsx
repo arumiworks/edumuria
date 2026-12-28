@@ -116,7 +116,7 @@ async function getHumanEngine(): Promise<HumanInstance> {
       const mod = await import('@vladmandic/human')
       const HumanCtor = mod.Human ?? mod.default
       const instance = new HumanCtor({
-        modelBasePath: 'https://cdn.jsdelivr.net/npm/@vladmandic/human/models/',
+        modelBasePath: 'https://cdn.jsdelivr.net/npm/@vladmandic/human@3.3.6/models/',
         backend: 'webgl',
         cacheModels: true,
         filter: { enabled: true, equalization: true },

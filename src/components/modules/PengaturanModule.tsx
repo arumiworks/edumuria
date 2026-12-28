@@ -1,5 +1,5 @@
 import { linkWithPopup, updatePassword } from 'firebase/auth'
-import { Bell, CheckCircle2, Eye, EyeOff, KeyRound, Link2, Lock, Moon, RefreshCw, Save, Shield, Sparkles, Sun } from 'lucide-react'
+import { Icon } from '../ui/Icon'
 import { useState, type FormEvent } from 'react'
 import { auth, googleProvider } from '../../lib/firebase'
 import {
@@ -190,9 +190,9 @@ export function PengaturanModule({
           className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-[var(--color-line)] bg-[var(--color-surface)] px-3.5 py-2 text-xs font-semibold text-[var(--color-ink)] transition hover:bg-[var(--color-surface-muted)]"
         >
           {theme === 'dark' ? (
-            <Sun className="h-3.5 w-3.5" aria-hidden="true" />
+            <Icon name="sun" size={14} className="h-3.5 w-3.5" />
           ) : (
-            <Moon className="h-3.5 w-3.5" aria-hidden="true" />
+            <Icon name="moon" size={14} className="h-3.5 w-3.5" />
           )}
           Mode {theme === 'dark' ? 'Terang' : 'Gelap'}
         </button>
@@ -204,7 +204,7 @@ export function PengaturanModule({
       >
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--color-line)] bg-[var(--color-canvas)] px-3.5 py-2.5 text-xs">
           <div className="flex items-center gap-2">
-            <Shield className="h-3.5 w-3.5 text-[var(--color-ink)]" aria-hidden="true" />
+            <Icon name="shield" size={14} className="h-3.5 w-3.5 text-[var(--color-ink)]" />
             <span className="text-[var(--color-ink-muted)]">Peran Akun:</span>
             <strong className="text-[var(--color-ink)]">{profile.role}</strong>
           </div>
@@ -299,7 +299,7 @@ export function PengaturanModule({
               htmlFor="settings-gemini-key"
               className="flex items-center gap-1.5 text-xs font-semibold text-[var(--color-ink)]"
             >
-              <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
+              <Icon name="key" size={14} className="h-3.5 w-3.5" />
               Kunci Gemini pribadi untuk RPM dan Bank Soal
             </label>
             <a
@@ -340,9 +340,9 @@ export function PengaturanModule({
               className="absolute top-1/2 right-1.5 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-[var(--color-ink-subtle)] hover:text-[var(--color-ink)]"
             >
               {showKey ? (
-                <EyeOff className="h-4 w-4" aria-hidden="true" />
+                <Icon name="eyeOff" size={16} className="h-4 w-4" />
               ) : (
-                <Eye className="h-4 w-4" aria-hidden="true" />
+                <Icon name="eye" size={16} className="h-4 w-4" />
               )}
             </button>
           </div>
@@ -379,7 +379,7 @@ export function PengaturanModule({
               onClick={() => void handleLoadModels()}
               className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border border-[var(--color-line)] bg-[var(--color-surface)] px-3 text-xs font-semibold text-[var(--color-ink)] hover:bg-[var(--color-surface-muted)] disabled:opacity-50 sm:col-span-3"
             >
-              <RefreshCw className={`h-3.5 w-3.5 ${loadingModels ? 'animate-spin' : ''}`} />
+              <Icon name="refresh" size={14} className={`h-3.5 w-3.5 ${loadingModels ? 'animate-spin' : ''}`} />
               Muat Model
             </button>
             <button
@@ -388,7 +388,7 @@ export function PengaturanModule({
               onClick={() => void handleTestAiKey()}
               className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border border-[var(--color-ink)] bg-[var(--color-surface)] px-3 text-xs font-semibold text-[var(--color-ink)] hover:bg-[var(--color-surface-muted)] disabled:opacity-50 sm:col-span-3"
             >
-              <Sparkles className="h-3.5 w-3.5" />
+              <Icon name="sparkles" size={14} className="h-3.5 w-3.5" />
               {testingAi ? 'Menguji...' : 'Uji Kunci'}
             </button>
           </div>
@@ -398,13 +398,13 @@ export function PengaturanModule({
         <div className="space-y-3 rounded-xl border border-[var(--color-line)] bg-[var(--color-canvas)] p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--color-ink)]">
-              <Bell className="h-3.5 w-3.5" aria-hidden="true" />
+              <Icon name="bell" size={14} className="h-3.5 w-3.5" />
               Notifikasi HP &amp; Pengingat Harian
             </div>
             <span className="inline-flex items-center gap-1 rounded-md border border-[var(--color-line)] bg-[var(--color-surface)] px-2 py-0.5 text-[11px] font-medium">
               {notifPermission === 'granted' ? (
                 <>
-                  <CheckCircle2 className="h-3 w-3 text-emerald-600" />
+                  <Icon name="check" size={12} className="h-3 w-3 text-emerald-600" />
                   Aktif
                 </>
               ) : notifPermission === 'denied' ? (
@@ -447,7 +447,7 @@ export function PengaturanModule({
               onClick={() => void handleActivatePush()}
               className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[var(--color-line-strong)] bg-[var(--color-surface)] px-3.5 text-xs font-semibold text-[var(--color-ink)] transition hover:bg-[var(--color-surface-muted)] disabled:opacity-50"
             >
-              <Bell className="h-3.5 w-3.5" />
+              <Icon name="bell" size={14} className="h-3.5 w-3.5" />
               {activatingPush ? 'Mengaktifkan...' : 'Aktifkan Notifikasi HP'}
             </button>
           </div>
@@ -456,12 +456,12 @@ export function PengaturanModule({
         <div className="space-y-3 rounded-xl border border-[var(--color-line)] bg-[var(--color-canvas)] p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-xs font-semibold text-[var(--color-ink)]">
-              <Link2 className="h-3.5 w-3.5" aria-hidden="true" />
+              <Icon name="link" size={14} className="h-3.5 w-3.5" />
               Keamanan Login &amp; Tautan Akun Google
             </div>
             {googleLinkedEmail && (
               <span className="inline-flex items-center gap-1 rounded-md border border-[var(--color-line)] bg-[var(--color-surface)] px-2 py-0.5 text-[11px] font-medium">
-                <CheckCircle2 className="h-3 w-3 text-emerald-600" />
+                <Icon name="check" size={12} className="h-3 w-3 text-emerald-600" />
                 Google: {googleLinkedEmail}
               </span>
             )}
@@ -480,7 +480,7 @@ export function PengaturanModule({
                 onClick={() => void handleLinkGoogle()}
                 className="inline-flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-xl border border-[var(--color-line-strong)] bg-[var(--color-surface)] px-3.5 text-xs font-semibold text-[var(--color-ink)] transition hover:bg-[var(--color-surface-muted)] disabled:opacity-50"
               >
-                <Link2 className="h-3.5 w-3.5" />
+                <Icon name="link" size={14} className="h-3.5 w-3.5" />
                 {googleLinkedEmail
                   ? 'Akun Google Sudah Tertaut'
                   : linkingGoogle
@@ -503,7 +503,7 @@ export function PengaturanModule({
                 onClick={() => void handleChangePassword()}
                 className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-xl border border-[var(--color-line-strong)] bg-[var(--color-surface)] px-3 text-xs font-semibold text-[var(--color-ink)] transition hover:bg-[var(--color-surface-muted)] disabled:opacity-50"
               >
-                <Lock className="h-3.5 w-3.5" />
+                <Icon name="lock" size={14} className="h-3.5 w-3.5" />
                 {changingPassword ? 'Menyimpan...' : 'Ubah Sandi'}
               </button>
             </div>
@@ -515,7 +515,7 @@ export function PengaturanModule({
           disabled={saving}
           className="btn-primary inline-flex min-h-[46px] items-center gap-2 rounded-xl px-5 text-sm font-semibold transition disabled:opacity-50"
         >
-          <Save className="h-4 w-4" aria-hidden="true" />
+          <Icon name="save" size={16} className="h-4 w-4" />
           {saving ? 'Menyimpan...' : 'Simpan Pengaturan'}
         </button>
       </form>
