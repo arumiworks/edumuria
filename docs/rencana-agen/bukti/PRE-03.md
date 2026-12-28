@@ -1,0 +1,91 @@
+# PRE-03 · Kemandirian cloud
+
+[Kartu PRE-03](../sesi/PRE-03.md) · [Status](../status.md) · [Serah terima S00](S00.md)
+
+28 Desember 2026. Revisi awal cabang kerja `30724b3`. Revisi `main` `01fe7f2`. Revisi kontrak `f5ccd4717c8847240245b20cdbe22cc230c9b654` pada cabang `cursor/pre03-s00-gate-6e36`. Status **Lanjut**.
+
+Build cloud mandiri lulus. Uji rekaan A, B, dan C lulus. Pengamatan nyata Firestore dan R2 **tertunda**. Akses baca cloud gagal karena kredensial produksi tidak tersedia di sesi ini. PRE-03 belum Lulus. S00 tetap Terblokir.
+
+## Keputusan
+
+Syarat Lulus meminta seluruh data aplikasi tersedia dari cloud.
+
+Syarat itu juga meminta bukti isi dan pemulihan lengkap, serta nol data belum selesai.
+
+Syarat itu belum terpenuhi.
+
+Integrator mencoba `npm run pre02:status`. Perintah berhenti karena `CLOUDFLARE_API_TOKEN` tidak ada. Nama `CLOUDFLARE_ACCOUNT_ID` dan `FIREBASE_SERVICE_ACCOUNT` juga tidak ada pada proses. Subagen tidak menerima kredensial. Tidak ada penulisan data sekolah.
+
+Acuan PRE-02 tetap berlaku. Staging R2 memuat 132.383 dokumen `pre02_*`. Firestore memuat 19.600 dokumen pada laporan PRE-02. Sisa antrean 112.783 dokumen. Jumlah Firestore dapat berubah setelah sinkron harian. Alur `.github/workflows/pre02-daily-firestore-sync.yml` belum ada di `main`, jadi GitHub belum menjalankannya.
+
+Jangan anggap PRE-03 Lulus hanya karena tes rekaan lulus. Ulangi pembacaan nyata setelah akses baca tersedia.
+
+## Subagen dan hak edit
+
+Tiga subagen bekerja pada SHA kontrak yang sama. Masing-masing memakai worktree terpisah.
+
+PRE-03-A menulis `docs/rencana-agen/bukti/PRE-03-A.md` dan `tests/PRE-03/a/`. Uji rekaan lulus. Pengamatan nyata tertunda. Lihat [Laporan A](PRE-03-A.md).
+
+PRE-03-B menulis `docs/rencana-agen/bukti/PRE-03-B.md` dan `tests/PRE-03/b/`. Build mandiri lulus. Lihat [Laporan B](PRE-03-B.md).
+
+PRE-03-C menulis `docs/rencana-agen/bukti/PRE-03-C.md` dan `tests/PRE-03/c/`. Pemindaian konfigurasi lulus. Daftar secret GitHub tidak terbaca. Lihat [Laporan C](PRE-03-C.md).
+
+Integrator menggabungkan berkas itu.
+
+Integrator juga menjalankan pemeriksa rencana, tes rekaan, dan percobaan baca R2.
+
+## Hasil uji
+
+I-01 memeriksa prasyarat PRE-03 dengan `node docs/rencana-agen/periksa.mjs PRE-03`. Hasil Lulus. Status Siap pada SHA kontrak. Status berubah setelah laporan ini.
+
+I-02 menjalankan build mandiri dari salinan bersih. Perintah `npm ci` lalu `npm run verify` pada Node 24. Hasil Lulus. `verify` hanya dry-run Worker. Peringatan lint lama tidak menggagalkan verify.
+
+A-01 menguji pembanding data rekaan dengan `node --test tests/PRE-03/a/*.test.mjs`. Hasil Lulus. 14 tes. Cloud nyata belum dibaca.
+
+B-01 menguji kurikulum, Git, dan sumber lama dengan `node --test tests/PRE-03/b/*.test.mjs`. Hasil Lulus. 8 tes. `verify` kini memanggil `test:pre03`.
+
+C-01 menguji pemindai jalur lokal dengan `node --test tests/PRE-03/c/*.test.mjs`. Hasil Lulus. 5 tes. Daftar secret GitHub tertunda.
+
+I-03 membaca status antrean R2 dengan `npm run pre02:status`. Hasil Gagal. Token Cloudflare tidak ada. Ulangi dengan izin baca minimum.
+
+I-04 mencocokkan daftar secret dan variabel GitHub. Hanya nama, tanpa nilai. Hasil Tertunda. Daftar ditolak. Cocokkan nama setelah izin baca Actions.
+
+Lingkungan uji memakai Node `v24.24.0` dan npm `11.21.3`.
+
+Data uji bersifat rekaan.
+
+Tidak ada identitas siswa, jalur objek privat, atau nilai rahasia di laporan ini.
+
+## Hambatan dan pemilik
+
+Kredensial baca Cloudflare dan Firebase tidak ada di sesi cloud ini. Pemilik Integrator PRE-03. Ulangi daftar koleksi, daftar objek R2, dan `pre02:status`.
+
+112.783 dokumen masih di antrean R2 pada laporan PRE-02. Pemilik operasi PRE-02. Biarkan jadwal harian setelah alur masuk `main`. Jangan menulis di luar jadwal tanpa izin.
+
+Alur sinkron harian belum ada di `main`. Pemilik S00-C. Pertahankan alur itu saat integrasi CI.
+
+`.env.example` semula menulis `VITE_FIREBASE_DATABASE_ID=(default)`. Pemilik S00. Cabang gerbang memakai `default`. Cocokkan variabel GitHub saat rilis.
+
+`RELEASE_SHA` belum terpasang di `wrangler.toml`. Pemilik S00-C. Pasang saat rilis Worker.
+
+Folder `functions/api/` dan nama `CLOUDFLARE_PAGES_PROJECT` masih ada. Pemilik S00. Tinjau peninggalan Pages. Jangan hapus proyek Pages tanpa izin.
+
+Pengingat harian dan `VITE_FIREBASE_VAPID_KEY` tetap ditahan. Pemilik S35.
+
+Tidak ada ketergantungan wajib pada folder komputer asal untuk build dan tes.
+
+Skrip migrasi lama tetap historis.
+
+Build dan tes tidak menjalankannya.
+
+Tidak ada perubahan jarak jauh pada layanan.
+
+Tidak ada PR pada tahap PRE ini.
+
+Untuk membatalkan, hapus bukti PRE-03 dan tes `tests/PRE-03/`.
+
+Jangan ubah data sekolah.
+
+S00 tetap Terblokir. Jangan nyatakan S00 lulus. Jangan tutup akses klien Firestore. Jangan hapus Pages. Jangan gabungkan ke `main`.
+
+Percakapan baru: ulangi pembacaan cloud PRE-03-A. Jika data cloud lengkap dan selisih terbuka nol atau terjelaskan, tandai PRE-03 Lulus lalu lanjutkan S00.
