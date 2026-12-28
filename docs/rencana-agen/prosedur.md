@@ -4,9 +4,9 @@
 
 ## Aturan khusus PRE dan S00
 
-Ikuti [status](status.md) dan [temuan awal](temuan.md). Mulai tiap sesi dari `main` terbaru. PR 4 masuk `main`. Cabang kerja lama sudah dihapus. PRE-03 masih Lanjut. S00 boleh mulai di cabang. Jangan nyatakan S00 lulus sebelum PRE-03 lulus. Perintah memulai dari main dan langkah PR rutin di bawah berlaku untuk S01–S38. Jangan mulai S01–S38.
+Ikuti [status](status.md) dan [temuan awal](temuan.md). Ambil `main` terbaru. Jika PR S00 masih terbuka, lanjutkan dari cabang PR itu. PR 4 masuk `main`. PRE-03 masih Lanjut. S00 boleh mulai di cabang. Jangan nyatakan S00 lulus sebelum PRE-03 lulus. Perintah memulai dari main dan langkah PR rutin di bawah berlaku untuk S01–S38. Jangan mulai S01–S38.
 
-1. Jalankan `npm run plan -- PRE-01` dengan ID yang dipilih. Jika prasyarat belum lulus, kembali ke prasyarat paling awal yang terbuka. Jika perlu membuka kembali sesi, ubah status sesi yang bergantung padanya menjadi Terblokir. Pertahankan laporan terdahulu.
+1. Jalankan `npm run plan` dengan ID yang dipilih. Jika prasyarat belum lulus, kembali ke prasyarat paling awal yang terbuka. Pengecualian: S00 boleh tetap Lanjut saat PRE-03 masih Lanjut. Jika perlu membuka kembali sesi, ubah status sesi yang bergantung padanya menjadi Terblokir. Pertahankan laporan terdahulu.
 2. Pisahkan jalur LOKAL dan CLOUD sesuai kartu. Untuk PRE-01, A dan B hanya membaca kode atau dokumentasi yang diizinkan. Untuk PRE-02, integrator mengikuti [kontrak migrasi seluruh data](migrasi-data.md). Pisahkan inventaris, simulasi dan penerapan nyata berizin khusus. Subagen menerima hasil agregat dan contoh rekaan. Berikan permintaan pengukuran ke integrator tanpa membuka rekaman individual. PRE-03 berjalan sepenuhnya di Codex Cloud.
 3. Gunakan pembagian dan anggaran di bawah. Saat memberi instruksi, sesuaikan akar kerja dan ID pada contoh. Jalankan tiga jalur bersamaan setelah menetapkan kontrak. Integrator sendiri memegang akses layanan nyata yang diizinkan. Jangan memberi kredensial produksi kepada subagen atau CI pengujian.
 4. Jalankan uji yang tercantum di kartu. Periksa bukti, tautan, ruang edit dan status dengan `npm run plan`, perintah kartu dan `git diff --check`. Jalankan juga pengujian baru dalam subfolder secara eksplisit. Perintah tes bawaan hanya memuat `tests/*.test.mjs`.
@@ -16,8 +16,8 @@ Selama PRE-03 masih Lanjut, jangan nyatakan PRE-03 lulus. S00 boleh membuka PR c
 
 ## Sebelum membuka berkas
 
-1. Buka repo EduMuria di Codex Cloud. Mulai cabang sesi dari `main` terbaru. Baca [kontrak cloud](cloud.md) dari akar Git. Jalankan `git status --short --branch`, `git rev-parse --short HEAD` dan `node docs/rencana-agen/periksa.mjs`. Pertahankan perubahan pengguna.
-2. Baca satu kartu, status dan ringkasan prasyarat langsung. Jika prasyarat belum lulus, lanjutkan prasyarat pertama yang belum selesai dalam sesi tersendiri. Jangan menandainya selesai berdasarkan asumsi.
+1. Buka repo EduMuria di Codex Cloud. Ambil `main` terbaru. Jika PR S00 masih terbuka, lanjutkan dari cabang PR itu. Baca [kontrak cloud](cloud.md) dari akar Git. Jalankan `git status --short --branch`, `git rev-parse --short HEAD` dan `node docs/rencana-agen/periksa.mjs`. Pertahankan perubahan pengguna.
+2. Baca satu kartu, status dan ringkasan prasyarat langsung. Jika prasyarat belum lulus, lanjutkan prasyarat pertama yang belum selesai dalam sesi tersendiri. Pengecualian: S00 boleh dikerjakan di cabang saat PRE-03 masih Lanjut. Jangan menandainya selesai berdasarkan asumsi.
 3. Jika status Lanjut, baca bukti ID itu. Pilih pekerjaan tersisa. Jangan mengulang pekerjaan yang memiliki bukti sah.
 4. Baca hanya baris audit yang dipilih perintah pada kartu. Cari simbol kode terlebih dahulu. Muat potongan pendek di sekitarnya. Gunakan [peta data](data.md) jika menyentuh arsip.
 5. Gunakan `simple-indonesia` untuk laporan dan teks antarmuka. Saat memasang pustaka atau mengubah layanan, baca panduan produk yang relevan.

@@ -15,7 +15,7 @@ Baca [hasil audit](temuan.md). Pembuatan kartu belum membuktikan pelaksanaan. Mu
 
 PRE-03 masih Lanjut sampai isi dan pemulihan lengkap. Antrean harian Firestore tetap berjalan sesuai kuota. Jangan jalankan pengisian di luar jadwal tanpa izin.
 
-S00 boleh dikerjakan di cabang. Lanjutkan sisa pekerjaan pada [serah terima S00](bukti/S00.md). Jangan nyatakan S00 lulus. Jangan gabungkan S00 ke `main` sebelum PRE-03 lulus dan tes wajib hijau. Jangan tutup akses klien Firestore. Jangan hapus Pages. Jangan mulai S01–S38. Pindah penuh ke cloud tidak memberi izin menghapus folder lokal.
+S00 boleh dikerjakan di cabang. Cabang saat ini adalah `cursor/s00-lanjut-cabang-8ea5`. PR saat ini adalah [PR 6](https://github.com/arumiworks/edumuria/pull/6). Jika PR itu masih terbuka, lanjutkan dari cabang itu. Lanjutkan sisa pekerjaan pada [serah terima S00](bukti/S00.md). Jangan nyatakan S00 lulus. Jangan gabungkan S00 ke `main` sebelum PRE-03 lulus dan tes wajib hijau. Jangan tutup akses klien Firestore. Jangan hapus Pages. Jangan mulai S01–S38. Pindah penuh ke cloud tidak memberi izin menghapus folder lokal.
 
 Sejak S00, simpan bukti tes dan nomor PR dalam laporan sesi. Setelah penggabungan, catat revisi, tautan alur GitHub Actions dan hasil pemeriksaan Worker pada PR. Jika rilis gagal, tahan kartu berikutnya dan lanjutkan perbaikan dalam sesi yang sama.
 

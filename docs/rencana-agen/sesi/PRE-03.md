@@ -8,7 +8,7 @@
 
 **CLOUD** Jalankan seluruh sesi di Codex Cloud dari GitHub. Buktikan bahwa agen berikutnya dapat bekerja tanpa komputer asal. Jangan membuka folder OPENCODE, meminta salinan data, mengimpor, membuat PR, menggabungkan cabang atau merilis aplikasi. CI pada PR hanya menjalankan verify.
 
-Catatan 28 Desember 2026: mulai sisa PRE-03 dari `main` terbaru. Cabang kerja lama sudah dihapus. Status tetap Lanjut. S00 boleh mulai di cabang. Jangan nyatakan PRE-03 atau S00 lulus.
+Catatan 28 Desember 2026: mulai sisa PRE-03 dari `main` terbaru. Jika PR S00 masih terbuka, baca juga cabang PR itu. Status tetap Lanjut. S00 boleh mulai di cabang. Jangan nyatakan PRE-03 atau S00 lulus.
 
 ```sh
 node docs/rencana-agen/periksa.mjs PRE-03
@@ -16,7 +16,7 @@ node docs/rencana-agen/periksa.mjs PRE-03
 
 ## Kontrak awal integrator
 
-1. Mulai dari `main` terbaru di `arumiworks/edumuria`. Catat SHA, yaitu penanda revisi Git. Jangan memeriksa visibilitas repo.
+1. Ambil `main` terbaru di `arumiworks/edumuria`. Jika PR S00 masih terbuka, baca juga cabang PR itu. Catat SHA, yaitu penanda revisi Git. Jangan memeriksa visibilitas repo.
 2. Pastikan PRE-01 dan PRE-02 lulus. Baca kedua laporan di `docs/rencana-agen/bukti/`. Pastikan [syarat migrasi](../migrasi-data.md#uji-dan-syarat-kelulusan) terpenuhi. Jangan menerima kehilangan data sebagai pengecualian.
 3. Siapkan daftar pembanding dari PRE-02. Sertakan waktu pengukuran, versi skema, jumlah, metode pembandingan dan perubahan sah sejak audit awal.
 4. Berikan SHA yang sama kepada tiga subagen dengan konteks baru. Jalankan A, B dan C bersamaan. Gunakan anggaran tim 310.000 token.
@@ -89,7 +89,7 @@ git status --short
 | Bahan pemulihan atau data aplikasi hanya ada di sumber asal | Tandai PRE-03 Terblokir. Kembalikan ke PRE-02 **LOKAL**. Jangan mengirim sumber privat ke GitHub |
 | Akses baca cloud gagal, daftar terpotong, dependensi wajib hilang atau selisih belum dijelaskan | Pertahankan PRE-03 **CLOUD** sebagai Lanjut atau Terblokir. Ulangi pemeriksaan terdampak setelah perbaikan |
 | Tes produk S00 gagal tanpa ketergantungan lokal | Catat kegagalan dan pemilik S00. Jangan menyatakan tes lulus. Tahan rilis sampai S00 menyelesaikannya |
-| Semua data aplikasi tersedia dari cloud, bukti isi dan pemulihan lengkap, nol data belum selesai | Tandai PRE-03 Lulus. Serahkan ke S00 **CLOUD** dalam percakapan baru |
+| Semua data aplikasi tersedia dari cloud, bukti isi dan pemulihan lengkap, nol data belum selesai | Tandai PRE-03 Lulus. S00 yang sudah Lanjut di cabang tetap dikerjakan sampai tes wajib hijau |
 
 - [ ] Cocokkan ketiga laporan pada revisi yang sama. Pastikan agen baru dapat mengulangi pemeriksaan tanpa bantuan komputer asal.
 - [ ] Isi `docs/rencana-agen/bukti/PRE-03.md` sesuai [templat](../bukti/README.md). Sertakan keputusan, hasil tiap tes, hambatan, pemilik, revisi dan waktu pengamatan.

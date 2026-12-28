@@ -18,7 +18,7 @@ Integrator mencoba `npm run pre02:status`. Perintah berhenti karena `CLOUDFLARE_
 
 Acuan PRE-02 tetap berlaku. Staging R2 memuat 132.383 dokumen `pre02_*`. Firestore memuat 19.600 dokumen pada laporan PRE-02. Sisa antrean 112.783 dokumen. Jumlah Firestore dapat berubah setelah sinkron harian. Alur `.github/workflows/pre02-daily-firestore-sync.yml` ada di `main` setelah PR 4. GitHub Actions mencatat 0 run alur itu pada 28 Desember 2026 sekitar 14:15 WIB. Jadwal pertama adalah 15:15 WIB.
 
-Jangan anggap PRE-03 Lulus hanya karena tes rekaan lulus. Ulangi pembacaan nyata setelah akses baca tersedia.
+Jangan anggap PRE-03 Lulus hanya karena tes rekaan lulus. Pembacaan berikutnya pada 28 Desember 2026 memakai kredensial yang ada di lingkungan cloud. Isi paket dan daftar R2 sudah dibaca. Pemulihan penuh dan sisa antrean harian belum lengkap. PRE-03 tetap Lanjut.
 
 ## Subagen dan hak edit
 
@@ -58,9 +58,9 @@ Tidak ada identitas siswa, jalur objek privat, atau nilai rahasia di laporan ini
 
 ## Hambatan dan pemilik
 
-Kredensial baca Cloudflare dan Firebase tidak ada di sesi cloud ini. Pemilik Integrator PRE-03. Ulangi daftar koleksi, daftar objek R2, dan `pre02:status`.
+Pembacaan cloud pada 28 Desember 2026 menemukan isi paket dan daftar R2. Pemulihan penuh dan sisa antrean harian belum lengkap. Pemilik Integrator PRE-03. Ulangi daftar koleksi, daftar objek R2, `pre02:status`, dan bukti pemulihan sebelum menandai Lulus.
 
-112.783 dokumen masih di antrean R2 pada laporan PRE-02. Pemilik operasi PRE-02. Biarkan jadwal harian setelah alur masuk `main`. Jangan menulis di luar jadwal tanpa izin.
+Sisa antrean R2 masih ada. Jumlah dapat berubah setelah sinkron harian. Pemilik operasi PRE-02. Biarkan jadwal harian berjalan. Jangan menulis di luar jadwal tanpa izin.
 
 Alur sinkron harian ada di `main`. Pemilik operasi PRE-02. Biarkan jadwal harian berjalan. Jangan menulis di luar jadwal tanpa izin.
 
@@ -88,4 +88,4 @@ Jangan ubah data sekolah.
 
 PRE-03 tetap Lanjut. S00 boleh mulai di cabang. Jangan nyatakan S00 lulus. Jangan tutup akses klien Firestore. Jangan hapus Pages. PR 4 masuk `main`. Jangan mulai S01.
 
-Percakapan baru: ulangi pembacaan cloud PRE-03-A. Jika data cloud lengkap dan selisih terbuka nol atau terjelaskan, tandai PRE-03 Lulus. S00 tetap di cabang sampai tes wajib hijau.
+Percakapan baru: ulangi pembacaan cloud PRE-03-A. Jika data cloud lengkap dan selisih terbuka nol atau terjelaskan, tandai PRE-03 Lulus. Jika PR S00 masih terbuka, lanjutkan S00 dari cabang PR itu. S00 tetap di cabang sampai PRE-03 lulus dan tes wajib hijau.
