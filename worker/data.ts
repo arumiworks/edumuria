@@ -66,6 +66,47 @@ function canRead(user:Principal, npsn:unknown) {
     ? user.schools.includes(npsn) : roles.includes(user.role) && npsn === user.npsn)
 }
 
+const classScoped = new Set(['students','attendance','grades','formative_grades','student_faces','journals'])
+const subjectScoped = new Set(['grades','formative_grades'])
+
+function assigned(value: unknown): string {
+  return typeof value === 'string' ? value.trim() : ''
+}
+
+function sameLabel(left: string, right: string): boolean {
+  return left.toLowerCase() === right.toLowerCase()
+}
+
+function classOf(data: RecordData): string {
+  for (const key of ['kelas', 'kelasNama', 'className']) {
+    const value = assigned(data[key])
+    if (value) return value
+  }
+  return ''
+}
+
+function subjectOf(data: RecordData): string {
+  for (const key of ['mapel', 'mataPelajaran']) {
+    const value = assigned(data[key])
+    if (value) return value
+  }
+  return ''
+}
+
+function matchesAssignment(user: Principal, col: string, data: RecordData): boolean {
+  const kelasAmpuan = assigned(user.kelasAmpuan)
+  if (user.role === 'Guru Kelas' && kelasAmpuan && classScoped.has(col)) {
+    const kelas = classOf(data)
+    if (col === 'journals' && !kelas) return true
+    if (!sameLabel(kelas, kelasAmpuan)) return false
+  }
+  const mataPelajaran = assigned(user.mataPelajaran)
+  if (user.role === 'Guru Mapel' && mataPelajaran && subjectScoped.has(col)) {
+    if (!sameLabel(subjectOf(data), mataPelajaran)) return false
+  }
+  return true
+}
+
 function legacyUsernameOf(profile: DbRow | null): string {
   const raw = profile?.data?.legacyUsername
   return typeof raw === 'string' ? raw.trim() : ''
@@ -138,7 +179,7 @@ function visible(user:Principal, col:string, data:RecordData, legacyUsername = '
   if (!school.has(col) || !canRead(user,data.npsn)) return false
   if (user.role === 'Pengawas' && ['student_faces','class_books'].includes(col)) return false
   if (col === 'student_faces' && data.consentGiven !== true) return false
-  return true
+  return matchesAssignment(user, col, data)
 }
 
 function visibleMessage(user:Principal, data:RecordData) {
@@ -300,6 +341,7 @@ async function authorizeChange(user: Principal, input: RecordData, db:DB): Promi
       if ('createdBy' in data) data.createdBy = old?.data.createdBy ?? user.uid
       if ('updatedBy' in data) data.updatedBy = user.uid
     }
+    if (school.has(col) && !matchesAssignment(user, col, { ...(old?.data ?? {}), ...data })) return null
   }
   return {collection:col,id,op:old ? op as Change['op'] : 'create',
     ...(old ? {version:old.version} : {}), ...(deleting ? {} : {data})}
@@ -313,10 +355,10 @@ export async function schoolData(body:unknown, user:Principal, db:DB, profile:Db
       return ok(profile ? [{id:user.uid, data:cleanUser(profile.data)}] : [])
     }
     if (body.collection === 'system_config' && body.id === 'bootstrap') {
-      return ok(bootstrap ? [{id:'bootstrap',data:{
-        superAdminUid: bootstrap.data.superAdminUid,
-        superAdminEmail: bootstrap.data.superAdminEmail,
-      }}] : [])
+      if (!bootstrap) return ok([])
+      const data: RecordData = { superAdminUid: bootstrap.data.superAdminUid }
+      if (user.admin) data.superAdminEmail = bootstrap.data.superAdminEmail
+      return ok([{ id: 'bootstrap', data }])
     }
     if (typeof body.collection === 'string' && pre02.has(body.collection)) {
       if (!validId(body.id)) return bad()

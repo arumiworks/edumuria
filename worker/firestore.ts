@@ -143,27 +143,38 @@ function write(root: string, change: Change) {
 export function firestore(project: string, database: string, token: string) {
   const root = `projects/${segment(project)}/databases/${segment(database)}/documents`
   const url = 'https://firestore.googleapis.com/v1/' + root.split('/').map(encodeURIComponent).join('/')
+  const retryable = new Set([429, 500, 502, 503])
   async function call(path: string, body?: unknown) {
-    const response = await fetch(url + path, {
-      method: body === undefined ? 'GET' : 'POST',
-      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-      redirect: 'error',
-    })
-    if (response.status === 404 && body === undefined) {
-      await response.body?.cancel()
-      return null
-    }
-    if (!response.ok) {
-      const payload = await response.json().catch(() => null) as { error?: { status?: string } } | null
-      if (response.status === 409 || response.status === 412 ||
-          (path === ':commit' && ['FAILED_PRECONDITION', 'NOT_FOUND', 'ABORTED', 'ALREADY_EXISTS']
-            .includes(payload?.error?.status ?? ''))) {
-        throw new ConflictError('Data berubah. Muat ulang sebelum menyimpan.')
+    const retryReads = body === undefined || path === ':runQuery'
+    const attempts = retryReads ? 4 : 1
+    for (let attempt = 1; attempt <= attempts; attempt++) {
+      const response = await fetch(url + path, {
+        method: body === undefined ? 'GET' : 'POST',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+        redirect: 'error',
+      })
+      if (retryReads && retryable.has(response.status) && attempt < attempts) {
+        await response.body?.cancel()
+        await new Promise(resolve => setTimeout(resolve, 20 * attempt))
+        continue
       }
-      throw new Error(`Firestore gagal merespons (${response.status}).`)
+      if (response.status === 404 && body === undefined) {
+        await response.body?.cancel()
+        return null
+      }
+      if (!response.ok) {
+        const payload = await response.json().catch(() => null) as { error?: { status?: string } } | null
+        if (response.status === 409 || response.status === 412 ||
+            (path === ':commit' && ['FAILED_PRECONDITION', 'NOT_FOUND', 'ABORTED', 'ALREADY_EXISTS']
+              .includes(payload?.error?.status ?? ''))) {
+          throw new ConflictError('Data berubah. Muat ulang sebelum menyimpan.')
+        }
+        throw new Error(`Firestore gagal merespons (${response.status}).`)
+      }
+      return response.json()
     }
-    return response.json()
+    throw new Error('Firestore gagal merespons.')
   }
   return {
     async get(collection: string, id: string): Promise<DbRow | null> {

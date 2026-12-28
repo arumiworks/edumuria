@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { toPrincipal } from '../worker/auth.ts'
+import { expandSupervisorSchools, toPrincipal } from '../worker/auth.ts'
 import { schoolData } from '../worker/data.ts'
 import { ConflictError } from '../worker/firestore.ts'
 
@@ -194,12 +194,69 @@ test('profile reads strip private fields and self-updates cannot change role or 
   assert.equal(db.snapshot('users')['guru-a'].kelasAmpuan, 'Kelas 5A')
 })
 
-test('class and subject assignment is stored but does not yet scope student reads', async () => {
-  const db = memory(students)
-  const listed = await call(db, teacherA, { action: 'list', collection: 'students' })
-  assert.deepEqual(listed.json.rows.map(row => row.data.kelas).sort(), ['Kelas 4A', 'Kelas 4A', 'Kelas 5A'])
-  const mapel = await call(db, mapelA, { action: 'list', collection: 'grades' })
-  assert.equal(mapel.status, 200)
+test('class and subject assignment scopes reads when set and stays school-wide when empty', async () => {
+  const db = memory({
+    ...students,
+    attendance: {
+      'hadir-4a': { npsn: 'A', kelas: 'Kelas 4A', tanggal: '2026-01-01' },
+      'hadir-5a': { npsn: 'A', kelasNama: 'Kelas 5A', tanggal: '2026-01-01' },
+    },
+    grades: {
+      'nilai-4a-mtk': { npsn: 'A', kelas: 'Kelas 4A', mapel: 'Matematika', nilaiAkhir: 80 },
+      'nilai-5a-mtk': { npsn: 'A', className: 'Kelas 5A', mapel: 'Matematika', nilaiAkhir: 70 },
+      'nilai-4a-ipa': { npsn: 'A', kelas: 'Kelas 4A', mataPelajaran: 'IPAS', nilaiAkhir: 75 },
+    },
+    formative_grades: {
+      'formatif-mtk': { npsn: 'A', kelas: 'Kelas 4A', mapel: 'Matematika' },
+      'formatif-ipa': { npsn: 'A', kelas: 'Kelas 4A', mapel: 'IPAS' },
+    },
+    student_faces: {
+      'siswa-a': { npsn: 'A', studentId: 'siswa-a', kelas: 'Kelas 4A', consentGiven: true },
+      'siswa-a5': { npsn: 'A', studentId: 'siswa-a5', kelas: 'Kelas 5A', consentGiven: true },
+    },
+    journals: {
+      'jurnal-4a': { npsn: 'A', kelas: 'Kelas 4A', mapel: 'Matematika' },
+      'jurnal-5a': { npsn: 'A', kelas: 'Kelas 5A', mapel: 'Matematika' },
+      'jurnal-umum': { npsn: 'A', mapel: 'Matematika' },
+    },
+  })
+  const assignedClass = { ...teacherA, kelasAmpuan: 'Kelas 4A', mataPelajaran: '' }
+  const assignedMapel = { ...mapelA, kelasAmpuan: '', mataPelajaran: 'Matematika' }
+  const openClass = { ...teacherA, kelasAmpuan: '', mataPelajaran: '' }
+  const openMapel = { ...mapelA, kelasAmpuan: '', mataPelajaran: '' }
+
+  const scopedStudents = await call(db, assignedClass, { action: 'list', collection: 'students' })
+  assert.deepEqual(scopedStudents.json.rows.map(row => row.id).sort(), ['siswa-a', 'siswa-dummy'])
+  assert.deepEqual((await call(db, assignedClass, { action: 'list', collection: 'attendance' })).json.rows.map(row => row.id), ['hadir-4a'])
+  assert.deepEqual((await call(db, assignedClass, { action: 'list', collection: 'grades' })).json.rows.map(row => row.id).sort(), ['nilai-4a-ipa', 'nilai-4a-mtk'])
+  assert.deepEqual((await call(db, assignedClass, { action: 'list', collection: 'student_faces' })).json.rows.map(row => row.id), ['siswa-a'])
+  assert.deepEqual((await call(db, assignedClass, { action: 'list', collection: 'journals' })).json.rows.map(row => row.id).sort(), ['jurnal-4a', 'jurnal-umum'])
+
+  const scopedGrades = await call(db, assignedMapel, { action: 'list', collection: 'grades' })
+  assert.deepEqual(scopedGrades.json.rows.map(row => row.id).sort(), ['nilai-4a-mtk', 'nilai-5a-mtk'])
+  assert.deepEqual((await call(db, assignedMapel, { action: 'list', collection: 'formative_grades' })).json.rows.map(row => row.id), ['formatif-mtk'])
+  assert.deepEqual((await call(db, assignedMapel, { action: 'list', collection: 'students' })).json.rows.map(row => row.id).sort(), ['siswa-a', 'siswa-a5', 'siswa-dummy'])
+
+  const wideStudents = await call(db, openClass, { action: 'list', collection: 'students' })
+  assert.deepEqual(wideStudents.json.rows.map(row => row.id).sort(), ['siswa-a', 'siswa-a5', 'siswa-dummy'])
+  assert.equal((await call(db, openMapel, { action: 'list', collection: 'grades' })).json.rows.length, 3)
+  assert.equal((await call(db, principalA, { action: 'list', collection: 'students' })).json.rows.length, 3)
+  assert.equal((await call(db, supervisor, { action: 'list', collection: 'students', npsn: 'A' })).json.rows.length, 3)
+
+  const outside = await call(db, assignedClass, { action: 'commit', changes: [{
+    collection: 'students', id: 'siswa-a5', op: 'update', data: { nama: 'Diubah' },
+  }] })
+  assert.equal(outside.status, 403)
+  const moved = await call(db, assignedClass, { action: 'commit', changes: [{
+    collection: 'students', id: 'siswa-a', op: 'update', data: { kelas: 'Kelas 5A' },
+  }] })
+  assert.equal(moved.status, 403)
+  const own = await call(db, assignedClass, { action: 'commit', changes: [{
+    collection: 'students', id: 'siswa-a', op: 'update', data: { nama: 'Siswa 4A' },
+  }] })
+  assert.equal(own.status, 200)
+  const mixedCase = { ...assignedClass, kelasAmpuan: 'kelas 4a' }
+  assert.deepEqual((await call(db, mixedCase, { action: 'list', collection: 'students' })).json.rows.map(row => row.id).sort(), ['siswa-a', 'siswa-dummy'])
 })
 
 test('query limits, invalid order and dummy filters are enforced', async () => {
@@ -278,9 +335,25 @@ test('supervisor schools by kecamatan are not expanded by worker auth', () => {
   assert.deepEqual(toPrincipal('pengawas', profile).schools, ['A', 'C'])
 })
 
-test('desired supervisor scope includes every school in the same kecamatan', {
-  todo: 'worker/auth.ts has no school directory, so kecamatan cannot grant extra NPSN yet',
-}, () => {})
+test('desired supervisor scope includes every school in the same kecamatan', async () => {
+  const profile = {
+    approvalStatus: 'approved', role: 'Pengawas', npsn: 'A', kecamatan: 'Bae',
+    binaanNpsn: ['C'], excludedBinaanNpsn: ['D'],
+  }
+  const principal = toPrincipal('pengawas', profile)
+  const expanded = expandSupervisorSchools(principal, profile, [
+    { npsn: 'A', kecamatan: 'Bae' },
+    { npsn: 'B', kecamatan: ' Bae ' },
+    { npsn: 'C', kecamatan: 'Jati' },
+    { npsn: 'D', kecamatan: 'Bae' },
+    { npsn: 'E', kecamatan: 'Jati' },
+  ])
+  assert.deepEqual(expanded.schools.sort(), ['A', 'B', 'C'])
+  const db = memory(students)
+  const listed = await call(db, expanded, { action: 'list', collection: 'students' })
+  assert.equal(listed.status, 200)
+  assert.deepEqual(listed.json.rows.map(row => row.id).sort(), ['siswa-a', 'siswa-a5', 'siswa-b', 'siswa-c', 'siswa-dummy'])
+})
 
 test('face writes require matching student id and consent; reads hide records without consent', async () => {
   const db = memory({
@@ -406,11 +479,19 @@ test('bootstrap is readable, not writable, and empty school id cannot open schoo
   const db = memory(students)
   const bootstrap = { id: 'bootstrap', version: 'v0', data: { superAdminUid: 'root', superAdminEmail: 'root@example.test' } }
   const read = await call(db, pending, { action: 'get', collection: 'system_config', id: 'bootstrap' }, null, bootstrap)
-  assert.deepEqual(read.json.rows, [{ id: 'bootstrap', data: { superAdminUid: 'root', superAdminEmail: 'root@example.test' } }])
+  assert.deepEqual(read.json.rows, [{ id: 'bootstrap', data: { superAdminUid: 'root' } }])
+  const teacherRead = await call(db, teacherA, { action: 'get', collection: 'system_config', id: 'bootstrap' }, null, bootstrap)
+  assert.deepEqual(teacherRead.json.rows, [{ id: 'bootstrap', data: { superAdminUid: 'root' } }])
+  const adminRead = await call(db, admin, { action: 'get', collection: 'system_config', id: 'bootstrap' }, null, bootstrap)
+  assert.deepEqual(adminRead.json.rows, [{ id: 'bootstrap', data: { superAdminUid: 'root', superAdminEmail: 'root@example.test' } }])
   const write = await call(db, pending, { action: 'commit', changes: [{
     collection: 'system_config', id: 'bootstrap', op: 'create', data: { superAdminUid: 'baru' },
   }] })
   assert.equal(write.status, 403)
+  const adminWrite = await call(db, admin, { action: 'commit', changes: [{
+    collection: 'system_config', id: 'bootstrap', op: 'update', data: { superAdminUid: 'lain' },
+  }] })
+  assert.equal(adminWrite.status, 403)
   const empty = { ...teacherA, npsn: '', schools: [] }
   assert.equal((await call(db, empty, { action: 'list', collection: 'students' })).status, 403)
   assert.equal((await call(db, empty, { action: 'commit', changes: [{

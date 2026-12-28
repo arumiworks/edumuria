@@ -119,14 +119,47 @@ test('maps write conflicts to 409 and does not expose provider messages', async 
   await assert.rejects(db.get('students', 'x'), error => !error.message.includes('private'))
 })
 
-test('does not retry a failed Firestore call, so a commit is attempted once', async t => {
+test('does not retry a failed Firestore commit, so a commit is attempted once', async t => {
   const calls = http(t, [
     Response.json({ error: { message: 'temporary' } }, { status: 503 }),
     Response.json({ error: { status: 'ABORTED' } }, { status: 409 }),
   ])
-  await assert.rejects(db.list('students', { npsn: 'A', limit: 5 }), /Firestore gagal/)
-  assert.equal(calls.length, 1)
   await assert.rejects(db.commit([{ op: 'delete', collection: 'students', id: 'x', version }]),
+    /Firestore gagal/)
+  assert.equal(calls.length, 1)
+  await assert.rejects(db.commit([{ op: 'delete', collection: 'students', id: 'y', version }]),
     error => error instanceof ConflictError)
   assert.equal(calls.length, 2)
+})
+
+test('retries GET and runQuery on temporary HTTP errors and then succeeds', async t => {
+  const calls = http(t, [
+    Response.json({ error: { message: 'quota' } }, { status: 429 }),
+    Response.json({ error: { message: 'down' } }, { status: 500 }),
+    doc,
+    Response.json({ error: { message: 'bad gateway' } }, { status: 502 }),
+    Response.json({ error: { message: 'unavailable' } }, { status: 503 }),
+    [{ document: doc }],
+  ])
+  assert.deepEqual(await db.get('class_books', 'sample'), { id: 'sample', data, version })
+  assert.equal(calls.length, 3)
+  assert.deepEqual(await db.list('class_books', { limit: 2 }), [{ id: 'sample', data, version }])
+  assert.equal(calls.length, 6)
+})
+
+test('stops retrying GET and runQuery after three extra attempts', async t => {
+  const calls = http(t, [
+    Response.json({ error: { message: 'a' } }, { status: 503 }),
+    Response.json({ error: { message: 'b' } }, { status: 503 }),
+    Response.json({ error: { message: 'c' } }, { status: 503 }),
+    Response.json({ error: { message: 'd' } }, { status: 503 }),
+    Response.json({ error: { message: 'e' } }, { status: 429 }),
+    Response.json({ error: { message: 'f' } }, { status: 429 }),
+    Response.json({ error: { message: 'g' } }, { status: 429 }),
+    Response.json({ error: { message: 'h' } }, { status: 429 }),
+  ])
+  await assert.rejects(db.get('students', 'x'), /Firestore gagal/)
+  assert.equal(calls.length, 4)
+  await assert.rejects(db.list('students', { npsn: 'A', limit: 5 }), /Firestore gagal/)
+  assert.equal(calls.length, 8)
 })
