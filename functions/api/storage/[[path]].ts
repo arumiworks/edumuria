@@ -1,5 +1,5 @@
 /**
- * Cloudflare Pages Function: /api/storage/*
+ * Cloudflare Worker route: /api/storage/*
  * Serves and stores EduMuria binary assets (school logos & gzipped modul ajar/soal) on Cloudflare R2.
  *
  * Bindings / Env:
@@ -35,6 +35,14 @@ function sanitizeObjectPath(raw: string): string | null {
   if (!cleaned || cleaned.includes('..') || cleaned.includes('\0')) return null
   if (!ALLOWED_PREFIXES.some((p) => cleaned.startsWith(p))) return null
   return cleaned
+}
+
+function decodeObjectPath(raw: string): string | null {
+  try {
+    return sanitizeObjectPath(decodeURIComponent(raw))
+  } catch {
+    return null
+  }
 }
 
 function base64UrlDecode(str: string): Uint8Array {
@@ -125,7 +133,7 @@ export async function onRequestGet(context: {
   }
 
   const rawPath = Array.isArray(params.path) ? params.path.join('/') : String(params.path || '')
-  const objectKey = sanitizeObjectPath(decodeURIComponent(rawPath))
+  const objectKey = decodeObjectPath(rawPath)
   if (!objectKey) {
     return Response.json({ error: 'Path objek tidak valid.' }, { status: 400 })
   }
@@ -200,7 +208,7 @@ export async function onRequestPut(context: {
   }
 
   const rawPath = Array.isArray(params.path) ? params.path.join('/') : String(params.path || '')
-  const objectKey = sanitizeObjectPath(decodeURIComponent(rawPath))
+  const objectKey = decodeObjectPath(rawPath)
   if (!objectKey) {
     return Response.json({ error: 'Path objek tidak valid.' }, { status: 400 })
   }

@@ -1,8 +1,8 @@
 /**
- * Cloudflare Pages Function: /api/push
+ * Cloudflare Worker route: /api/push
  * Sends Firebase Cloud Messaging (FCM HTTP v1) Web Push notifications without paid Cloud Functions.
  *
- * Required Cloudflare Pages Secrets / Environment Variables:
+ * Required Cloudflare Worker Secrets / Environment Variables:
  * - FIREBASE_SERVICE_ACCOUNT : full JSON of Firebase Service Account
  * - VITE_FIREBASE_PROJECT_ID : Firebase project ID
  * - VITE_FIREBASE_DATABASE_ID : Firestore database ID (default: 'default')
@@ -213,7 +213,7 @@ export async function onRequestPost(context: { request: Request; env: Env }): Pr
     const { request, env } = context
     if (!env.FIREBASE_SERVICE_ACCOUNT) {
       return jsonResponse(
-        { error: 'Secret FIREBASE_SERVICE_ACCOUNT belum dipasang di Cloudflare Pages.' },
+        { error: 'Secret FIREBASE_SERVICE_ACCOUNT belum dipasang di Cloudflare Worker.' },
         503,
       )
     }

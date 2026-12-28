@@ -1,6 +1,6 @@
 name = "edumuria"
-compatibility_date = "2026-12-20"
 main = "worker/index.ts"
+compatibility_date = "2026-12-20"
 workers_dev = true
 preview_urls = false
 

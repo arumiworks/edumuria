@@ -15,7 +15,9 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "check:worker": "tsc -p tsconfig.worker.json",
-    "dev:worker": "wrangler dev --local"
+    "dev:worker": "wrangler dev --local",
+    "worker:dev": "npm run build && wrangler dev --local",
+    "worker:deploy": "npm run build && wrangler deploy"
   },
   "dependencies": {
     "@hugeicons/core-free-icons": "^4.5.0",

@@ -1,0 +1,9 @@
+{
+  "install": "if [ -x \"$HOME/.local/node24/node\" ]; then export PATH=\"$HOME/.local/node24:$PATH\"; fi; if ! command -v node >/dev/null 2>&1 || [ \"$(node -p 'process.versions.node.split(\".\")[0]')\" -lt 24 ]; then NVM_SH=\"${NVM_DIR:-/opt/nvm}/nvm.sh\"; [ -s \"$NVM_SH\" ] || NVM_SH=\"$HOME/.nvm/nvm.sh\"; if [ -s \"$NVM_SH\" ]; then set +e; . \"$NVM_SH\"; nvm ls 24 >/dev/null 2>&1 || nvm install 24; NODE24_BIN=\"$(dirname \"$(nvm which 24)\")\"; set -e; test -x \"$NODE24_BIN/node\"; mkdir -p \"$HOME/.local\"; ln -sfn \"$NODE24_BIN\" \"$HOME/.local/node24\"; [ -f \"$HOME/.bashrc\" ] && sed -i '/case \\$- in/,/esac/d' \"$HOME/.bashrc\" 2>/dev/null || true; touch \"$HOME/.bashrc\"; grep -qxF 'export PATH=\"$HOME/.local/node24:$PATH\"' \"$HOME/.bashrc\" || echo 'export PATH=\"$HOME/.local/node24:$PATH\"' >> \"$HOME/.bashrc\"; export PATH=\"$HOME/.local/node24:$PATH\"; fi; fi; npm ci --no-audit --no-fund",
+  "terminals": [
+    {
+      "name": "dev",
+      "command": "npm run dev"
+    }
+  ]
+}
