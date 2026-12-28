@@ -4,7 +4,7 @@
 
 28 Desember 2026. Revisi awal cabang kerja `30724b3`. Revisi `main` `01fe7f2`. Revisi kontrak `f5ccd4717c8847240245b20cdbe22cc230c9b654` pada cabang `cursor/pre03-s00-gate-6e36`. Status **Lanjut**.
 
-Build cloud mandiri lulus. Uji rekaan A, B, dan C lulus. Pengamatan nyata Firestore dan R2 **tertunda**. Akses baca cloud gagal karena kredensial produksi tidak tersedia di sesi ini. PRE-03 belum Lulus. S00 tetap Terblokir.
+Build cloud mandiri lulus. Uji rekaan A, B, dan C lulus. PRE-03 belum Lulus. Isi dan pemulihan belum lengkap. Antrean harian Firestore masih berjalan. S00 boleh mulai di cabang. Jangan nyatakan S00 lulus.
 
 ## Keputusan
 
@@ -86,6 +86,6 @@ Untuk membatalkan, hapus bukti PRE-03 dan tes `tests/PRE-03/`.
 
 Jangan ubah data sekolah.
 
-S00 tetap Terblokir. Jangan nyatakan S00 lulus. Jangan tutup akses klien Firestore. Jangan hapus Pages. PR 4 masuk `main`. Jangan mulai S01.
+PRE-03 tetap Lanjut. S00 boleh mulai di cabang. Jangan nyatakan S00 lulus. Jangan tutup akses klien Firestore. Jangan hapus Pages. PR 4 masuk `main`. Jangan mulai S01.
 
-Percakapan baru: ulangi pembacaan cloud PRE-03-A. Jika data cloud lengkap dan selisih terbuka nol atau terjelaskan, tandai PRE-03 Lulus lalu lanjutkan S00.
+Percakapan baru: ulangi pembacaan cloud PRE-03-A. Jika data cloud lengkap dan selisih terbuka nol atau terjelaskan, tandai PRE-03 Lulus. S00 tetap di cabang sampai tes wajib hijau.

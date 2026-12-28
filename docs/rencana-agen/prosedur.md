@@ -4,7 +4,7 @@
 
 ## Aturan khusus PRE dan S00
 
-Ikuti [status](status.md) dan [temuan awal](temuan.md). Mulai tiap sesi dari `main` terbaru. PR 4 masuk `main`. Cabang kerja lama sudah dihapus. PRE-03 masih Lanjut. S00 masih Terblokir sampai PRE-03 lulus. Jangan mulai S00. Perintah memulai dari main dan langkah PR rutin di bawah berlaku untuk S01–S38. Jangan mulai S01–S38.
+Ikuti [status](status.md) dan [temuan awal](temuan.md). Mulai tiap sesi dari `main` terbaru. PR 4 masuk `main`. Cabang kerja lama sudah dihapus. PRE-03 masih Lanjut. S00 boleh mulai di cabang. Jangan nyatakan S00 lulus sebelum PRE-03 lulus. Perintah memulai dari main dan langkah PR rutin di bawah berlaku untuk S01–S38. Jangan mulai S01–S38.
 
 1. Jalankan `npm run plan -- PRE-01` dengan ID yang dipilih. Jika prasyarat belum lulus, kembali ke prasyarat paling awal yang terbuka. Jika perlu membuka kembali sesi, ubah status sesi yang bergantung padanya menjadi Terblokir. Pertahankan laporan terdahulu.
 2. Pisahkan jalur LOKAL dan CLOUD sesuai kartu. Untuk PRE-01, A dan B hanya membaca kode atau dokumentasi yang diizinkan. Untuk PRE-02, integrator mengikuti [kontrak migrasi seluruh data](migrasi-data.md). Pisahkan inventaris, simulasi dan penerapan nyata berizin khusus. Subagen menerima hasil agregat dan contoh rekaan. Berikan permintaan pengukuran ke integrator tanpa membuka rekaman individual. PRE-03 berjalan sepenuhnya di Codex Cloud.
@@ -12,7 +12,7 @@ Ikuti [status](status.md) dan [temuan awal](temuan.md). Mulai tiap sesi dari `ma
 4. Jalankan uji yang tercantum di kartu. Periksa bukti, tautan, ruang edit dan status dengan `npm run plan`, perintah kartu dan `git diff --check`. Jalankan juga pengujian baru dalam subfolder secara eksplisit. Perintah tes bawaan hanya memuat `tests/*.test.mjs`.
 5. Simpan laporan sesuai [templat](bukti/README.md). Tandai sesi berikutnya Siap hanya jika prasyarat lulus. Gunakan Lanjut untuk S00 yang telah dimulai. Tinjau daftar berkas sebelum commit. Dorong hanya perubahan yang diizinkan ke cabang kerja. Cocokkan revisi lokal dan jarak jauh. Berhenti sebelum sesi berikutnya.
 
-Selama PRE, jangan buka PR atau jalankan rilis. Jangan menghapus sumber, mengubah izin produksi atau menjalankan skrip migrasi lama. Untuk setiap perubahan data nyata, ikuti batas izin pada [PRE-02](sesi/PRE-02.md). Setelah validasi dan izin, integrator menjalankan migrasi otomatis seluruh data yang kurang. Gunakan alat baru di luar CI. Jika masih ada data yang belum selesai, tahan PRE-03. Kartu PRE tidak memerlukan pengiriman notifikasi maupun pemakaian kunci guru.
+Selama PRE-03 masih Lanjut, jangan nyatakan PRE-03 lulus. S00 boleh membuka PR cabang. Jangan gabungkan PR S00 ke `main` sebelum PRE-03 lulus dan tes wajib hijau. Jangan jalankan rilis dari PR. Jangan menghapus sumber, mengubah izin produksi atau menjalankan skrip migrasi lama. Untuk setiap perubahan data nyata, ikuti batas izin pada [PRE-02](sesi/PRE-02.md). Setelah validasi dan izin, integrator menjalankan migrasi otomatis seluruh data yang kurang. Gunakan alat baru di luar CI. Jika masih ada data yang belum selesai, tahan PRE-03. Kartu PRE tidak memerlukan pengiriman notifikasi maupun pemakaian kunci guru.
 
 ## Sebelum membuka berkas
 

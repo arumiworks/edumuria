@@ -1,6 +1,6 @@
 # Rencana kerja EduMuria
 
-Buka [status](status.md), [temuan audit](temuan.md) dan [arsitektur cloud](cloud.md). Kerjakan satu sesi per percakapan dengan tiga subagen paralel dan satu integrator. Ikuti sesi yang siap di status. S00 dijeda sampai PRE-03 lulus.
+Buka [status](status.md), [temuan audit](temuan.md) dan [arsitektur cloud](cloud.md). Kerjakan satu sesi per percakapan dengan tiga subagen paralel dan satu integrator. Ikuti sesi yang siap di status. S00 boleh mulai di cabang. PRE-03 tetap Lanjut sampai isi dan pemulihan lengkap.
 
 | Kartu | Pekerjaan | Prasyarat | Lokasi dan hasil |
 |---|---|---|---|
@@ -17,7 +17,7 @@ Buka [spesifikasi PRE-01](spesifikasi/README.md) untuk 18 rincian dan lima temua
 
 ## Perintah pembuka untuk PRE
 
-Mulai dari `main` terbaru. Cabang kerja lama sudah dihapus. Ganti ID sesuai status. PRE-03 masih Lanjut. S00 masih Terblokir. Jangan mulai S00. Jangan mulai S01–S38.
+Mulai dari `main` terbaru. Cabang kerja lama sudah dihapus. Ganti ID sesuai status. PRE-03 masih Lanjut. S00 boleh mulai di cabang. Jangan nyatakan S00 lulus. Jangan mulai S01–S38.
 
 ```text
 Kerjakan EduMuria PRE-01 saja. Baca AGENTS.md, status, prosedur dan temuan di docs/rencana-agen. Jalankan npm run plan -- PRE-01. Pastikan prasyarat lulus. Sebagai integrator, bagi A, B, C ke tiga subagen paralel dengan konteks baru sesuai hak edit dan batas LOKAL atau CLOUD. Batasi total tim di bawah 400.000 token. Gunakan data rekaan untuk uji. Jangan memindahkan data nyata atas dasar kartu tugas. Catat bukti agregat, hambatan dan sisa ketergantungan lokal. Perbarui status, periksa dokumen dan simpan ke cabang kerja. Jangan membuka PR, menggabungkan, merilis atau menghapus sumber. Berhenti setelah satu sesi.
@@ -64,7 +64,7 @@ Ada **163 butir parsial atau belum ditemukan**. Satu butir mewakili perilaku ata
 
 ## Persiapan S00
 
-Setelah PRE-03 lulus, lanjutkan migrasi ke Cloudflare Workers dan Hono pada S00. React menangani Firebase Auth dan notifikasi FCM. Data sekolah mengalir melalui `src/lib/schoolApi.ts` → `/api/data` → Firestore. Arsip R2 dan Gemini memakai rute Hono tersendiri. Guru memasukkan kunci Gemini untuk sesi tab aktif. Setelah verifikasi, hapus Pages lama. Workers Cron tetap mati sampai S35.
+S00 boleh mulai di cabang sebelum PRE-03 lulus. Jangan nyatakan S00 lulus sebelum PRE-03 lulus. Lanjutkan migrasi ke Cloudflare Workers dan Hono pada S00. React menangani Firebase Auth dan notifikasi FCM. Data sekolah mengalir melalui `src/lib/schoolApi.ts` → `/api/data` → Firestore. Arsip R2 dan Gemini memakai rute Hono tersendiri. Guru memasukkan kunci Gemini untuk sesi tab aktif. Setelah verifikasi, hapus Pages lama. Workers Cron tetap mati sampai S35.
 
 S00 berada di luar 38 kartu. Periksa revisi, hasil CI dan rilis aktual sebelum meneruskan. Kartu S01–S04 memperluas uji dan memperkuat implementasi tersebut. PRE-03 harus membuktikan semua kebutuhan eksekusi tersedia dari repo dan lingkungan cloud. Jadikan [prosedur](prosedur.md) dan [kontrak cloud](cloud.md) sebagai acuan jika dokumen audit mencerminkan rancangan lama.
 

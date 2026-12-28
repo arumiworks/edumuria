@@ -1,6 +1,6 @@
 # Keputusan arsitektur EduMuria
 
-**S00 dijeda sampai [PRE-03](sesi/PRE-03.md) lulus.** Baca [serah terima dan pekerjaan tersisa](bukti/S00.md) sebelum menjalankan perintah rilis. Keputusan wawancara berikut menggantikan arahan lama bila bertentangan.
+**S00 boleh mulai di cabang. PRE-03 tetap Lanjut sampai isi dan pemulihan lengkap.** Baca [serah terima dan pekerjaan tersisa](bukti/S00.md) sebelum menjalankan perintah rilis. Keputusan wawancara berikut menggantikan arahan lama bila bertentangan.
 
 ## Keputusan pemilik
 
@@ -13,11 +13,11 @@
 - Tanpa staging. Integrator membuat PR dan menggabungkannya setelah semua tes wajib hijau pada revisi terakhir. GitHub Actions merilis otomatis dari main. Periksa hasil, termasuk alamat produksi. Jangan menjalankan rilis dari PR.
 - Keputusan terakhir pemilik adalah **hapus Pages lama** setelah Worker lulus verifikasi. Batalkan rencana mempertahankan Pages sebagai cadangan. Jangan hapus R2, Firestore, Firebase Auth atau data sekolah. Gunakan versi Worker yang aman untuk pemulihan.
 
-Selama [persiapan](README.md), PRE-01 dan PRE-02 masih membutuhkan sebagian sumber lokal. PRE-03 harus membuktikan kemandirian dari salinan GitHub bersih. Merge PR 4 merilis Worker `7049645` sebelum S00 lulus. S00 tetap Terblokir sampai PRE-03 lulus.
+Selama [persiapan](README.md), PRE-01 dan PRE-02 masih membutuhkan sebagian sumber lokal. PRE-03 harus membuktikan kemandirian dari salinan GitHub bersih. Merge PR 4 merilis Worker `7049645` sebelum S00 lulus. S00 boleh mulai di cabang. Jangan nyatakan S00 lulus sebelum PRE-03 lulus.
 
 ## Menyiapkan tugas cloud
 
-Pilih repo dan `main` terbaru. PR 4 masuk `main` pada revisi `7049645`. Cabang kerja lama sudah dihapus. Jangan mengandalkan berkas pengguna atau riwayat percakapan. Lihat [lingkungan Codex Cloud](https://learn.chatgpt.com/docs/environments/cloud-environments). PRE-03 masih Lanjut. S00 masih Terblokir. Jangan mulai S00.
+Pilih repo dan `main` terbaru. PR 4 masuk `main` pada revisi `7049645`. Cabang kerja lama sudah dihapus. Jangan mengandalkan berkas pengguna atau riwayat percakapan. Lihat [lingkungan Codex Cloud](https://learn.chatgpt.com/docs/environments/cloud-environments). PRE-03 masih Lanjut. S00 boleh mulai di cabang. Jangan gabungkan S00 sebelum PRE-03 lulus.
 
 Jalankan `npm ci`, lalu `npm run verify` dari akar repo dengan konfigurasi rekaan. Periksa berkas `.env.example`. Jangan berikan akses produksi ke subagen atau tes PR. Semua laporan memakai bukti tanpa identitas. Untuk memuat satu kartu saja, gunakan `npm run plan -- S01` setelah S00 selesai.
 

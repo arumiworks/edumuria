@@ -8,7 +8,7 @@
 
 **CLOUD** Jalankan seluruh sesi di Codex Cloud dari GitHub. Buktikan bahwa agen berikutnya dapat bekerja tanpa komputer asal. Jangan membuka folder OPENCODE, meminta salinan data, mengimpor, membuat PR, menggabungkan cabang atau merilis aplikasi. CI pada PR hanya menjalankan verify.
 
-Catatan 28 Desember 2026: mulai sisa PRE-03 dari `main` terbaru. Cabang kerja lama sudah dihapus. Status tetap Lanjut. Jangan mulai S00.
+Catatan 28 Desember 2026: mulai sisa PRE-03 dari `main` terbaru. Cabang kerja lama sudah dihapus. Status tetap Lanjut. S00 boleh mulai di cabang. Jangan nyatakan PRE-03 atau S00 lulus.
 
 ```sh
 node docs/rencana-agen/periksa.mjs PRE-03

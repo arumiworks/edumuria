@@ -65,7 +65,8 @@ for (const [label, name, deps, spec] of table) {
     check(req.length && req.every(d => /^S\d\d$/.test(d) && sessions.includes(d) && d < key), 'Prasyarat ' + key)
   }
   if (['Siap','Berjalan','Lanjut','Lulus'].includes(report[2])) {
-    check(req.every(d => statusOf(d) === 'Lulus'), 'Prasyarat belum lulus untuk ' + key)
+    const s00MayStart = key === 'S00' && report[2] !== 'Lulus' && statusOf('PRE-03') === 'Lanjut'
+    if (!s00MayStart) check(req.every(d => statusOf(d) === 'Lulus'), 'Prasyarat belum lulus untuk ' + key)
   }
   if (key === 'S00') continue
   check(body.startsWith('# ' + key + ' · ' + name), 'Judul ' + key)
