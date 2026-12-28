@@ -17,7 +17,7 @@ LOKAL menandai sumber yang masih dibutuhkan. Simpan sumber sampai ada keputusan 
 
 ## GitHub dan spesifikasi
 
-- Git lokal dan cabang `codex/edumuria-cloud-ready` sama pada saat audit. Ada 274 berkas terlacak, termasuk 52 berkas rencana dan 105 berkas skill. Tidak ada perubahan kerja tersisa. Angka ini mendahului penambahan dokumen PRE.
+- Git lokal sama dengan cabang kerja saat audit. Ada 274 berkas terlacak, termasuk 52 berkas rencana dan 105 berkas skill. Tidak ada perubahan kerja tersisa. Angka ini mendahului penambahan dokumen PRE.
 - Cabang `main` pada `dc93ab27` memiliki dua commit tambahan sejak titik bersama `752fd05`. Keduanya menyentuh `.agents/environment.json`. S00 belum digabung. Pertahankan konfigurasi saat integrasi.
 - Repo mengabaikan `.env.local`, `node_modules` dan `dist`. Susun ulang dependensi dan hasil build dari berkas pengunci. Delapan nama konfigurasi Firebase lokal tercakup dalam [konfigurasi GitHub](cloud.md). Audit menemukan 10 secret dan dua variabel. Nilai, kesamaan kredensial dan izin runtime belum dibuktikan.
 - Dua JSON kurikulum di `public/` sesuai setelah penggantian nama produk. Ada 581 elemen kurikulum. Periksa juga `struktur_alokasi_sd.json`.

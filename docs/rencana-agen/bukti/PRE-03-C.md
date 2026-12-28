@@ -2,7 +2,7 @@
 
 28 Desember 2026. Revisi kontrak `f5ccd4717c8847240245b20cdbe22cc230c9b654`. Cabang tugas `cursor/pre03-c-6e36`. Status Lanjut. CLOUD. Subagen C hanya mengubah berkas ini dan `tests/PRE-03/c/`. Tidak ada PR.
 
-SHA (penanda revisi Git) `main` adalah `01fe7f2d49f47207291c9f14d700cfa4fa437fe6`. SHA cabang `codex/edumuria-cloud-ready` adalah `30724b319f89d376231ec85113b35efe8fe3472e`. Commit kontrak menggabungkan kedua induk itu.
+SHA (penanda revisi Git) `main` adalah `01fe7f2d49f47207291c9f14d700cfa4fa437fe6`. SHA kerja lama adalah `30724b319f89d376231ec85113b35efe8fe3472e`. Commit kontrak menggabungkan kedua induk itu.
 
 Saat S00, pertahankan tiga hasil dari `main`. Berkas `.agents/environment.json` identik dengan `main` dan tidak ada di cabang kerja lama. Fungsi `trimEnv` pada `src/lib/firebase.ts` berasal dari `main`. Jalur Hono tanpa Firestore klien berasal dari cabang kerja. Berkas `.github/workflows/deploy-cloudflare.yml` identik dengan `main` dan merilis Worker.
 
@@ -36,15 +36,15 @@ Pada proses mesin ini, nama `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, dan
 
 ## Worker, Pages, pengingat dan Gemini
 
-Desain Worker memakai binding `EDUMURIA_BUCKET` dan `NOTICE_LIMIT`. Kode membaca `RELEASE_SHA`, tetapi `wrangler.toml` belum memasang nama itu. Izin runtime, akses layanan, dan pemasangan rahasia Worker menjadi tugas S00.
+Desain Worker memakai binding `EDUMURIA_BUCKET` dan `NOTICE_LIMIT`. Kode membaca `RELEASE_SHA`. `wrangler.toml` tidak memasang nama itu. Setelah merge PR 4, CI rilis memasang `RELEASE_SHA` lewat `--var`. Health produksi mengembalikan revisi `7049645`.
 
 `CLOUDFLARE_PAGES_PROJECT` masih menjadi cadangan nama Worker. Folder `functions/api/` masih ada.
 
-Pengingat harian di `main` melewati kiriman karena `EDUMURIA_SITE_URL` dan `CRON_PUSH_SECRET` kosong. Tahan pengingat sampai S35. Jadwalkan `VITE_FIREBASE_VAPID_KEY` pada S35.
+Alur pengingat harian di `main` tidak punya jadwal. Job itu hanya menulis bahwa pengingat nonaktif sampai S35. Kiriman terakhir yang terjadwal, run `52195894184` pada 28 Desember 2026 pukul 07:34 WIB, melewati kiriman karena `SITE_URL` dan `CRON_SECRET` kosong. Itu catatan historis. Jangan mengaktifkan `EDUMURIA_SITE_URL` untuk mengirim pengingat. Tahan pengingat sampai S35. Jadwalkan `VITE_FIREBASE_VAPID_KEY` pada S35.
 
 Kunci Gemini tinggal di memori tab. Keluar akun menghapus kunci. Profil selalu mengosongkan `geminiApiKey`. Tidak ada kunci bersama di Worker.
 
-Alur PRE-02 harian ada di SHA kontrak. Alur itu belum ada di `main`, jadi GitHub belum menjalankannya.
+Alur PRE-02 harian ada di `main` setelah PR 4. GitHub Actions mencatat 0 run alur itu pada 28 Desember 2026 sekitar 14:15 WIB.
 
 C1 membandingkan SHA `main`, cabang kerja, dan kontrak. Hasil Lulus. S00 harus menjaga tiga hasil `main`.
 

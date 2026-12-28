@@ -13,11 +13,11 @@ Ruang kerja pendidikan terpadu untuk guru, kepala sekolah, pengawas, dan Super A
 - **Generator Kartu Siswa QR (CR80)**: Kartu ukuran KTP depan-belakang lengkap foto siswa, logo sekolah, QR absensi, dan cetak PDF A4 (8 kartu/halaman).
 - **Scanner Lembar Jawab (LJK)**: Cetak LJK resmi EduMuria (QR + penanda sudut) maupun kalibrasi LJK pabrikan, koreksi visual, dan simpan nilai langsung ke Penilaian.
 - **17 Buku Administrasi Kelas, Kurikulum CP/TP/ATP (581 Topik), Kalender Pendidikan, Generator RPM (Gemini Free Tier BYOK), Bank Soal, & Penilaian e-Rapor**.
-- **Notifikasi HP & Pengingat Harian**: Pengumuman langsung Super Admin, pemberitahuan pendaftar baru, status ACC akun, dan pengingat harian guru.
+- **Notifikasi HP**: Pengumuman langsung Super Admin, pemberitahuan pendaftar baru, dan status ACC akun melalui Worker. Pengingat harian tetap nonaktif sampai S35.
 - **Peta Fitur & Catatan Perubahan**: Pemantauan fitur aktif dan riwayat pembaruan langsung dari panel Super Admin.
 
 ## Deploy
 
 Aplikasi di-deploy sebagai Cloudflare Worker dengan aset statis Vite. Workflow GitHub Actions memakai `wrangler deploy` hanya untuk produksi di `main`, lalu Worker tersedia di `https://<nama-worker>.<subdomain-akun>.workers.dev`. Pull request hanya menjalankan lint dan build, tanpa Worker preview.
 
-Rute `/api/push` dan `/api/storage/*` dijalankan oleh Worker yang sama. Setelah deploy produksi pertama, set variabel GitHub `EDUMURIA_SITE_URL` ke URL Worker itu agar pengingat harian memanggil `/api/push`.
+Worker yang sama menjalankan rute `/api/health`, `/api/data`, `/api/storage/*`, `/api/push`, dan `/api/ai/gemini`. Health produksi pada revisi `7049645` mengembalikan `revision` yang sama. Alur `.github/workflows/daily-reminder.yml` tidak punya jadwal dan tidak mengirim pesan sampai S35. Jangan mengandalkan variabel `EDUMURIA_SITE_URL` untuk pengingat harian.

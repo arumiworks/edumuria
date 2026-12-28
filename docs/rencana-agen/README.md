@@ -11,13 +11,13 @@ Buka [status](status.md), [temuan audit](temuan.md) dan [arsitektur cloud](cloud
 
 PRE-02 mencakup seluruh data aplikasi, termasuk sumber di luar audit awal. [Kontrak migrasi](migrasi-data.md) menetapkan bukti kelengkapan sampai tingkat bidang dan hubungan. PRE-03 menunggu hasil lengkap.
 
-Ketiga sesi PRE menambahkan sembilan tugas paralel. Kartu S01–S38 tetap memiliki 114 tugas. Periksa selisih pada cabang kerja sebelum push. Jangan membuka PR selama PRE karena alur lama bisa menerbitkan Pages.
+Ketiga sesi PRE menambahkan sembilan tugas paralel. Kartu S01–S38 tetap memiliki 114 tugas. Periksa selisih pada cabang kerja sebelum push. CI pada PR hanya menjalankan verify. Jangan rilis dari PR. PRE-03 masih Lanjut.
 
 Buka [spesifikasi PRE-01](spesifikasi/README.md) untuk 18 rincian dan lima temuan tambahan. Gunakan [uji per tindakan](spesifikasi/uji-audit.md) bersama 179 butir audit awal.
 
 ## Perintah pembuka untuk PRE
 
-Pilih cabang `codex/edumuria-cloud-ready`. Ganti ID sesuai status. Mulai PRE-01 dan PRE-02 di lingkungan yang memiliki sumber lokal. Mulai PRE-03 di Codex Cloud.
+Mulai dari `main` terbaru. Cabang kerja lama sudah dihapus. Ganti ID sesuai status. PRE-03 masih Lanjut. S00 masih Terblokir. Jangan mulai S00. Jangan mulai S01–S38.
 
 ```text
 Kerjakan EduMuria PRE-01 saja. Baca AGENTS.md, status, prosedur dan temuan di docs/rencana-agen. Jalankan npm run plan -- PRE-01. Pastikan prasyarat lulus. Sebagai integrator, bagi A, B, C ke tiga subagen paralel dengan konteks baru sesuai hak edit dan batas LOKAL atau CLOUD. Batasi total tim di bawah 400.000 token. Gunakan data rekaan untuk uji. Jangan memindahkan data nyata atas dasar kartu tugas. Catat bukti agregat, hambatan dan sisa ketergantungan lokal. Perbarui status, periksa dokumen dan simpan ke cabang kerja. Jangan membuka PR, menggabungkan, merilis atau menghapus sumber. Berhenti setelah satu sesi.

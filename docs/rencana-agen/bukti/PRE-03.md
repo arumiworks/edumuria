@@ -16,7 +16,7 @@ Syarat itu belum terpenuhi.
 
 Integrator mencoba `npm run pre02:status`. Perintah berhenti karena `CLOUDFLARE_API_TOKEN` tidak ada. Nama `CLOUDFLARE_ACCOUNT_ID` dan `FIREBASE_SERVICE_ACCOUNT` juga tidak ada pada proses. Subagen tidak menerima kredensial. Tidak ada penulisan data sekolah.
 
-Acuan PRE-02 tetap berlaku. Staging R2 memuat 132.383 dokumen `pre02_*`. Firestore memuat 19.600 dokumen pada laporan PRE-02. Sisa antrean 112.783 dokumen. Jumlah Firestore dapat berubah setelah sinkron harian. Alur `.github/workflows/pre02-daily-firestore-sync.yml` belum ada di `main`, jadi GitHub belum menjalankannya.
+Acuan PRE-02 tetap berlaku. Staging R2 memuat 132.383 dokumen `pre02_*`. Firestore memuat 19.600 dokumen pada laporan PRE-02. Sisa antrean 112.783 dokumen. Jumlah Firestore dapat berubah setelah sinkron harian. Alur `.github/workflows/pre02-daily-firestore-sync.yml` ada di `main` setelah PR 4. GitHub Actions mencatat 0 run alur itu pada 28 Desember 2026 sekitar 14:15 WIB. Jadwal pertama adalah 15:15 WIB.
 
 Jangan anggap PRE-03 Lulus hanya karena tes rekaan lulus. Ulangi pembacaan nyata setelah akses baca tersedia.
 
@@ -62,11 +62,11 @@ Kredensial baca Cloudflare dan Firebase tidak ada di sesi cloud ini. Pemilik Int
 
 112.783 dokumen masih di antrean R2 pada laporan PRE-02. Pemilik operasi PRE-02. Biarkan jadwal harian setelah alur masuk `main`. Jangan menulis di luar jadwal tanpa izin.
 
-Alur sinkron harian belum ada di `main`. Pemilik S00-C. Pertahankan alur itu saat integrasi CI.
+Alur sinkron harian ada di `main`. Pemilik operasi PRE-02. Biarkan jadwal harian berjalan. Jangan menulis di luar jadwal tanpa izin.
 
-`.env.example` semula menulis `VITE_FIREBASE_DATABASE_ID=(default)`. Pemilik S00. Cabang gerbang memakai `default`. Cocokkan variabel GitHub saat rilis.
+`.env.example` memakai nama basis data yang sama dengan variabel GitHub `VITE_FIREBASE_DATABASE_ID`. CI rilis memakai nilai variabel itu.
 
-`RELEASE_SHA` belum terpasang di `wrangler.toml`. Pemilik S00-C. Pasang saat rilis Worker.
+`wrangler.toml` tidak memuat `RELEASE_SHA`. CI rilis memasang nama itu lewat `--var`. Health produksi mengembalikan revisi `7049645`.
 
 Folder `functions/api/` dan nama `CLOUDFLARE_PAGES_PROJECT` masih ada. Pemilik S00. Tinjau peninggalan Pages. Jangan hapus proyek Pages tanpa izin.
 
@@ -78,14 +78,14 @@ Skrip migrasi lama tetap historis.
 
 Build dan tes tidak menjalankannya.
 
-Tidak ada perubahan jarak jauh pada layanan.
+Sesi PRE-03 ini tidak mengubah layanan. Setelah laporan ini, merge PR 4 merilis Worker produksi. PRE-03 tetap Lanjut.
 
-PRE-03 sendiri tidak membuka PR. Setelah status Lanjut, koordinator membuka PR gerbang agar pekerjaan tersimpan. Jangan gabungkan PR itu.
+PRE-03 sendiri tidak membuka PR. Setelah status Lanjut, koordinator membuka PR gerbang agar pekerjaan tersimpan. Laporan itu meminta agar PR tidak digabung. PR 4 kemudian masuk `main` pada revisi `7049645`. PRE-03 tetap Lanjut.
 
 Untuk membatalkan, hapus bukti PRE-03 dan tes `tests/PRE-03/`.
 
 Jangan ubah data sekolah.
 
-S00 tetap Terblokir. Jangan nyatakan S00 lulus. Jangan tutup akses klien Firestore. Jangan hapus Pages. Jangan gabungkan ke `main`.
+S00 tetap Terblokir. Jangan nyatakan S00 lulus. Jangan tutup akses klien Firestore. Jangan hapus Pages. PR 4 masuk `main`. Jangan mulai S01.
 
 Percakapan baru: ulangi pembacaan cloud PRE-03-A. Jika data cloud lengkap dan selisih terbuka nol atau terjelaskan, tandai PRE-03 Lulus lalu lanjutkan S00.

@@ -2,7 +2,7 @@
 
 [Spesifikasi](../spesifikasi/README.md) · [Status](../status.md)
 
-21 Desember 2026 · Lulus untuk spesifikasi. Revisi awal `42d68fc`. Cabang akhir `codex/edumuria-cloud-ready`. Cari revisi hasil dengan `git log -1 -- docs/rencana-agen/bukti/PRE-01.md` pada cabang ini.
+21 Desember 2026 · Lulus untuk spesifikasi. Revisi awal `42d68fc`. Cari revisi hasil dengan `git log -1 -- docs/rencana-agen/bukti/PRE-01.md` pada `main`.
 
 Tiga subagen bekerja paralel dengan konteks baru. Integrator menggabungkan enam berkas, [peta spesifikasi](../spesifikasi/README.md), [uji audit](../spesifikasi/uji-audit.md), pemeriksa dan 35 kartu pemilik. Ketentuan baru memakai Hono, izin aktif, Aruna dan Bayu, dua tahun dan dua revisi. Penolakan harus menjaga semua data. Tidak ada perubahan izin atau implementasi fitur.
 

@@ -1,6 +1,21 @@
 {
-  "lastCheckedAt": "2026-12-20T14:50:00.000Z",
+  "lastCheckedAt": "2026-12-28T07:20:00.000Z",
   "releases": [
+    {
+      "id": "rel-2026-12-28-worker",
+      "version": "3.0.0",
+      "date": "2026-12-28",
+      "source": "edumuria",
+      "title": "Worker Cloudflare dan Hono untuk API sekolah",
+      "summary": "Aplikasi produksi berjalan di Cloudflare Worker dengan aset statis Vite. Data sekolah, arsip, notifikasi, dan Gemini memakai rute Hono. Pengingat harian tetap nonaktif sampai S35.",
+      "changes": [
+        "Deploy produksi memakai Cloudflare Worker dengan aset statis Vite.",
+        "Rute Worker meliputi /api/health, /api/data, /api/storage/*, /api/push, dan /api/ai/gemini.",
+        "Notifikasi HP (FCM Web Push) melalui Worker Hono.",
+        "Pengingat harian tidak dijadwalkan dan tidak dikirim sampai S35."
+      ],
+      "status": "rilis"
+    },
     {
       "id": "rel-3.0.0",
       "version": "3.0.0",
@@ -30,7 +45,7 @@
         "Absensi Kios Pintu Kelas mendukung pindai QR kartu & pengenalan wajah asli langsung di HP/browser tanpa server.",
         "Scanner LJK mendukung cetak LJK resmi EduMuria (QR + penanda sudut) maupun kalibrasi LJK pabrikan, simpan nilai langsung ke Penilaian.",
         "Generator RPM BYOK dengan model Gemini Free Tier terbaru, pemilih model dinamis, dan tombol uji kunci.",
-        "Notifikasi HP (FCM Web Push) melalui Cloudflare Pages Function untuk pengumuman Super Admin, pendaftar baru, persetujuan akun, dan pengingat harian guru."
+        "Notifikasi HP (FCM Web Push) pada rilis 2.0 memakai Cloudflare Pages Function. Jalur saat ini memakai Worker Hono. Pengingat harian ditahan sampai S35."
       ],
       "status": "rilis"
     }

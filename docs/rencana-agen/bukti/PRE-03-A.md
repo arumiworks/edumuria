@@ -18,7 +18,7 @@ Firestore yang dituju adalah proyek `[REDACTED]`. Basis data bernama `default`. 
 
 ## Acuan agregat PRE-02
 
-Waktu bukti PRE-02 adalah 27 Desember 2026. PRE-02 berstatus Lulus pada cabang `codex/edumuria-cloud-ready`. Revisi awal cabang itu `4664863`. Metode PRE-02 mencakup unggah, unduh balik, dan pencocokan SHA-256. Jangan anggap setiap ETag sebagai MD5.
+Waktu bukti PRE-02 adalah 27 Desember 2026. PRE-02 berstatus Lulus. Revisi awal `4664863`. Metode PRE-02 mencakup unggah, unduh balik, dan pencocokan SHA-256. Jangan anggap setiap ETag sebagai MD5.
 
 ### Firestore operasional dan sejarah
 
