@@ -18,6 +18,6 @@ Ruang kerja pendidikan terpadu untuk guru, kepala sekolah, pengawas, dan Super A
 
 ## Deploy
 
-Aplikasi di-deploy sebagai Cloudflare Worker dengan aset statis Vite. Workflow GitHub Actions memakai `wrangler deploy` hanya untuk produksi di `main`, lalu Worker tersedia di `https://<nama-worker>.<subdomain-akun>.workers.dev`. Pull request hanya menjalankan lint dan build, tanpa Worker preview.
+Aplikasi dirilis sebagai Cloudflare Worker dengan aset statis Vite di `https://edumuria.spensada.web.id`. Alur GitHub Actions menjalankan `wrangler deploy` hanya saat `push` ke `main`. Pull request hanya menjalankan verifikasi tanpa secret produksi dan tanpa pratinjau Worker.
 
-Worker yang sama menjalankan rute `/api/health`, `/api/data`, `/api/storage/*`, `/api/push`, dan `/api/ai/gemini`. Health produksi pada revisi `7049645` mengembalikan `revision` yang sama. Alur `.github/workflows/daily-reminder.yml` tidak punya jadwal dan tidak mengirim pesan sampai S35. Jangan mengandalkan variabel `EDUMURIA_SITE_URL` untuk pengingat harian.
+Worker yang sama melayani rute `/api/health`, `/api/data`, `/api/storage/*`, `/api/push`, dan `/api/ai/gemini`. Endpoint `/api/health` mengembalikan `revision` yang cocok dengan commit `main` terakhir. Pengingat harian tetap nonaktif sampai S35; jangan mengaktifkan `EDUMURIA_SITE_URL` untuk mengirim pengingat.

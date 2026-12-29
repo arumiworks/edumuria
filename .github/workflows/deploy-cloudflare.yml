@@ -182,8 +182,7 @@ jobs:
 
       - name: Check production Worker after deploy
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PRODUCTION_URL: https://edumuria.spensada.web.id
           RELEASE_SHA: ${{ github.sha }}
         run: node scripts/ci/smoke-prod.mjs
 

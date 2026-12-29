@@ -7,6 +7,7 @@ const BLOCKED_HOST = [
   'cloudflare.com',
   'cloudflarestorage.com',
   'workers.dev',
+  'spensada.web.id',
   'r2.cloudflarestorage.com',
 ]
 
