@@ -22,3 +22,22 @@ simple = { limit = 5, period = 60 }
 [[r2_buckets]]
 binding = "EDUMURIA_BUCKET"
 bucket_name = "edumuria-assets"
+
+[observability]
+enabled = false
+head_sampling_rate = 1
+redact_query_string = false
+
+[observability.logs]
+enabled = true
+head_sampling_rate = 1
+invocation_logs = true
+persist = true
+
+[observability.traces]
+enabled = true
+head_sampling_rate = 1
+persist = true
+
+[observability.issues]
+enabled = true
