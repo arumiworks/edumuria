@@ -19,30 +19,36 @@ export async function smokeProd(options = {}) {
   const workerName = sanitizeSecret(env.CLOUDFLARE_WORKER_NAME) || 'edumuria'
   const releaseSha = sanitizeSecret(env.RELEASE_SHA)
 
-  let subdomain = ''
-  if (token && accountId) {
-    try {
-      const subRes = await fetchImpl(
-        `https://api.cloudflare.com/client/v4/accounts/${accountId}/workers/subdomain`,
-        { headers: { Authorization: `Bearer ${token}` } },
-      )
-      if (subRes.ok) {
-        const subBody = await subRes.json()
-        if (subBody?.success && subBody?.result?.subdomain) {
-          subdomain = String(subBody.result.subdomain)
+  const productionUrl = sanitizeSecret(env.PRODUCTION_URL).replace(/\/+$/, '')
+  let base = productionUrl
+
+  if (!base) {
+    let subdomain = ''
+    if (token && accountId) {
+      try {
+        const subRes = await fetchImpl(
+          `https://api.cloudflare.com/client/v4/accounts/${accountId}/workers/subdomain`,
+          { headers: { Authorization: `Bearer ${token}` } },
+        )
+        if (subRes.ok) {
+          const subBody = await subRes.json()
+          if (subBody?.success && subBody?.result?.subdomain) {
+            subdomain = String(subBody.result.subdomain)
+          }
         }
+      } catch {
+        subdomain = ''
       }
-    } catch {
-      subdomain = ''
     }
+
+    if (!subdomain) {
+      log('::error::Subdomain Workers kosong. Pemeriksaan rilis tidak dapat dijalankan.')
+      return { ok: false }
+    }
+
+    base = `https://${workerName}.${subdomain}.workers.dev`
   }
 
-  if (!subdomain) {
-    log('::error::Subdomain Workers kosong. Pemeriksaan rilis tidak dapat dijalankan.')
-    return { ok: false }
-  }
-
-  const base = `https://${workerName}.${subdomain}.workers.dev`
   log(`Worker URL: ${base}`)
 
   let healthOk = false

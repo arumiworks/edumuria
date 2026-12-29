@@ -136,6 +136,9 @@ test('deploy jobs are gated strictly on push to main with single live wrangler d
   assert.ok(deployIdx > secretsIdx, 'wrangler deploy harus berjalan setelah sinkronisasi secret bulk')
   assert.ok(smokeIdx > deployIdx, 'smoke-prod.mjs harus berjalan setelah wrangler deploy')
 
+  assert.equal(deploySteps[smokeIdx].env?.PRODUCTION_URL, 'https://edumuria.spensada.web.id')
+  assert.equal(deploySteps[smokeIdx].env?.CLOUDFLARE_API_TOKEN, undefined)
+
   // Secrets are never written to $RUNNER_TEMP/cf_api_token and build does not receive FIREBASE_SERVICE_ACCOUNT
   assert.doesNotMatch(deployWorkflowRaw, /RUNNER_TEMP\/cf_api_token|RUNNER_TEMP\/cf_account_id/)
   const buildStep = deploySteps.find((s) => String(s.run ?? '').includes('npm run build'))
@@ -293,4 +296,44 @@ test('smokeProd resolves subdomain once, polls health until RELEASE_SHA, and ver
   assert.ok(logs.includes('Worker URL: https://edumuria.demo-sub.workers.dev'))
   assert.ok(logs.includes('health revision=new-sha-123'))
   assert.ok(logs.includes('unauth data http=401'))
+})
+
+test('smokeProd uses PRODUCTION_URL directly without Cloudflare subdomain API calls', async () => {
+  const logs = []
+  const calledUrls = []
+  const fakeFetch = async (url, init) => {
+    calledUrls.push(url)
+    if (url === 'https://edumuria.spensada.web.id/api/health') {
+      return new Response(JSON.stringify({ ok: true, api: 'hono', revision: 'sha-custom-1' }), { status: 200 })
+    }
+    if (url === 'https://edumuria.spensada.web.id/') {
+      return new Response('<html><body><div id="root"></div><script src="/assets/index-xyz.js"></script></body></html>', { status: 200 })
+    }
+    if (url === 'https://edumuria.spensada.web.id/assets/index-xyz.js') {
+      return new Response('console.log(1)', { status: 200 })
+    }
+    if (url === 'https://edumuria.spensada.web.id/api/data' && init?.method === 'POST') {
+      return new Response(JSON.stringify({ error: 'unauthorized' }), { status: 401 })
+    }
+    return new Response('not found', { status: 404 })
+  }
+
+  const res = await smokeProd({
+    env: {
+      PRODUCTION_URL: 'https://edumuria.spensada.web.id/',
+      RELEASE_SHA: 'sha-custom-1',
+    },
+    fetchImpl: fakeFetch,
+    sleepImpl: async () => {},
+    log: (m) => logs.push(m),
+    maxAttempts: 2,
+    delayMs: 0,
+    assetMaxAttempts: 2,
+    assetDelayMs: 0,
+  })
+
+  assert.equal(res.ok, true)
+  assert.equal(res.url, 'https://edumuria.spensada.web.id')
+  assert.ok(calledUrls.every((u) => !u.includes('api.cloudflare.com')))
+  assert.ok(logs.includes('Worker URL: https://edumuria.spensada.web.id'))
 })

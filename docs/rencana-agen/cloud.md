@@ -29,6 +29,7 @@ Jalankan `npm ci`, lalu `npm run verify` dari akar repo dengan konfigurasi rekaa
 | GitHub Actions | `FIREBASE_SERVICE_ACCOUNT` | Sudah tercatat. Pasang pada Worker melalui mekanisme secret runtime terpisah. Jangan taruh di variabel Vite |
 | GitHub Actions | `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_APP_ID`, `VITE_FIREBASE_MEASUREMENT_ID`, `VITE_FIREBASE_MESSAGING_SENDER_ID`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_STORAGE_BUCKET` | Tujuh nama tercatat untuk build frontend. ID proyek juga dibutuhkan di Worker |
 | GitHub Actions | `VITE_FIREBASE_DATABASE_ID` | Variabel bernilai `default`. Pertahankan ID basis data ini dan cocokkan dengan Worker. Jangan ganti menjadi `(default)` |
+| Cloudflare Workers | `edumuria.spensada.web.id` | Domain produksi utama (`custom_domain = true` di `wrangler.toml`, `workers_dev = false`). Pastikan domain ini terdaftar di Firebase Auth Authorized Domains |
 | Cloudflare Workers | `EDUMURIA_BUCKET` | Binding menuju bucket `edumuria-assets`. Frontend tidak membutuhkan kunci S3 |
 | Cloudflare Workers | `NOTICE_LIMIT`, `RELEASE_SHA` | Pembatas permintaan push dan penanda revisi untuk pemeriksaan rilis |
 | Notifikasi | `VITE_FIREBASE_VAPID_KEY` | Belum tercatat pada tingkat repo. Dibutuhkan untuk pendaftaran push web pada S35 |
